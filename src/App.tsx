@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { 
   Routes, 
   Route, 
@@ -148,6 +148,9 @@ export default function App() {
     return null;
   });
 
+  const currentUserRef = useRef<UserProfile | null>(currentUser);
+  currentUserRef.current = currentUser;
+
   useEffect(() => {
     if (currentUser) {
       localStorage.setItem('notx_user', JSON.stringify(currentUser));
@@ -159,24 +162,22 @@ export default function App() {
   // Synchronize Firebase Auth state with React user profile session (for Google SSO sessions)
   useEffect(() => {
     const unsubAuth = onAuthStateChanged(auth, async (fbUser) => {
-      if (fbUser) {
-        if (!currentUser) {
-          try {
-            const profile = await fetchUserById(fbUser.uid);
-            if (profile) {
-              if (profile.password) delete profile.password;
-              recordUserActivity();
-              setCurrentUser(profile);
-            }
-          } catch (e) {
-            console.warn('Silent auth rehydration note:', e);
+      if (fbUser && !currentUserRef.current) {
+        try {
+          const profile = await fetchUserById(fbUser.uid);
+          if (profile) {
+            if (profile.password) delete profile.password;
+            recordUserActivity();
+            setCurrentUser(profile);
           }
+        } catch (e) {
+          console.warn('Silent auth rehydration note:', e);
         }
       }
     });
 
     return () => unsubAuth();
-  }, [currentUser]);
+  }, []);
 
   // 24-Hour Session Inactivity Monitor & Auto-Logout
   useEffect(() => {
@@ -224,6 +225,8 @@ export default function App() {
   });
 
   const [activeTenant, setActiveTenant] = useState<Tenant | null>(null);
+  const activeTenantIdRef = useRef(activeTenantId);
+  activeTenantIdRef.current = activeTenantId;
 
   const [isOverseeingTenant, setIsOverseeingTenant] = useState<boolean>(() => {
     return localStorage.getItem('notx_is_overseeing') === 'true';
@@ -354,7 +357,9 @@ export default function App() {
         link.rel = 'icon';
         document.head.appendChild(link);
       }
-      link.href = currentBranding.logoImageUrl;
+      if (link.href !== currentBranding.logoImageUrl) {
+        link.href = currentBranding.logoImageUrl;
+      }
     }
   }, [currentBranding, activeTenant?.name]);
 
@@ -468,16 +473,17 @@ export default function App() {
     }
   }, [currentUser?.uid, currentUser?.rollNumber, currentUser?.role, currentUser?.isSuperAdmin, activeTenantId]);
 
-  const refreshAllData = async (tenantIdToFetch?: string) => {
+  const refreshAllData = useCallback(async (tenantIdToFetch?: string) => {
     setIsDataLoading(true);
     try {
-      const tId = tenantIdToFetch !== undefined ? tenantIdToFetch : activeTenantId;
+      const tId = tenantIdToFetch !== undefined ? tenantIdToFetch : activeTenantIdRef.current;
+      const userSnapshot = currentUserRef.current;
       const canViewAllTenantUsers = Boolean(
-        currentUser?.isSuperAdmin || 
-        currentUser?.role === 'admin' || 
-        currentUser?.role === 'associate' || 
-        currentUser?.role === 'coordinator' || 
-        currentUser?.role === 'president'
+        userSnapshot?.isSuperAdmin || 
+        userSnapshot?.role === 'admin' || 
+        userSnapshot?.role === 'associate' || 
+        userSnapshot?.role === 'coordinator' || 
+        userSnapshot?.role === 'president'
       );
 
       const [u, e, r, g, a, config, tenantData] = await Promise.all([
@@ -485,7 +491,7 @@ export default function App() {
         fetchEvents(tId),
         canViewAllTenantUsers 
           ? fetchRegistrations(tId) 
-          : (currentUser ? fetchRegistrationsByStudent(currentUser.uid) : Promise.resolve([])),
+          : (userSnapshot ? fetchRegistrationsByStudent(userSnapshot.uid) : Promise.resolve([])),
         fetchAlbums(tId),
         fetchAnnouncements(tId),
         getAppConfig(tId),
@@ -512,13 +518,13 @@ export default function App() {
         setAppConfig(config);
       }
 
-      if (currentUser) {
-        const freshUser = u.find(user => user.uid === currentUser.uid);
+      if (userSnapshot) {
+        const freshUser = u.find(user => user.uid === userSnapshot.uid);
         if (freshUser) {
           setCurrentUser(freshUser);
           localStorage.setItem('notx_user', JSON.stringify(freshUser));
         } else if (!canViewAllTenantUsers) {
-          const selfProfile = await fetchUserById(currentUser.uid);
+          const selfProfile = await fetchUserById(userSnapshot.uid);
           if (selfProfile) {
             setCurrentUser(selfProfile);
             localStorage.setItem('notx_user', JSON.stringify(selfProfile));
@@ -530,7 +536,17 @@ export default function App() {
     } finally {
       setIsDataLoading(false);
     }
-  };
+  }, []);
+
+  const handleSelectTenant = useCallback((tId: string) => {
+    if (tId === activeTenantIdRef.current) return;
+    setActiveTenantId(tId);
+    refreshAllData(tId);
+  }, [refreshAllData]);
+
+  const handleRefreshUsers = useCallback(() => {
+    refreshAllData(activeTenantIdRef.current);
+  }, [refreshAllData]);
 
   const handleLoginSuccess = (user: UserProfile) => {
     setCurrentUser(user);
@@ -647,13 +663,10 @@ export default function App() {
           <LoginView 
             branding={currentBranding}
             activeTenantId={activeTenantId}
-            onSelectTenant={(tId) => {
-              setActiveTenantId(tId);
-              refreshAllData(tId);
-            }}
+            onSelectTenant={handleSelectTenant}
             onLoginSuccess={handleLoginSuccess} 
             allUsers={allUsers}
-            refreshUsers={() => refreshAllData(activeTenantId)}
+            refreshUsers={handleRefreshUsers}
           />
         </React.Suspense>
       </>

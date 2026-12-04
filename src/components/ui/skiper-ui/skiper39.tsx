@@ -7,10 +7,11 @@ interface CrowdCanvasProps {
   src: string;
   rows?: number;
   cols?: number;
+  maxCrowd?: number;
   className?: string;
 }
 
-const CrowdCanvas = ({ src, rows = 15, cols = 7, className }: CrowdCanvasProps) => {
+const CrowdCanvas = ({ src, rows = 15, cols = 7, maxCrowd = 28, className }: CrowdCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -237,11 +238,22 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7, className }: CrowdCanvasProps) 
       return peep;
     };
 
+    let isTickerActive = false;
+    let isIntersecting = true;
+    let isInitialized = false;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
     const initCrowd = () => {
-      while (availablePeeps.length) {
+      const targetCount = Math.min(maxCrowd, availablePeeps.length);
+      for (let i = 0; i < targetCount; i++) {
         const added = addPeepToCrowd();
         if (added && added.walk) {
           added.walk.progress(Math.random());
+          if (prefersReducedMotion) {
+            added.walk.pause();
+          }
         }
       }
     };
@@ -252,24 +264,49 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7, className }: CrowdCanvasProps) 
     };
 
     const render = () => {
-      if (!canvas || !isMounted) return;
+      if (!canvas || !isMounted || stage.width === 0 || stage.height === 0) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      crowd.forEach((peep) => {
-        peep.render(ctx);
-      });
+      for (let i = 0; i < crowd.length; i++) {
+        crowd[i].render(ctx);
+      }
 
       ctx.restore();
+    };
+
+    const syncAnimationState = () => {
+      if (!isMounted || !isInitialized) return;
+      const shouldRun =
+        !prefersReducedMotion &&
+        !document.hidden &&
+        isIntersecting &&
+        stage.width > 0 &&
+        stage.height > 0;
+
+      if (shouldRun && !isTickerActive) {
+        crowd.forEach((peep) => peep.walk?.resume());
+        gsap.ticker.add(render);
+        isTickerActive = true;
+      } else if (!shouldRun) {
+        if (isTickerActive) {
+          gsap.ticker.remove(render);
+          isTickerActive = false;
+        }
+        crowd.forEach((peep) => peep.walk?.pause());
+      }
     };
 
     const resize = () => {
       if (!canvas || !isMounted) return;
       stage.width = canvas.clientWidth;
       stage.height = canvas.clientHeight;
-      if (stage.width === 0 || stage.height === 0) return;
+      if (stage.width === 0 || stage.height === 0) {
+        syncAnimationState();
+        return;
+      }
 
       currentScale = stage.height < 260
         ? Math.max(0.40, Math.min(0.55, (stage.height * 0.90) / 324))
@@ -277,7 +314,7 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7, className }: CrowdCanvasProps) 
           ? (stage.height * 1.35) / 324
           : 1.0);
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = stage.width * dpr;
       canvas.height = stage.height * dpr;
 
@@ -290,13 +327,15 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7, className }: CrowdCanvasProps) 
       availablePeeps.push(...allPeeps);
 
       initCrowd();
+      render();
+      syncAnimationState();
     };
 
     const init = () => {
       if (!isMounted) return;
       createPeeps();
+      isInitialized = true;
       resize();
-      gsap.ticker.add(render);
     };
 
     img.onload = () => {
@@ -312,16 +351,34 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7, className }: CrowdCanvasProps) 
 
     const handleResize = () => resize();
     window.addEventListener("resize", handleResize);
+    document.addEventListener("visibilitychange", syncAnimationState);
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isIntersecting = entries[0]?.isIntersecting ?? true;
+              syncAnimationState();
+            },
+            { threshold: 0.01 },
+          )
+        : null;
+    if (observer) observer.observe(canvas);
 
     return () => {
       isMounted = false;
       window.removeEventListener("resize", handleResize);
-      gsap.ticker.remove(render);
+      document.removeEventListener("visibilitychange", syncAnimationState);
+      observer?.disconnect();
+      if (isTickerActive) {
+        gsap.ticker.remove(render);
+        isTickerActive = false;
+      }
       crowd.forEach((peep) => {
         if (peep.walk) peep.walk.kill();
       });
     };
-  }, [src, rows, cols]);
+  }, [src, rows, cols, maxCrowd]);
 
   return (
     <canvas ref={canvasRef} className={className || "absolute bottom-0 h-[90vh] w-full pointer-events-none"} />

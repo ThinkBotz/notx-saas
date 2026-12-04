@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Building2,
   Lock,
@@ -71,6 +71,25 @@ export default function LoginView({
     return fromUrl || localStorage.getItem('notx_active_tenant') || activeTenantId || '';
   });
 
+  // Track desktop breakpoint (lg: >= 1024px) so only one CrowdCanvas is mounted at a time
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const selectedTenantIdRef = useRef(selectedTenantId);
+  selectedTenantIdRef.current = selectedTenantId;
+  const onSelectTenantRef = useRef(onSelectTenant);
+  onSelectTenantRef.current = onSelectTenant;
+
   const [platformBranding, setPlatformBranding] = useState<AppBranding>(DEFAULT_PLATFORM_BRANDING);
 
   // Subscribe to real-time master NOTX platform branding (controlled by Super Admin)
@@ -141,7 +160,7 @@ export default function LoginView({
     };
   }, [selectedTenantId]);
 
-  // Subscribe to real-time tenants
+  // Subscribe to real-time tenants (once on mount; refs prevent subscription teardown loops)
   useEffect(() => {
     const unsub = subscribeToTenants((list) => {
       setTenants(list);
@@ -149,6 +168,7 @@ export default function LoginView({
       if (activeTenants.length > 0) {
         const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
         const fromUrl = urlParams?.get('tenant') || urlParams?.get('t');
+        const currentSelected = selectedTenantIdRef.current;
 
         let targetTenant: Tenant | undefined;
         if (fromUrl) {
@@ -158,19 +178,21 @@ export default function LoginView({
           );
         }
 
-        if (!targetTenant && selectedTenantId) {
-          targetTenant = activeTenants.find(t => t.tenantId === selectedTenantId);
+        if (!targetTenant && currentSelected) {
+          targetTenant = activeTenants.find(t => t.tenantId === currentSelected);
         }
 
         const chosen = targetTenant || activeTenants[0];
-        setSelectedTenantId(chosen.tenantId);
-        if (onSelectTenant) onSelectTenant(chosen.tenantId);
-      } else {
+        if (chosen.tenantId !== currentSelected) {
+          setSelectedTenantId(chosen.tenantId);
+          onSelectTenantRef.current?.(chosen.tenantId);
+        }
+      } else if (selectedTenantIdRef.current !== '') {
         setSelectedTenantId('');
       }
     });
     return () => unsub();
-  }, [selectedTenantId, onSelectTenant]);
+  }, []);
 
   const handleTenantChange = (tenantId: string) => {
     setSelectedTenantId(tenantId);
@@ -180,14 +202,62 @@ export default function LoginView({
     }
   };
 
-  const selectedTenant = tenants.find(t => t.tenantId === selectedTenantId) || tenants[0];
-  const displayAppName = selectedTenant
+  const selectedTenant = selectedTenantId
+    ? (tenants.find(t => t.tenantId === selectedTenantId) || undefined)
+    : undefined;
+  const hasActiveTenant = Boolean(selectedTenant && selectedTenant.status === 'active');
+  const displayAppName = hasActiveTenant && selectedTenant
     ? (selectedTenant.branding?.appName || selectedTenant.name || platformBranding.appName || 'NOTX')
     : (platformBranding.appName || 'NOTX');
-  const activeTenantBranding: AppBranding = selectedTenant?.branding
-    ? { ...selectedTenant.branding, appName: displayAppName }
-    : { ...platformBranding, appName: displayAppName };
-  const currentTheme = resolveTenantTheme(activeTenantBranding);
+  const activeTenantBranding = useMemo<AppBranding>(() => {
+    if (!hasActiveTenant || !selectedTenant) {
+      return { ...platformBranding, appName: displayAppName };
+    }
+    const tenantBrand = selectedTenant.branding;
+    const propBrand =
+      activeTenantId && selectedTenant.tenantId.toLowerCase() === activeTenantId.toLowerCase()
+        ? branding
+        : undefined;
+
+    if (!tenantBrand && !propBrand) {
+      return {
+        ...platformBranding,
+        appName: displayAppName,
+        institution: selectedTenant.institution || platformBranding.institution
+      };
+    }
+
+    const tenantTime = tenantBrand?.updatedAt ? new Date(tenantBrand.updatedAt).getTime() : 0;
+    const propTime = propBrand?.updatedAt ? new Date(propBrand.updatedAt).getTime() : 0;
+    const preferred = propBrand && (!tenantBrand || propTime >= tenantTime) ? propBrand : tenantBrand!;
+
+    return {
+      ...platformBranding,
+      ...(tenantBrand || {}),
+      ...(propBrand || {}),
+      ...preferred,
+      appName: displayAppName,
+      institution:
+        selectedTenant.institution ||
+        preferred.institution ||
+        tenantBrand?.institution ||
+        propBrand?.institution ||
+        platformBranding.institution,
+      logoType:
+        tenantBrand?.logoType === 'custom' || propBrand?.logoType === 'custom'
+          ? 'custom'
+          : (preferred.logoType || platformBranding.logoType),
+      logoImageUrl:
+        (propTime >= tenantTime ? propBrand?.logoImageUrl : tenantBrand?.logoImageUrl) ||
+        tenantBrand?.logoImageUrl ||
+        propBrand?.logoImageUrl ||
+        ''
+    };
+  }, [hasActiveTenant, selectedTenant, activeTenantId, branding, platformBranding, displayAppName]);
+  const currentTheme = useMemo(
+    () => resolveTenantTheme(activeTenantBranding),
+    [activeTenantBranding]
+  );
 
   // Apply tenant theme to root CSS variables for dynamic live adaptation
   useEffect(() => {
@@ -285,7 +355,7 @@ export default function LoginView({
         if (!isValidPassword && (adminDefaults.includes(cleanPass) || cleanPass === foundUser.password)) {
           isValidPassword = true;
           const hashed = await hashPassword(cleanPass);
-          await updateUserProfile(foundUser.uid, { password: hashed }).catch(() => {});
+          await updateUserProfile(foundUser.uid, { password: hashed }).catch(() => { });
           if (foundUser.tenantId && cleanEmail) {
             await createOrUpdateAdminAuthRecord({
               email: cleanEmail,
@@ -293,7 +363,7 @@ export default function LoginView({
               tenantId: foundUser.tenantId,
               passwordHash: hashed,
               updated_at: new Date().toISOString()
-            }).catch(() => {});
+            }).catch(() => { });
           }
         }
       }
@@ -493,7 +563,7 @@ export default function LoginView({
             (u.role === 'admin' || u.role === 'president' || u.role === 'associate' || u.isSuperAdmin)
           );
           if (adminUser) {
-            await updateUserProfile(adminUser.uid, { password: hashed }).catch(() => {});
+            await updateUserProfile(adminUser.uid, { password: hashed }).catch(() => { });
           }
           await createOrUpdateAdminAuthRecord({
             email: cleanEmail,
@@ -501,7 +571,7 @@ export default function LoginView({
             tenantId: tenant.tenantId,
             passwordHash: hashed,
             updated_at: new Date().toISOString()
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
 
@@ -899,11 +969,10 @@ export default function LoginView({
         <button
           type="button"
           onClick={() => { setLoginMode('student'); setError(''); }}
-          className={`py-2 px-3 rounded-md font-mono text-xs font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            loginMode === 'student'
-              ? 'bg-[var(--nb-surface)] text-[var(--nb-ink)] border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] font-extrabold'
-              : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
-          }`}
+          className={`py-2 px-3 rounded-md font-mono text-xs font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${loginMode === 'student'
+            ? 'bg-[var(--nb-surface)] text-[var(--nb-ink)] border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] font-extrabold'
+            : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
+            }`}
         >
           <User className="w-3.5 h-3.5" />
           Student Portal
@@ -911,11 +980,10 @@ export default function LoginView({
         <button
           type="button"
           onClick={() => { setLoginMode('admin'); setError(''); }}
-          className={`py-2 px-3 rounded-md font-mono text-xs font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            loginMode === 'admin'
-              ? 'bg-amber-400 text-neutral-900 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] font-extrabold'
-              : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
-          }`}
+          className={`py-2 px-3 rounded-md font-mono text-xs font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${loginMode === 'admin'
+            ? 'bg-amber-400 text-neutral-900 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] font-extrabold'
+            : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
+            }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 text-neutral-900" />
           Admin Portal
@@ -1206,7 +1274,7 @@ export default function LoginView({
       {/* Forgot / Reset Password Modal */}
       {showForgotModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div 
+          <div
             className="w-full max-w-md bg-[var(--nb-surface)] rounded-xl p-5 sm:p-6 relative text-[var(--nb-content)]"
             style={{ border: '2.5px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-lg)' }}
           >
@@ -1391,10 +1459,10 @@ export default function LoginView({
 
         {/* Bottom Bar: Copyright & Attribution */}
         <div className="mt-8 pt-5 border-t border-[var(--nb-divider)] flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[11px] text-[var(--nb-secondary)]">
-          <p>© {new Date().getFullYear()} NotX Connect • Powered by ThinkBotz</p>
+          <p>© {new Date().getFullYear()} NotX Connect • Powered by ThinkBotz and Galat family</p>
           <p className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Unified Academic & Association Management
+            Unified Association Management
           </p>
         </div>
       </div>
@@ -1430,12 +1498,12 @@ export default function LoginView({
           <div className="relative z-10 flex items-center justify-between gap-3 w-full">
             <div className="flex items-center gap-3">
               <div className="p-1.5 rounded-lg bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] flex-shrink-0">
-                <BrandLogo branding={platformBranding} size="md" />
+                <BrandLogo branding={activeTenantBranding} size="md" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase inline-block">
-                    PLATFORM
+                    {hasActiveTenant ? (selectedTenant?.shortCode || 'PORTAL') : 'PLATFORM'}
                   </span>
                   {selectedTenant?.status === 'active' ? (
                     <span className="nb-pill-green text-[9px] font-mono font-bold text-black shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1">
@@ -1452,7 +1520,7 @@ export default function LoginView({
                   className="font-display text-xl tracking-wider font-black mt-0.5"
                   style={{ color: currentTheme.heroFg }}
                 >
-                  {platformBranding.appName || 'NOTX'}
+                  {activeTenantBranding.appName || 'NOTX'}
                 </p>
               </div>
             </div>
@@ -1546,12 +1614,14 @@ export default function LoginView({
 
           {/* Seamless Mobile Animated Crowd Canvas (Unboxed, transparent, natural flow) */}
           <div className="relative w-[calc(100%+2.5rem)] -mx-5 -mb-5 mt-4 h-[180px] pointer-events-none overflow-hidden translate-y-[2px]">
-            <CrowdCanvas
-              src="/images/peeps/all-peeps.png"
-              rows={15}
-              cols={7}
-              className="w-full h-full"
-            />
+            {!isDesktop && (
+              <CrowdCanvas
+                src="/images/peeps/all-peeps.png"
+                rows={15}
+                cols={7}
+                className="w-full h-full"
+              />
+            )}
           </div>
         </div>
 
@@ -1579,21 +1649,17 @@ export default function LoginView({
           {/* Left: Brand + Tenant Identity */}
           <div className="flex items-center gap-3.5">
             <div className="p-1.5 rounded-lg bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex-shrink-0">
-              <BrandLogo branding={platformBranding} size="sm" />
+              <BrandLogo branding={activeTenantBranding} size="sm" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-display text-lg tracking-wider font-black text-[var(--nb-content)]">
-                  {platformBranding.appName || 'NOTX'}
+                  {activeTenantBranding.appName || 'NOTX'}
                 </span>
-                <span
-                  className="font-mono font-bold text-[10px] uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)] bg-emerald-400 text-neutral-950"
-                >
-                  MASTER OS
-                </span>
+
               </div>
               <p className="font-mono text-[10px] text-[var(--nb-secondary)] font-bold uppercase truncate max-w-xs">
-                {platformBranding.institution || 'NotX Connect'}
+                {activeTenantBranding.institution || 'NotX Connect'}
               </p>
             </div>
           </div>
@@ -1623,7 +1689,7 @@ export default function LoginView({
 
           {/* Right: Access & Admin Portal Buttons on Desktop */}
           <div className="flex items-center gap-2.5">
-            <button
+            {/* <button
               type="button"
               onClick={() => { setLoginMode('admin'); setIsLoginModalOpen(true); }}
               className="px-3.5 py-2.5 rounded-lg font-mono font-bold text-xs uppercase tracking-wider border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] hover:shadow-[4px_4px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-1.5 cursor-pointer bg-amber-400 text-neutral-950"
@@ -1631,7 +1697,7 @@ export default function LoginView({
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Admin Portal</span>
-            </button>
+            </button> */}
 
             <button
               type="button"
@@ -1664,12 +1730,14 @@ export default function LoginView({
 
           {/* Animated Skiper-UI Crowd Canvas (Full opacity, crisp black-and-white characters) */}
           <div className="absolute bottom-0 left-0 right-0 h-[230px] lg:h-[280px] xl:h-[320px] pointer-events-none z-10 overflow-hidden">
-            <CrowdCanvas
-              src="/images/peeps/all-peeps.png"
-              rows={15}
-              cols={7}
-              className="w-full h-full opacity-100"
-            />
+            {isDesktop && (
+              <CrowdCanvas
+                src="/images/peeps/all-peeps.png"
+                rows={15}
+                cols={7}
+                className="w-full h-full opacity-100"
+              />
+            )}
           </div>
 
           {/* Subtle Ground Baseline */}
