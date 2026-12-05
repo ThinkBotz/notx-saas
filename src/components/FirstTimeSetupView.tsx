@@ -3,7 +3,11 @@ import { UserProfile } from '../types';
 import { updateUserProfile, auth } from '../firebase';
 import { updatePassword } from 'firebase/auth';
 import { hashPassword, recordUserActivity } from '../utils/auth';
-import { Sparkles, Phone, ShieldCheck, Loader2, Eye, EyeOff, Lock, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Phone, ShieldCheck, Eye, EyeOff, Lock, CheckCircle2 } from 'lucide-react';
+import { Card } from './ui/Card';
+import { Button } from './ui/Button';
+import { Input, Select } from './ui/Input';
+import { ThemeToggle } from './ui/ThemeToggle';
 
 interface FirstTimeSetupViewProps {
   user: UserProfile;
@@ -11,7 +15,6 @@ interface FirstTimeSetupViewProps {
 }
 
 export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupViewProps) {
-  // Check if this is just a password reset (i.e., user already has data)
   const isPasswordResetOnly = Boolean(user.phone && user.year && user.section);
 
   const [phone, setPhone] = useState(user.phone || '');
@@ -21,7 +24,7 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -45,9 +48,8 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
     }
 
     setLoading(true);
-    
+
     try {
-      // Sync with Firebase Auth if user is currently signed in
       if (auth.currentUser) {
         try {
           await updatePassword(auth.currentUser, newPassword.trim());
@@ -56,20 +58,19 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
         }
       }
 
-      // Hash the password securely using salted SHA-256
       const hashedPassword = await hashPassword(newPassword.trim());
 
       const updates: Partial<UserProfile> = {
         password: hashedPassword,
-        isFirstLogin: false
+        isFirstLogin: false,
       };
-      
+
       if (phone && phone.trim()) updates.phone = phone.trim();
       if (year) updates.year = year;
       if (section && section.trim()) updates.section = section.trim().toUpperCase();
-      
+
       await updateUserProfile(user.uid, updates);
-      
+
       const updatedUser = { ...user, ...updates } as UserProfile;
       recordUserActivity();
       onComplete(updatedUser);
@@ -81,155 +82,138 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
   };
 
   return (
-    <div className="h-full w-full bg-[var(--nb-bg)] flex items-center justify-center p-4">
-      <div 
-        className="w-full max-w-md bg-[var(--nb-surface)] rounded-lg p-6 sm:p-7 relative overflow-hidden"
-        style={{ border: '2.5px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-lg)' }}
-      >
-        <div className="text-center mb-6">
-          <div 
-            className="inline-flex p-3 bg-[var(--nb-yellow)] rounded-lg mb-3 text-neutral-900 shadow-[2px_2px_0_var(--nb-ink)]"
-            style={{ border: '2px solid var(--nb-ink)' }}
-          >
-            <Sparkles className="w-6 h-6" />
+    <div className="h-full w-full overflow-y-auto bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col">
+      <div className="flex justify-end p-4 shrink-0">
+        <ThemeToggle variant="icon" />
+      </div>
+
+      <div className="flex-1 flex items-center justify-center px-4 pb-8">
+        <Card padding="lg" className="w-full max-w-md shadow-[var(--shadow-md)]">
+          <div className="text-center mb-6 space-y-2">
+            <div className="inline-flex w-12 h-12 rounded-2xl bg-[var(--tenant-accent-soft)] text-[var(--tenant-accent)] items-center justify-center">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              {isPasswordResetOnly
+                ? `Reset Password, ${user.rollNumber || user.name}`
+                : `Welcome, ${user.rollNumber || user.name}`}
+            </h1>
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+              {isPasswordResetOnly
+                ? 'Set a new secure password to continue.'
+                : 'Complete your profile setup to enter the workspace.'}
+            </p>
           </div>
-          <h2 className="font-display font-black text-2xl text-[var(--nb-content)] mb-1">
-            {isPasswordResetOnly ? `Reset Password, ${user.rollNumber}` : `Welcome, ${user.rollNumber}!`}
-          </h2>
-          <p className="text-xs font-mono font-bold text-[var(--nb-secondary)]">
-            {isPasswordResetOnly ? "SET A NEW SECURE PASSWORD FOR YOUR ACCOUNT" : "COMPLETE YOUR PROFILE SETUP TO ENTER THE WORKSPACE"}
-          </p>
-        </div>
 
-        {error && (
-          <div 
-            className="mb-4 text-xs font-bold text-rose-600 bg-rose-500/10 p-3 rounded-lg text-center"
-            style={{ border: '1.5px solid var(--nb-ink)' }}
-          >
-            {error}
-          </div>
-        )}
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 text-xs font-medium text-[var(--status-danger)] bg-[var(--status-danger-bg)] p-3 rounded-xl text-center"
+            >
+              {error}
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {!isPasswordResetOnly && (
-            <>
-              <div>
-                <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">PHONE NUMBER *</label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-secondary)]" />
-                  <input 
-                    type="tel" 
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 9876543210"
-                    className="w-full bg-[var(--nb-surface-accent)] text-xs font-bold text-[var(--nb-content)] rounded py-2.5 pl-9 pr-3 outline-none"
-                    style={{ border: '1.5px solid var(--nb-ink)' }}
-                  />
-                </div>
-              </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {!isPasswordResetOnly && (
+              <>
+                <Input
+                  label="Phone Number"
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 9876543210"
+                  leftIcon={<Phone className="w-4 h-4" />}
+                />
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">YEAR *</label>
-                  <select 
-                    value={year} 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Select
+                    label="Year"
+                    value={year}
                     onChange={(e) => setYear(e.target.value)}
-                    className="w-full bg-[var(--nb-surface-accent)] text-xs font-bold text-[var(--nb-content)] rounded py-2.5 px-3 outline-none"
-                    style={{ border: '1.5px solid var(--nb-ink)' }}
                   >
                     <option value="1st Year">1st Year</option>
                     <option value="2nd Year">2nd Year</option>
                     <option value="3rd Year">3rd Year</option>
                     <option value="4th Year">4th Year</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">SECTION *</label>
-                  <input 
-                    type="text" 
+                  </Select>
+
+                  <Input
+                    label="Section"
+                    type="text"
                     required
                     value={section}
                     onChange={(e) => setSection(e.target.value)}
                     placeholder="A"
-                    className="w-full bg-[var(--nb-surface-accent)] text-xs font-bold text-[var(--nb-content)] rounded py-2.5 px-3 outline-none uppercase font-mono"
-                    style={{ border: '1.5px solid var(--nb-ink)' }}
+                    className="uppercase font-mono"
                   />
                 </div>
-              </div>
-            </>
-          )}
+              </>
+            )}
 
-          {/* New Password */}
-          <div>
-            <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">SET NEW PASSWORD (MIN 6 CHARS) *</label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-secondary)]" />
-              <input 
-                type={showPassword ? "text" : "password"} 
-                required
-                minLength={6}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Choose a strong password"
-                className="w-full bg-[var(--nb-surface-accent)] text-xs font-bold text-[var(--nb-content)] rounded py-2.5 pl-9 pr-10 outline-none"
-                style={{ border: '1.5px solid var(--nb-ink)' }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
+            <Input
+              label="New Password (min 6 characters)"
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={6}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Choose a strong password"
+              leftIcon={<Lock className="w-4 h-4" />}
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              }
+            />
 
-          {/* Confirm Password */}
-          <div>
-            <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">CONFIRM NEW PASSWORD *</label>
-            <div className="relative">
-              <ShieldCheck className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-secondary)]" />
-              <input 
-                type={showConfirmPassword ? "text" : "password"} 
+            <div className="space-y-1.5">
+              <Input
+                label="Confirm New Password"
+                type={showConfirmPassword ? 'text' : 'password'}
                 required
                 minLength={6}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter your password"
-                className="w-full bg-[var(--nb-surface-accent)] text-xs font-bold text-[var(--nb-content)] rounded py-2.5 pl-9 pr-10 outline-none"
-                style={{ border: '1.5px solid var(--nb-ink)' }}
+                leftIcon={<ShieldCheck className="w-4 h-4" />}
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                }
               />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
-              >
-                {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+              {newPassword && confirmPassword && (
+                <div className="flex items-center gap-1.5 text-xs">
+                  {newPassword === confirmPassword ? (
+                    <span className="text-[var(--status-success)] flex items-center gap-1 font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Passwords match
+                    </span>
+                  ) : (
+                    <span className="text-[var(--status-danger)] font-medium">
+                      Passwords do not match
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-            {newPassword && confirmPassword && (
-              <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono">
-                {newPassword === confirmPassword ? (
-                  <span className="text-emerald-600 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> Passwords match
-                  </span>
-                ) : (
-                  <span className="text-rose-500">Passwords do not match</span>
-                )}
-              </div>
-            )}
-          </div>
 
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="w-full nb-btn text-xs font-bold uppercase tracking-wider rounded-lg py-3 mt-4 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            style={{ border: '2px solid var(--nb-ink)', boxShadow: '3px 3px 0 var(--nb-ink)' }}
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : (isPasswordResetOnly ? "Update Password" : "Save & Enter Platform")}
-          </button>
-        </form>
+            <Button type="submit" fullWidth size="lg" loading={loading} className="mt-2">
+              {isPasswordResetOnly ? 'Update Password' : 'Save & Enter Platform'}
+            </Button>
+          </form>
+        </Card>
       </div>
     </div>
   );

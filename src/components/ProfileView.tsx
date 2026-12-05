@@ -1,20 +1,55 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  User, Mail, Phone, Code, Award, Edit, Save, X, Eye, Lock, 
-  FileBadge, Calendar, Settings, ArrowRight, QrCode, 
-  MessageSquare, Camera, Sparkles, Grid, CheckCircle2, Clock, MapPin,
-  PhoneCall, Edit3, ShieldCheck, Users, Smartphone, RefreshCw, Copy, ExternalLink,
-  Upload, Shield
+import {
+  Mail,
+  Phone,
+  Edit,
+  Save,
+  X,
+  User,
+  QrCode,
+  ShieldCheck,
+  Award,
+  Code,
+  Linkedin,
+  ExternalLink,
+  Check,
+  Users,
+  PhoneCall,
+  BookOpen,
+  Smartphone,
+  RefreshCw,
+  ArrowRight,
+  Lock,
+  Copy,
+  FileBadge,
+  Eye,
+  Grid,
+  Sparkles,
+  Upload,
+  Camera,
+  Shield,
+  SlidersHorizontal,
+  LogOut,
+  Printer,
 } from 'lucide-react';
 import { checkForAppUpdates } from '../pwaUpdateManager';
-import { UserProfile, EventRegistration, DepartmentEvent, SupportInfo, DEFAULT_SUPPORT_INFO, CertificateTemplate, DEFAULT_CERTIFICATE_TEMPLATE, IssuedCertificate, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS } from '../types';
+import {
+  UserProfile,
+  EventRegistration,
+  DepartmentEvent,
+  SupportInfo,
+  DEFAULT_SUPPORT_INFO,
+  CertificateTemplate,
+  DEFAULT_CERTIFICATE_TEMPLATE,
+  AppBranding,
+  DEFAULT_BRANDING,
+  Tenant,
+  IssuedCertificate,
+  SUPER_ADMIN_EMAILS,
+  isSuperAdmin as checkIsSuperAdmin,
+} from '../types';
 import CertificateCard from './CertificateCard';
-import { 
-  updateUserProfile,
-  auth,
-  subscribeToCertificates,
-  generateCertificateId
-} from '../firebase';
+import { updateUserProfile, auth, subscribeToCertificates } from '../firebase';
 import { GoogleAuthProvider, signInWithPopup, updatePassword } from 'firebase/auth';
 import { CRAFTWORK_SPECIAL_DATA_URL } from '../lib/craftworkAvatar';
 import { uploadToCloudinary } from '../cloudinary';
@@ -24,6 +59,20 @@ import CertificateRecipientsModal from './CertificateRecipientsModal';
 import CertificateVerificationModal from './CertificateVerificationModal';
 import EventTicketModal from './EventTicketModal';
 import { hashPassword } from '../utils/auth';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  Button,
+  Badge,
+  Input,
+  Select,
+  Dialog,
+  EmptyState,
+  ThemeToggle,
+} from './ui';
+import { getRoleBadgeVariant } from '../utils/uiHelpers';
 
 interface ProfileViewProps {
   user: UserProfile;
@@ -33,8 +82,8 @@ interface ProfileViewProps {
   allUsers: UserProfile[];
   onLogout: () => void;
   refreshUsers: () => void;
-  onOpenAdminPanel: () => void;
-  setActiveTab?: (tab: string) => void;
+  onOpenAdminPanel?: () => void;
+  setActiveTab?: (tab: 'home' | 'events' | 'announcements' | 'gallery' | 'profile') => void;
   supportInfo?: SupportInfo;
   onOpenSupportBox?: () => void;
   onOpenMembers?: () => void;
@@ -46,16 +95,14 @@ interface ProfileViewProps {
   activeTenant?: Tenant | null;
 }
 
-export default function ProfileView({ 
-  user, 
-  setUser, 
-  registrations, 
-  events, 
-  allUsers,
+export default function ProfileView({
+  user,
+  setUser,
+  registrations,
+  events,
   onLogout,
   refreshUsers,
   onOpenAdminPanel,
-  setActiveTab,
   supportInfo,
   onOpenSupportBox,
   onOpenMembers,
@@ -64,17 +111,32 @@ export default function ProfileView({
   certificateTemplate,
   branding = DEFAULT_BRANDING,
   activeTenantId,
-  activeTenant
+  activeTenant,
 }: ProfileViewProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isEditSupportModalOpen, setIsEditSupportModalOpen] = useState(false);
-  const [currentSupportInfo, setCurrentSupportInfo] = useState<SupportInfo>(supportInfo || DEFAULT_SUPPORT_INFO);
+  const [currentSupportInfo, setCurrentSupportInfo] = useState<SupportInfo>(
+    supportInfo || DEFAULT_SUPPORT_INFO
+  );
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (supportInfo) {
       setCurrentSupportInfo(supportInfo);
     }
   }, [supportInfo]);
+
+  const memberResponsibilities = () => {
+    if (user.role === 'admin' || user.role === 'president') {
+      return user.responsibilities || 'Strategic oversight';
+    }
+    if (user.role === 'associate') {
+      return user.responsibilities || 'Coordination and management';
+    }
+    if (user.role === 'coordinator') {
+      return user.responsibilities || 'Event execution and coordination';
+    }
+    return '';
+  };
 
   const [name, setName] = useState(user.name || '');
   const [personalEmail, setPersonalEmail] = useState(user.personalEmail || '');
@@ -90,15 +152,15 @@ export default function ProfileView({
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Check if user is an associate, admin, or super admin (elevated roles get official Cloudinary photo upload)
   const isElevatedRole = Boolean(
     user.isSuperAdmin ||
-    user.role === 'admin' ||
-    user.role === 'president' ||
-    user.role === 'associate' ||
-    user.role === 'coordinator' ||
-    (user.email && SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase()))
+      user.role === 'admin' ||
+      user.role === 'president' ||
+      user.role === 'associate' ||
+      user.role === 'coordinator' ||
+      (user.email && SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase()))
   );
 
   const handleCloudinaryUpload = async (file: File) => {
@@ -115,12 +177,11 @@ export default function ProfileView({
     }
   };
 
-  const isStandalone = typeof window !== 'undefined' && (
-    window.matchMedia('(display-mode: standalone)').matches || 
-    (window.navigator as unknown as { standalone?: boolean }).standalone === true
-  );
+  const isStandalone =
+    typeof window !== 'undefined' &&
+    (window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true);
 
-  // Craftwork / Userpic preset avatars
   const seed = user.rollNumber || user.uid || 'notx';
   const craftworkUserpics = [
     { label: 'Craftwork Special', url: CRAFTWORK_SPECIAL_DATA_URL },
@@ -136,14 +197,18 @@ export default function ProfileView({
     { label: 'Big Smile', url: `https://api.dicebear.com/9.x/big-smile/svg?seed=${seed}` },
     { label: 'Miniavs', url: `https://api.dicebear.com/9.x/miniavs/svg?seed=${seed}` },
   ];
-  
-  // Certificate view state & DB subscriptions
+
   const [activeCertEvent, setActiveCertEvent] = useState<DepartmentEvent | null>(null);
   const [dbCertificates, setDbCertificates] = useState<IssuedCertificate[]>([]);
   const [showPeersModal, setShowPeersModal] = useState(false);
   const [showVerifyModal, setShowVerifyModal] = useState(false);
   const [verifyInitialId, setVerifyInitialId] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [activeTicket, setActiveTicket] = useState<{
+    event: DepartmentEvent;
+    registration: EventRegistration;
+  } | null>(null);
+  const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
 
   const resolvedTenantId = activeTenantId || user.tenantId;
 
@@ -154,74 +219,66 @@ export default function ProfileView({
     return () => unsub();
   }, [resolvedTenantId]);
 
-  const [activeTicket, setActiveTicket] = useState<{event: DepartmentEvent, registration: EventRegistration} | null>(null);
-  const [isLinkingGoogle, setIsLinkingGoogle] = useState(false);
-  
   const handleLinkGoogle = async () => {
     setIsLinkingGoogle(true);
     try {
-      
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       const googleEmail = result.user.email;
-      
+
       await updateUserProfile(user.uid, { googleEmail });
       setUser({ ...user, googleEmail: googleEmail || undefined });
       refreshUsers();
-      
-      alert("Successfully connected Google Account: " + googleEmail);
+      alert('Successfully connected Google Account: ' + googleEmail);
     } catch (err: any) {
       if (err.code === 'auth/credential-already-in-use') {
-        alert("This Google account is already linked to another user.");
-      } else if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-        alert("Failed to link Google account: " + err.message);
+        alert('This Google account is already linked to another user.');
+      } else if (
+        err.code !== 'auth/popup-closed-by-user' &&
+        err.code !== 'auth/cancelled-popup-request'
+      ) {
+        alert('Failed to link Google account: ' + err.message);
       }
-      console.error("Google link error:", err);
+      console.error('Google link error:', err);
     } finally {
       setIsLinkingGoogle(false);
     }
   };
 
-
-  function memberResponsibilities() {
-    if (user.role === 'admin') return user.responsibilities || 'Strategic oversight';
-    if (user.role === 'associate') return user.responsibilities || 'Coordination and management';
-    if (user.role === 'coordinator') return user.responsibilities || 'Event execution and coordination';
-    return '';
-  }
-
-  const myRegs = registrations.filter(r => {
+  const myRegs = registrations.filter((r) => {
     if (r.studentId === user.uid) return true;
-    if (user.rollNumber && r.rollNumber?.toLowerCase() === user.rollNumber.toLowerCase()) return true;
+    if (user.rollNumber && r.rollNumber?.toLowerCase() === user.rollNumber.toLowerCase()) {
+      return true;
+    }
     if (user.rollNumber && r.teamMembers) {
-      return r.teamMembers.some(m => m.rollNumber?.toLowerCase() === user.rollNumber?.toLowerCase() && m.status !== 'Declined');
+      return r.teamMembers.some(
+        (m) =>
+          m.rollNumber?.toLowerCase() === user.rollNumber?.toLowerCase() &&
+          m.status !== 'Declined'
+      );
     }
     return false;
   });
-  const attendedRegs = myRegs.filter(r => r.status === 'Attended');
-
-  // Find associated events for attended registrations
-  const attendedEvents = events.filter(e => 
-    attendedRegs.some(r => r.eventId === e.eventId)
-  );
+  const attendedRegs = myRegs.filter((r) => r.status === 'Attended');
+  const attendedEvents = events.filter((e) => attendedRegs.some((r) => r.eventId === e.eventId));
 
   const handleSave = async () => {
+    setIsSaving(true);
     try {
-      // Validate personal contact email against privilege escalation attempts
       const cleanPersonal = personalEmail.trim();
       if (cleanPersonal) {
         const lowerPersonal = cleanPersonal.toLowerCase();
         if (
-          SUPER_ADMIN_EMAILS.some(s => s.toLowerCase() === lowerPersonal) ||
+          SUPER_ADMIN_EMAILS.some((s) => s.toLowerCase() === lowerPersonal) ||
           (activeTenant?.adminEmail && activeTenant.adminEmail.toLowerCase() === lowerPersonal)
         ) {
-          alert('Security violation: Cannot use an administrative system email as personal contact address.');
+          alert(
+            'Security violation: Cannot use an administrative system email as personal contact address.'
+          );
           return;
         }
       }
 
-      // NOTE: user.email (system login ID / synthetic email) is strictly excluded from self-updates
-      // to prevent account hijacking or unauthorized role escalation!
       const updates: Partial<UserProfile> = {
         name,
         personalEmail: cleanPersonal,
@@ -231,7 +288,7 @@ export default function ProfileView({
         skills,
         linkedin,
         profile_pic: profilePic,
-        ...(user.role !== 'student' ? { responsibilities } : {})
+        ...(user.role !== 'student' ? { responsibilities } : {}),
       };
 
       if (newPassword.trim()) {
@@ -249,1131 +306,1081 @@ export default function ProfileView({
               return;
             }
             console.error('Password update in Firebase Auth failed:', passErr);
-            alert('Failed to update password in authentication. Please re-authenticate and try again.');
+            alert(
+              'Failed to update password in authentication. Please re-authenticate and try again.'
+            );
             return;
           }
         }
-        // Securely hash and synchronize password to Firestore profile as well
         const hashed = await hashPassword(cleanPass);
         updates.password = hashed;
         updates.isFirstLogin = false;
       }
 
       await updateUserProfile(user.uid, updates);
-      
-      const updatedUser = { ...user, ...updates };
-      setUser(updatedUser);
+      setUser({ ...user, ...updates });
       setNewPassword('');
       setIsEditing(false);
       refreshUsers();
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const defaultAvatar = `https://api.dicebear.com/9.x/notionists/svg?seed=${user.rollNumber || user.uid}`;
-  const currentAvatar = isEditing ? (profilePic || defaultAvatar) : (user.profile_pic || defaultAvatar);
+  const currentAvatar = isEditing
+    ? profilePic || defaultAvatar
+    : user.profile_pic || defaultAvatar;
+
+  const certsWithStatus = attendedEvents.map((ev) => {
+    const userCert = dbCertificates.find(
+      (c) =>
+        c.eventId === ev.eventId &&
+        (c.studentId === user.uid ||
+          (user.rollNumber && c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase()))
+    );
+    const isUnlocked = Boolean(userCert && userCert.status !== 'Revoked');
+    const certId = userCert?.certificateId || '';
+    const peersCount = dbCertificates.filter((c) => c.eventId === ev.eventId).length;
+    return { ev, userCert, isUnlocked, certId, peersCount };
+  });
+
+  const unlockedCerts = certsWithStatus.filter((c) => c.isUnlocked);
+  const lockedCerts = certsWithStatus.filter((c) => !c.isUnlocked);
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 pt-4 pb-36 sm:pb-32 space-y-4 bg-background">
-      
-      {/* Profile Core Header */}
-      <div 
-        className="p-5 sm:p-6 rounded-lg bg-[var(--nb-surface)] text-center relative overflow-hidden"
-        style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
-      >
-        <div className="relative pt-1 flex flex-col items-center">
-          <button 
-            type="button"
-            onClick={() => setIsEditing(true)}
-            className="relative group cursor-pointer"
-            title="Click to edit profile & change avatar"
-          >
-            <div 
-              className="w-20 h-20 sm:w-22 sm:h-22 rounded-md overflow-hidden p-[2px] bg-[var(--nb-surface-accent)]"
-            >
-              <img 
-                src={currentAvatar} 
-                alt={user.name} 
-                className="w-full h-full rounded-md object-cover transition-transform group-hover:scale-105"
-              />
-            </div>
-            <div 
-              className="absolute -bottom-1 -right-1 bg-[var(--nb-ink)] text-[var(--nb-bg)] p-1.5 rounded"
-            >
-              <Camera className="w-3.5 h-3.5" />
-            </div>
-          </button>
-
-          <h3 className="nb-headline text-2xl mt-3 text-[var(--nb-content)]">{user.name}</h3>
-          
-          <div className="flex items-center gap-2 mt-1.5 flex-wrap justify-center">
-            <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
-              user.role === 'admin' ? 'nb-pill-coral' :
-              user.role === 'president' || user.role === 'associate' ? 'nb-pill-purple' :
-              user.role === 'coordinator' ? 'nb-pill-blue' : 'nb-pill-green'
-            }`}>
-              {user.role}
-            </span>
-            {user.rollNumber && (
-              <span className="nb-pill-yellow text-[10px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                {user.rollNumber}
-              </span>
-            )}
-          </div>
-          <p className="nb-label text-xs text-[var(--nb-secondary)] mt-1.5">
-            {user.role === 'student' ? `${user.branch} • ${user.year}` : user.position}
-          </p>
-        </div>
-      </div>
-
-      {/* Quick Navigation Links */}
-      <div className="grid grid-cols-2 gap-3">
-        <button 
-          onClick={onOpenMembers}
-          className="nb-card-blue py-3 px-4 text-xs font-mono font-bold justify-center flex items-center gap-2 cursor-pointer shadow-[2.5px_2.5px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
-        >
-          <Users className="w-4 h-4 text-white" />
-          <span>Members Directory</span>
-        </button>
-        <button 
-          onClick={onOpenSupportBox}
-          className="nb-card-pink py-3 px-4 text-xs font-mono font-bold justify-center flex items-center gap-2 cursor-pointer shadow-[2.5px_2.5px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
-        >
-          <PhoneCall className="w-4 h-4 text-white" />
-          <span>Support Box</span>
-        </button>
-      </div>
-
-      {/* EXECUTIVE COMMAND CENTER QUICK LINK */}
-      {user.role !== 'student' && (
-        <button 
-          onClick={onOpenAdminPanel}
-          className="w-full nb-btn py-3.5 px-5 text-xs font-bold tracking-wider flex items-center justify-between gap-2 transition-all cursor-pointer"
-        >
-          <div className="flex items-center gap-3 text-left">
-            <div 
-              className="w-7 h-7 rounded bg-[var(--nb-ink)] text-[var(--nb-bg)] flex items-center justify-center flex-shrink-0"
-              style={{ border: '1.5px solid var(--nb-ink)' }}
-            >
-              <Settings className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="block font-bold text-sm">Executive Control Desk</span>
-              <span className="block text-[10px] text-inherit opacity-80">Manage Roles, Assignments & Attendance</span>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      )}
-
-      {/* Action Tabs (Edit/Save) */}
-      <div className="flex justify-between items-center px-0.5">
-        <h4 className="nb-label text-[10px] text-[var(--nb-secondary)]">CONTACT & CORE SPECS</h4>
-        {!isEditing ? (
-          <button 
-            onClick={() => setIsEditing(true)}
-            className="nb-btn-ghost px-3 py-1 text-[11px] font-bold cursor-pointer"
-            style={{ border: '1.5px solid var(--nb-ink)' }}
-          >
-            <Edit className="w-3 h-3 text-[var(--nb-accent)]" />
-            Edit Profile
-          </button>
-        ) : (
-          <div className="flex gap-2">
-            <button 
-              onClick={() => setIsEditing(false)}
-              className="nb-btn-ghost px-3 py-1 text-[11px] font-bold cursor-pointer"
-              style={{ border: '1.5px solid var(--nb-ink)' }}
-            >
-              <X className="w-3 h-3" />
-              Cancel
-            </button>
-            <button 
-              onClick={handleSave}
-              className="nb-btn px-3 py-1 text-[11px] font-bold cursor-pointer"
-            >
-              <Save className="w-3 h-3" />
-              Save
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Editable Fields / Info card */}
-      <div 
-        className="bg-[var(--nb-surface)] p-4 rounded-lg space-y-3"
-        style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
-      >
-        {/* Avatar Section: Elevated roles (Associates / Admins) get Cloudinary Photo Upload; Students get Avatar Models */}
-        {isEditing && isElevatedRole && (
-          <div className="pb-3 border-b border-[var(--nb-ink)]/20 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="nb-label text-[10px] text-[var(--nb-accent)]">OFFICIAL PROFILE PHOTO (CLOUDINARY)</span>
-              <span className="text-[10px] font-mono font-bold bg-amber-400 text-neutral-950 px-2 py-0.5 rounded border border-black shadow-[1px_1px_0_#000]">
-                {user.role?.toUpperCase() || 'ASSOCIATE'} PHOTO
-              </span>
-            </div>
-            
-            <div className="p-3 bg-[var(--nb-surface-accent)] rounded-lg border-2 border-[var(--nb-ink)] space-y-2.5">
-              <label className="block cursor-pointer">
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleCloudinaryUpload(file);
-                  }}
-                  disabled={isUploadingPhoto}
-                />
-                <div className="nb-btn py-2.5 px-3 text-xs font-bold text-center flex items-center justify-center gap-2 cursor-pointer shadow-[2px_2px_0_#000]">
-                  {isUploadingPhoto ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin text-[var(--nb-accent)]" />
-                      <span>Uploading to Cloudinary...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-4 h-4" />
-                      <span>Upload Official Photo from Device</span>
-                    </>
-                  )}
-                </div>
-              </label>
-
-              <div>
-                <label className="nb-label text-[9px] text-[var(--nb-secondary)] block mb-1">Or Photo URL (Cloudinary / Web)</label>
-                <input
-                  type="text"
-                  value={profilePic}
-                  onChange={(e) => setProfilePic(e.target.value)}
-                  placeholder="https://res.cloudinary.com/..."
-                  className="nb-input py-1 text-xs w-full font-mono"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Craftwork / Userpic Avatar Picker when Editing (Students only) */}
-        {isEditing && !isElevatedRole && (
-          <div className="pb-3 border-b border-[var(--nb-ink)]/20 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="nb-label text-[10px] text-[var(--nb-accent)]">CHOOSE AVATAR MODEL</span>
+    <div className="flex-1 overflow-y-auto min-h-0 bg-[var(--bg)] text-[var(--text-primary)] scroll-smooth">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-32 lg:pb-12 space-y-6">
+        {/* Identity Hero Card */}
+        <Card padding="lg" className="relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left min-w-0">
               <button
                 type="button"
-                onClick={() => setIsGalleryOpen(true)}
-                className="nb-btn px-2.5 py-1 text-[10px] font-bold cursor-pointer"
+                onClick={() => setIsEditing(true)}
+                className="relative group cursor-pointer shrink-0"
+                title="Click to edit profile & change avatar"
               >
-                <Grid className="w-3 h-3" />
-                Browse 120+ Models
-              </button>
-            </div>
-            
-            <div className="grid grid-cols-6 gap-2 pt-1">
-              {craftworkUserpics.map((pic) => {
-                const isSelected = profilePic === pic.url || (!profilePic && pic.url === defaultAvatar);
-                return (
-                  <button
-                    key={pic.label}
-                    type="button"
-                    onClick={() => setProfilePic(pic.url)}
-                    className="relative rounded-md overflow-hidden aspect-square transition-transform p-1 bg-[var(--nb-surface-accent)] cursor-pointer"
-                    style={{ 
-                      border: isSelected ? '2px solid var(--nb-accent)' : '1.5px solid var(--nb-ink)',
-                      transform: isSelected ? 'scale(1.05)' : 'none'
-                    }}
-                    title={pic.label}
-                  >
-                    <img src={pic.url} alt={pic.label} className="w-full h-full object-cover rounded" />
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="pt-2 flex items-center justify-between gap-2">
-              <div className="flex-1">
-                <label className="nb-label text-[9px] text-[var(--nb-secondary)] block mb-1">Custom Photo / Avatar URL</label>
-                <input
-                  type="text"
-                  value={profilePic}
-                  onChange={(e) => setProfilePic(e.target.value)}
-                  placeholder="https://..."
-                  className="nb-input py-1 text-xs w-full font-mono"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsGalleryOpen(true)}
-                className="mt-4 nb-btn-ghost py-1 px-2.5 text-xs font-semibold cursor-pointer"
-                style={{ border: '1.5px solid var(--nb-ink)' }}
-              >
-                <Sparkles className="w-3 h-3 text-[var(--nb-accent)]" />
-                Full Gallery
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="flex items-center gap-3 text-xs">
-          <User className="w-4 h-4 text-[var(--nb-secondary)] flex-shrink-0" />
-          <div className="flex-1">
-            <div className="nb-label text-[9px] text-[var(--nb-secondary)]">FULL NAME</div>
-            {!isEditing ? (
-              <div className="text-[var(--nb-content)] font-bold text-xs mt-0.5">{user.name}</div>
-            ) : (
-              <input 
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="nb-input py-1 text-xs mt-1 w-full"
-              />
-            )}
-          </div>
-        </div>
-
-        {/* 1. Account System Login Email (Protected / Immutable in UI) */}
-        <div className="flex items-center gap-3 text-xs border-t border-[var(--nb-ink)]/15 pt-2.5">
-          <Shield className="w-4 h-4 text-[var(--nb-secondary)] flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="nb-label text-[9px] text-[var(--nb-secondary)]">SYSTEM ACCOUNT ID (LOGIN EMAIL)</span>
-              <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-neutral-200 text-neutral-800 font-bold border border-neutral-300">
-                LOCKED
-              </span>
-            </div>
-            <div className="text-[var(--nb-secondary)] mt-0.5 font-mono text-xs truncate select-all">
-              {user.email}
-            </div>
-            <p className="text-[10px] text-neutral-500 mt-0.5">
-              Backend credential managed by platform authentication.
-            </p>
-          </div>
-        </div>
-
-        {/* 2. Personal / Contact Email of their wish */}
-        <div className="flex items-center gap-3 text-xs border-t border-[var(--nb-ink)]/15 pt-2.5">
-          <Mail className="w-4 h-4 text-[var(--nb-secondary)] flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <div className="nb-label text-[9px] text-[var(--nb-secondary)]">PERSONAL / CONTACT EMAIL (YOUR WISH)</div>
-            {!isEditing ? (
-              <div className="text-[var(--nb-content)] font-mono text-xs mt-0.5">
-                {user.personalEmail || <span className="text-neutral-400 italic">Not added yet</span>}
-              </div>
-            ) : (
-              <input 
-                type="email"
-                value={personalEmail}
-                onChange={(e) => setPersonalEmail(e.target.value)}
-                placeholder="e.g. personal@gmail.com (of your choice)"
-                className="nb-input py-1 text-xs mt-1 w-full font-mono"
-              />
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 text-xs border-t border-[var(--nb-ink)]/15 pt-2.5">
-          <Lock className="w-4 h-4 text-[var(--nb-secondary)] flex-shrink-0" />
-          <div className="flex-1">
-            <div className="nb-label text-[9px] text-[var(--nb-secondary)]">ACCESS PASSWORD</div>
-            {!isEditing ? (
-              <div className="text-[var(--nb-secondary)] mt-0.5 font-mono text-xs">•••••••• (Secured)</div>
-            ) : (
-              <input 
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="nb-input py-1 text-xs mt-1 w-full font-mono"
-                placeholder="Leave blank to keep current, or enter new (min 6 chars)"
-              />
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 text-xs border-t border-[var(--nb-ink)]/15 pt-2.5">
-          <Phone className="w-4 h-4 text-[var(--nb-secondary)] flex-shrink-0" />
-          <div className="flex-1">
-            <div className="nb-label text-[9px] text-[var(--nb-secondary)]">PHONE NUMBER</div>
-            {!isEditing ? (
-              <div className="text-[var(--nb-secondary)] mt-0.5 font-mono text-xs">{user.phone || 'Not added'}</div>
-            ) : (
-              <input 
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="nb-input py-1 text-xs mt-1 w-full font-mono"
-              />
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 border-t border-[var(--nb-ink)]/15 pt-2.5">
-          <div className="text-xs">
-            <div className="nb-label text-[9px] text-[var(--nb-secondary)]">YEAR</div>
-            {!isEditing ? (
-              <div className="text-[var(--nb-content)] font-bold mt-0.5 text-xs font-mono">{user.year || '3rd Year'}</div>
-            ) : (
-              <select 
-                value={year}
-                onChange={(e) => setYear(e.target.value)}
-                className="nb-input py-1 text-xs mt-1 w-full"
-              >
-                <option value="1st Year">1st Year</option>
-                <option value="2nd Year">2nd Year</option>
-                <option value="3rd Year">3rd Year</option>
-                <option value="4th Year">4th Year</option>
-              </select>
-            )}
-          </div>
-          <div className="text-xs">
-            <div className="nb-label text-[9px] text-[var(--nb-secondary)]">SECTION</div>
-            {!isEditing ? (
-              <div className="text-[var(--nb-content)] font-bold mt-0.5 text-xs font-mono">{user.section || 'A'}</div>
-            ) : (
-              <input 
-                type="text"
-                value={section}
-                onChange={(e) => setSection(e.target.value)}
-                className="nb-input py-1 text-xs mt-1 w-full font-mono"
-              />
-            )}
-          </div>
-        </div>
-
-        {user.role === 'student' ? (
-          <div className="flex items-center gap-3 text-xs border-t border-[var(--nb-ink)]/15 pt-2.5">
-            <Code className="w-4 h-4 text-[var(--nb-secondary)] flex-shrink-0" />
-            <div className="flex-1">
-              <div className="nb-label text-[9px] text-[var(--nb-secondary)]">TECHNICAL SKILLS</div>
-              {!isEditing ? (
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {(user.skills || 'Add skills...').split(',').map((skill, i) => (
-                    <span key={i} className="nb-tag text-[9px]">
-                      {skill.trim()}
-                    </span>
-                  ))}
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-[var(--surface-subtle)] border border-[var(--border-subtle)] shadow-sm">
+                  <img
+                    src={currentAvatar}
+                    alt={user.name}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
                 </div>
-              ) : (
-                <input 
-                  type="text"
-                  value={skills}
-                  onChange={(e) => setSkills(e.target.value)}
-                  placeholder="e.g. Python, ML, React"
-                  className="nb-input py-1 text-xs mt-1 w-full"
-                />
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center gap-3 text-xs border-t border-[var(--nb-ink)]/15 pt-2.5">
-            <Award className="w-4 h-4 text-[var(--nb-secondary)] flex-shrink-0" />
-            <div className="flex-1">
-              <div className="nb-label text-[9px] text-[var(--nb-secondary)]">EXECUTIVE ROLE & RESPONSIBILITIES</div>
-              {!isEditing ? (
-                <div className="text-[var(--nb-content)] mt-0.5 leading-relaxed text-xs">{user.responsibilities || 'Coordination'}</div>
-              ) : (
-                <textarea 
-                  value={responsibilities}
-                  onChange={(e) => setResponsibilities(e.target.value)}
-                  className="nb-input py-1 text-xs mt-1 w-full resize-none h-16"
-                />
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* DIGITAL CHECK-IN PASS (LAMINATED BADGE FORMAT) */}
-      {user.role !== 'admin' && user.rollNumber && (
-        <div 
-          className="bg-[var(--nb-surface)] rounded-xl relative overflow-hidden"
-          style={{ border: '2.5px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard)' }}
-        >
-          {/* Lanyard Clip Hole Representation */}
-          <div className="pt-2.5 pb-1 flex justify-center bg-[var(--nb-surface-accent)] border-b border-[var(--nb-ink)]/15">
-            <div 
-              className="w-16 h-3 rounded-full bg-[var(--nb-ink)] mx-auto flex items-center justify-center"
-              style={{ boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.5)' }}
-            >
-              <div className="w-10 h-1 rounded-full bg-[var(--nb-surface)] opacity-30" />
-            </div>
-          </div>
-
-          {/* Badge Top Header */}
-          <div 
-            className="p-3 flex justify-between items-center border-b-2 border-dashed border-[var(--nb-ink)]"
-            style={{ backgroundColor: 'var(--tenant-hero-bg)', color: 'var(--tenant-hero-fg)' }}
-          >
-            <div>
-              <span className="font-mono text-[9px] font-bold uppercase tracking-wider block opacity-80">
-                {activeTenant?.name?.toUpperCase() || (branding?.subtitle ? `${branding.subtitle.toUpperCase()} DEPARTMENT` : 'DEPARTMENT ASSOCIATION')}
-              </span>
-              <span className="font-display text-base tracking-wider leading-none">
-                OFFICIAL STUDENT PASS
-              </span>
-            </div>
-            <span className="nb-pill-green text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-              VERIFIED ID
-            </span>
-          </div>
-          
-          {/* Badge Card Body */}
-          <div className="p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-            <div 
-              className="p-2.5 bg-white rounded-lg flex items-center justify-center flex-shrink-0"
-              style={{ border: '2px solid var(--nb-ink)', boxShadow: '2px 2px 0 var(--nb-ink)' }}
-            >
-              <img 
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&color=000000&bgcolor=ffffff&data=${encodeURIComponent(user.rollNumber.toUpperCase())}`} 
-                alt="Student Registration QR Code" 
-                className="w-28 h-28 select-none pointer-events-none"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            
-            <div className="flex-1 text-center sm:text-left min-w-0">
-              <h5 className="nb-headline text-xl text-[var(--nb-content)] truncate">{user.name}</h5>
-              
-              <div className="flex items-center justify-center sm:justify-start gap-2 mt-1">
-                <span className="nb-pill-cyan text-[10px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                  {user.rollNumber}
-                </span>
-                <span className="nb-tag text-[9px] font-mono">
-                  {user.year} ({user.section})
-                </span>
-              </div>
-
-              {/* Barcode Graphic */}
-              <div className="mt-3 pt-2 border-t border-[var(--nb-ink)]/15">
-                <div className="flex items-center justify-center sm:justify-start gap-[2px] h-6 py-0.5 opacity-80">
-                  {[2, 4, 1, 3, 2, 5, 1, 4, 2, 3, 1, 5, 2, 4, 1, 3, 5, 2, 1, 4, 3, 2, 4].map((width, idx) => (
-                    <div 
-                      key={idx} 
-                      className="h-full bg-[var(--nb-ink)]"
-                      style={{ width: `${width}px` }}
-                    />
-                  ))}
+                <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center shadow-sm border border-[var(--surface)]">
+                  <Camera className="w-3.5 h-3.5" />
                 </div>
-                <p className="font-mono text-[8px] text-[var(--nb-tertiary)] tracking-widest mt-1">
-                  NOTX-{(activeTenant?.shortCode || 'ORG').toUpperCase()}-PASS-{(user.rollNumber || user.uid || 'STU').slice(-6).toUpperCase()}-{new Date().getFullYear()}
+              </button>
+
+              <div className="min-w-0 space-y-1.5">
+                <h1 className="text-xl sm:text-2xl font-display font-bold text-[var(--text-primary)] truncate">
+                  {user.name}
+                </h1>
+                <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                  <Badge variant={getRoleBadgeVariant(user.role, user.isSuperAdmin)}>
+                    {checkIsSuperAdmin(user) ? 'Super Admin' : user.role}
+                  </Badge>
+                  {user.rollNumber && <Badge variant="neutral">{user.rollNumber}</Badge>}
+                </div>
+                <p className="text-xs font-mono text-[var(--text-secondary)]">
+                  {user.role === 'student'
+                    ? `${user.branch || activeTenant?.shortCode || 'Department'} · ${user.year}`
+                    : user.position || activeTenant?.name || 'Organization Member'}
                 </p>
               </div>
             </div>
-          </div>
 
-          {/* Badge Footer Stamp */}
-          <div className="bg-[var(--nb-surface-accent)] px-4 py-2 flex items-center justify-between border-t border-[var(--nb-ink)]/20 text-[10px] font-mono text-[var(--nb-secondary)]">
-            <span className="flex items-center gap-1 font-bold">
-              <QrCode className="w-3.5 h-3.5 text-[var(--nb-accent)]" /> Instant Venue Entry
-            </span>
-            <span className="uppercase text-[9px] font-bold">Admit One Only</span>
+            <div className="flex items-center justify-center sm:justify-end gap-2 shrink-0 flex-wrap">
+              {!isEditing ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<Edit className="w-3.5 h-3.5" />}
+                  onClick={() => setIsEditing(true)}
+                >
+                  Edit Profile
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    leftIcon={<X className="w-3.5 h-3.5" />}
+                    onClick={() => {
+                      setIsEditing(false);
+                      setName(user.name);
+                      setPersonalEmail(user.personalEmail || '');
+                      setPhone(user.phone || '');
+                      setYear(user.year || '3rd Year');
+                      setSection(user.section || 'A');
+                      setNewPassword('');
+                      setProfilePic(user.profile_pic || '');
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    loading={isSaving}
+                    leftIcon={<Save className="w-3.5 h-3.5" />}
+                    onClick={handleSave}
+                  >
+                    Save Changes
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
+        </Card>
+
+        {/* Quick Links Bento Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {onOpenMembers && (
+            <Card
+              variant="interactive"
+              padding="sm"
+              onClick={onOpenMembers}
+              className="flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[var(--info-soft)] text-[var(--info)] flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    Members Directory
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] truncate">
+                    Browse students & associates
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+            </Card>
+          )}
+
+          {onOpenSupportBox && (
+            <Card
+              variant="interactive"
+              padding="sm"
+              onClick={onOpenSupportBox}
+              className="flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                  <PhoneCall className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    Support Desk
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] truncate">
+                    Contact faculty & coordinators
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+            </Card>
+          )}
+
+          {user.role !== 'student' && onOpenAdminPanel && (
+            <Card
+              variant="interactive"
+              padding="sm"
+              onClick={onOpenAdminPanel}
+              className="flex items-center justify-between gap-3 cursor-pointer sm:col-span-2 lg:col-span-1 border-[var(--accent)]/40 bg-[var(--accent-soft)]/30"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    Executive Desk
+                  </div>
+                  <div className="text-xs text-[var(--text-muted)] truncate">
+                    Roles, attendance & ops
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="w-4 h-4 text-[var(--accent)] shrink-0" />
+            </Card>
+          )}
         </div>
-      )}
 
-      {/* REGISTERED EVENTS STATUS TRACKER */}
-      <div className="space-y-2">
-        <h4 className="nb-label text-[10px] text-[var(--nb-secondary)] border-b border-[var(--nb-ink)]/20 pb-1.5">
-          MY REGISTERED EVENTS ({myRegs.length})
-        </h4>
-        {myRegs.length === 0 ? (
-          <div 
-            className="bg-[var(--nb-surface)] p-5 text-center text-xs text-[var(--nb-secondary)] font-medium rounded-lg"
-            style={{ border: '1.5px dashed var(--nb-ink)' }}
-          >
-            You haven't registered for any departmental event yet.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {myRegs.map((reg) => {
-              const ev = events.find(e => e.eventId === reg.eventId);
-              if (!ev) return null;
-              return (
-                <div 
-                  key={reg.registrationId} 
-                  onClick={() => setActiveTicket({ event: ev, registration: reg })} 
-                  className="bg-[var(--nb-surface)] p-3 rounded-lg flex justify-between items-center gap-3 cursor-pointer hover:bg-[var(--nb-surface-accent)] transition-colors"
-                  style={{ border: '1.5px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+        {/* Main Bento Two-Column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Column (7 cols): Profile Specs & Avatar Editor + Check-in Pass + E-Certificates */}
+          <div className="lg:col-span-7 space-y-5 min-w-0">
+            {/* Avatar Picker when Editing */}
+            {isEditing && isElevatedRole && (
+              <Card padding="md" className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      Official Executive Portrait
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Uploaded to Cloudinary for event & ID credentials.
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold cursor-pointer hover:opacity-90 transition-opacity shrink-0">
+                    {isUploadingPhoto ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>Uploading…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Photo</span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={isUploadingPhoto}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleCloudinaryUpload(file);
+                      }}
+                    />
+                  </label>
+                </div>
+                <Input
+                  label="Or paste custom photo URL"
+                  value={profilePic}
+                  onChange={(e) => setProfilePic(e.target.value)}
+                  placeholder="https://res.cloudinary.com/…"
+                />
+              </Card>
+            )}
+
+            {isEditing && !isElevatedRole && (
+              <Card padding="md" className="space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      Choose Avatar
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Select a preset or browse the curated collection.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    leftIcon={<Grid className="w-3.5 h-3.5" />}
+                    onClick={() => setIsGalleryOpen(true)}
+                  >
+                    Browse 120+
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                  {craftworkUserpics.map((pic) => {
+                    const isSelected =
+                      profilePic === pic.url || (!profilePic && pic.url === defaultAvatar);
+                    return (
+                      <button
+                        key={pic.label}
+                        type="button"
+                        onClick={() => setProfilePic(pic.url)}
+                        className={`rounded-xl overflow-hidden aspect-square p-1 bg-[var(--surface-subtle)] border-2 transition-transform cursor-pointer ${
+                          isSelected
+                            ? 'border-[var(--accent)] scale-105'
+                            : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                        }`}
+                        title={pic.label}
+                      >
+                        <img
+                          src={pic.url}
+                          alt={pic.label}
+                          className="w-full h-full object-cover rounded-lg"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Input
+                  label="Custom Avatar URL"
+                  value={profilePic}
+                  onChange={(e) => setProfilePic(e.target.value)}
+                  placeholder="https://…"
+                />
+              </Card>
+            )}
+
+            {/* Profile Specs Form / Read View */}
+            <Card padding="md" className="space-y-4">
+              <CardHeader className="pb-2 border-b border-[var(--border-subtle)]">
+                <CardTitle>Contact & Academic Details</CardTitle>
+                <CardDescription>Your identity and credentials across events.</CardDescription>
+              </CardHeader>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+                <div className="sm:col-span-2">
+                  {isEditing ? (
+                    <Input
+                      label="Full Name"
+                      leftIcon={<User className="w-4 h-4" />}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <User className="w-4 h-4 text-[var(--text-muted)] mt-0.5 shrink-0" />
+                      <div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                          Full Name
+                        </div>
+                        <div className="font-semibold text-[var(--text-primary)]">{user.name}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2 p-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Shield className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                        System Account ID (Immutable)
+                      </div>
+                      <div className="text-xs font-mono font-medium text-[var(--text-primary)] truncate">
+                        {user.email}
+                      </div>
+                    </div>
+                  </div>
+                  <Badge variant="neutral" icon={<Lock className="w-3 h-3" />}>
+                    Locked
+                  </Badge>
+                </div>
+
+                <div className="sm:col-span-2">
+                  {isEditing ? (
+                    <Input
+                      label="Personal Contact Email"
+                      type="email"
+                      leftIcon={<Mail className="w-4 h-4" />}
+                      value={personalEmail}
+                      onChange={(e) => setPersonalEmail(e.target.value)}
+                      placeholder="you@example.com"
+                    />
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <Mail className="w-4 h-4 text-[var(--text-muted)] mt-0.5 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                          Personal Contact Email
+                        </div>
+                        <div className="text-sm text-[var(--text-primary)] break-all">
+                          {user.personalEmail || 'Not configured'}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  {isEditing ? (
+                    <Input
+                      label="Phone Number"
+                      type="tel"
+                      leftIcon={<Phone className="w-4 h-4" />}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 …"
+                    />
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <Phone className="w-4 h-4 text-[var(--text-muted)] mt-0.5 shrink-0" />
+                      <div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">Phone</div>
+                        <div className="text-sm text-[var(--text-primary)]">
+                          {user.phone || 'Not provided'}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  {isEditing ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <Select
+                        label="Academic Year"
+                        value={year}
+                        onChange={(e) => setYear(e.target.value)}
+                      >
+                        {['1st Year', '2nd Year', '3rd Year', '4th Year', 'Faculty'].map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
+                      </Select>
+                      <Select
+                        label="Section"
+                        value={section}
+                        onChange={(e) => setSection(e.target.value)}
+                      >
+                        {['A', 'B', 'C', 'D'].map((sec) => (
+                          <option key={sec} value={sec}>
+                            {sec}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <BookOpen className="w-4 h-4 text-[var(--text-muted)] mt-0.5 shrink-0" />
+                      <div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                          Year & Section
+                        </div>
+                        <div className="text-sm text-[var(--text-primary)]">
+                          {user.year || 'N/A'} {user.section ? `· Sec ${user.section}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  {isEditing ? (
+                    <Input
+                      label="Skills & Interests"
+                      leftIcon={<Code className="w-4 h-4" />}
+                      value={skills}
+                      onChange={(e) => setSkills(e.target.value)}
+                      placeholder="React, Python, Machine Learning…"
+                    />
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <Code className="w-4 h-4 text-[var(--text-muted)] mt-0.5 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                          Skills & Interests
+                        </div>
+                        <div className="text-sm text-[var(--text-primary)]">
+                          {user.skills || 'Add skills in Edit Profile'}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="sm:col-span-2">
+                  {isEditing ? (
+                    <Input
+                      label="LinkedIn URL"
+                      leftIcon={<Linkedin className="w-4 h-4" />}
+                      value={linkedin}
+                      onChange={(e) => setLinkedin(e.target.value)}
+                      placeholder="https://linkedin.com/in/…"
+                    />
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <Linkedin className="w-4 h-4 text-[var(--text-muted)] mt-0.5 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                          LinkedIn Profile
+                        </div>
+                        {user.linkedin ? (
+                          <a
+                            href={
+                              user.linkedin.startsWith('http')
+                                ? user.linkedin
+                                : `https://${user.linkedin}`
+                            }
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-sm text-[var(--accent)] hover:underline break-all"
+                          >
+                            <span>{user.linkedin}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        ) : (
+                          <span className="text-sm text-[var(--text-muted)]">Not linked</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {user.role !== 'student' && (
+                  <div className="sm:col-span-2">
+                    {isEditing ? (
+                      <Input
+                        label="Association Responsibilities"
+                        value={responsibilities}
+                        onChange={(e) => setResponsibilities(e.target.value)}
+                      />
+                    ) : (
+                      <div>
+                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                          Responsibilities
+                        </div>
+                        <div className="text-sm text-[var(--text-primary)]">
+                          {responsibilities}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {isEditing && (
+                  <div className="sm:col-span-2 pt-2 border-t border-[var(--border-subtle)]">
+                    <Input
+                      label="Change Password (optional)"
+                      type="password"
+                      leftIcon={<Lock className="w-4 h-4" />}
+                      placeholder="Minimum 6 characters — leave blank to keep current"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                  </div>
+                )}
+              </div>
+            </Card>
+
+            {/* Digital Check-In Pass */}
+            {user.role !== 'admin' && user.rollNumber && (
+              <Card padding="none" className="overflow-hidden">
+                <div
+                  className="px-5 py-3.5 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]"
+                  style={{
+                    backgroundColor: 'var(--tenant-hero-bg, var(--surface-subtle))',
+                    color: 'var(--tenant-hero-fg, var(--text-primary))',
+                  }}
                 >
                   <div className="min-w-0">
-                    <h5 className="nb-headline text-sm text-[var(--nb-content)] truncate">{ev.title}</h5>
-                    <p className="nb-label text-[9px] text-[var(--nb-secondary)] mt-0.5">{ev.date} • {ev.venue.split(',')[0]}</p>
-                  </div>
-                  <span className={`text-[9.5px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
-                    reg.status === 'Attended' 
-                      ? 'nb-pill-green' 
-                      : reg.status === 'Absent' 
-                      ? 'nb-pill-coral' 
-                      : 'nb-pill-yellow'
-                  }`}>
-                    {reg.status}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* DIGITAL E-CERTIFICATES LOG */}
-      {user.role === 'student' && (
-        <div className="space-y-3">
-          {(() => {
-            const certsWithStatus = attendedEvents.map((ev) => {
-              const userCert = dbCertificates.find(c => 
-                c.eventId === ev.eventId && 
-                (c.studentId === user.uid || (user.rollNumber && c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase()))
-              );
-              const isUnlocked = Boolean(userCert && userCert.status !== 'Revoked');
-              const certId = userCert?.certificateId || '';
-              const peersCount = dbCertificates.filter(c => c.eventId === ev.eventId).length;
-              return { ev, userCert, isUnlocked, certId, peersCount };
-            });
-
-            const unlockedCerts = certsWithStatus.filter(c => c.isUnlocked);
-            const lockedCerts = certsWithStatus.filter(c => !c.isUnlocked);
-
-            return (
-              <>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[var(--nb-ink)]/20 pb-2 gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="nb-label text-[10px] text-[var(--nb-secondary)] flex items-center gap-1.5">
-                      <Award className="w-3.5 h-3.5 text-[var(--nb-accent)]" />
-                      <span>CERTIFICATES ({unlockedCerts.length} ISSUED</span>
-                      {lockedCerts.length > 0 && (
-                        <span className="text-amber-500">• {lockedCerts.length} LOCKED</span>
-                      )}
-                      <span>)</span>
-                    </h4>
-                    
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setVerifyInitialId('');
-                        setShowVerifyModal(true);
-                      }}
-                      className="nb-btn-ghost px-2 py-0.5 text-[9px] font-bold flex items-center gap-1 cursor-pointer"
-                      style={{ border: '1px solid var(--nb-ink)' }}
-                      title="Verify any Certificate ID in institutional registry"
-                    >
-                      <ShieldCheck className="w-3 h-3 text-[var(--nb-accent)]" />
-                      <span>Verify ID</span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 text-[9px]">
-                    <span className="nb-tag-accent text-[9px] font-bold">
-                      🟢 {unlockedCerts.length} Unlocked
+                    <span className="text-[10px] font-mono uppercase tracking-wider opacity-80 block truncate">
+                      {activeTenant?.name || branding?.subtitle || 'Department Association'}
                     </span>
-                    {lockedCerts.length > 0 && (
-                      <span className="nb-tag text-[9px]">
-                        🔒 {lockedCerts.length} Awaiting Batch
-                      </span>
-                    )}
-                    {!isCertificatesEnabled && (
-                      <span className="nb-tag text-[9px] bg-amber-500 text-black">
-                        Feature Paused
-                      </span>
-                    )}
+                    <h3 className="text-base font-display font-bold leading-tight">
+                      Official Check-In Pass
+                    </h3>
                   </div>
+                  <Badge variant="success">Verified ID</Badge>
+                </div>
+
+                <div className="p-5 flex flex-col sm:flex-row items-center gap-5">
+                  <div className="p-2.5 bg-white rounded-2xl border border-[var(--border-subtle)] shadow-xs shrink-0">
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&color=000000&bgcolor=ffffff&data=${encodeURIComponent(
+                        user.rollNumber.toUpperCase()
+                      )}`}
+                      alt="Student Check-In QR"
+                      className="w-28 h-28 select-none pointer-events-none"
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+
+                  <div className="flex-1 text-center sm:text-left min-w-0 space-y-2">
+                    <h4 className="text-lg font-display font-bold text-[var(--text-primary)] truncate">
+                      {user.name}
+                    </h4>
+                    <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                      <Badge variant="accent">{user.rollNumber}</Badge>
+                      <Badge variant="neutral">
+                        {user.year} {user.section ? `(${user.section})` : ''}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] font-mono text-[var(--text-muted)] pt-1">
+                      NOTX-{(activeTenant?.shortCode || 'ORG').toUpperCase()}-PASS-
+                      {(user.rollNumber || user.uid || 'STU').slice(-6).toUpperCase()}-
+                      {new Date().getFullYear()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-5 py-2.5 bg-[var(--surface-subtle)] border-t border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <QrCode className="w-3.5 h-3.5 text-[var(--accent)]" />
+                    Instant Venue Entry
+                  </span>
+                  <span>Admit One</span>
+                </div>
+              </Card>
+            )}
+
+            {/* Digital E-Certificates Log (Students) */}
+            {user.role === 'student' && (
+              <Card padding="md" className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Award className="w-4 h-4 text-[var(--accent)]" />
+                      <h3 className="text-base font-display font-bold text-[var(--text-primary)]">
+                        Digital Certificates
+                      </h3>
+                      <Badge variant="success">{unlockedCerts.length} Issued</Badge>
+                      {lockedCerts.length > 0 && (
+                        <Badge variant="warning">{lockedCerts.length} Pending</Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      Verified attendance credentials and downloadable PDFs.
+                    </p>
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<ShieldCheck className="w-3.5 h-3.5" />}
+                    onClick={() => {
+                      setVerifyInitialId('');
+                      setShowVerifyModal(true);
+                    }}
+                  >
+                    Verify ID
+                  </Button>
                 </div>
 
                 {!isCertificatesEnabled ? (
-                  <div 
-                    className="bg-[var(--nb-surface)] p-4 text-center rounded-lg space-y-1"
-                    style={{ border: '2px solid var(--nb-ink)' }}
-                  >
-                    <FileBadge className="w-5 h-5 mx-auto text-[var(--nb-secondary)]" />
-                    <span className="nb-headline text-sm block">E-Certificates Temporarily Paused</span>
-                    <p className="text-[10px] text-[var(--nb-secondary)] max-w-xs mx-auto">
-                      The department administration has temporarily paused certificate viewing. Please check back soon.
-                    </p>
-                  </div>
+                  <EmptyState
+                    icon={<FileBadge className="w-5 h-5" />}
+                    title="E-Certificates Temporarily Paused"
+                    description="Department administration has temporarily paused certificate viewing."
+                  />
                 ) : attendedEvents.length === 0 ? (
-                  <div 
-                    className="bg-[var(--nb-surface)] p-5 text-center text-xs text-[var(--nb-secondary)] font-medium rounded-lg flex flex-col items-center gap-1"
-                    style={{ border: '1.5px dashed var(--nb-ink)' }}
-                  >
-                    <FileBadge className="w-5 h-5 mb-1" />
-                    <span>Certificates are issued post attending events and admin authorization.</span>
-                  </div>
+                  <EmptyState
+                    icon={<FileBadge className="w-5 h-5" />}
+                    title="No certificates yet"
+                    description="Certificates unlock automatically after attending events and batch issuance."
+                  />
                 ) : (
                   <div className="space-y-2.5">
-                    {certsWithStatus.map(({ ev, userCert, isUnlocked, certId, peersCount }) => {
-                      if (!isUnlocked) {
-                        // LOCKED STATE
-                        return (
-                          <div 
-                            key={ev.eventId} 
-                            className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative overflow-hidden"
-                            style={{ border: '1.5px dashed var(--nb-ink)' }}
-                          >
-                            <div className="flex items-start gap-3 min-w-0">
-                              <div 
-                                className="w-8 h-8 rounded bg-[var(--nb-surface-accent)] flex items-center justify-center shrink-0 mt-0.5"
-                                style={{ border: '1px solid var(--nb-ink)' }}
-                              >
-                                <Lock className="w-4 h-4 text-amber-500" />
-                              </div>
-
-                              <div className="min-w-0 space-y-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h5 className="nb-headline text-sm truncate">{ev.title}</h5>
-                                  <span className="nb-tag text-[8.5px] bg-amber-500/20 text-amber-600 dark:text-amber-400">
-                                    Locked
-                                  </span>
-                                  <span className="nb-tag-accent text-[8.5px]">
-                                    Attended
-                                  </span>
-                                </div>
-
-                                <p className="text-[10px] text-[var(--nb-secondary)] leading-snug">
-                                  Attendance verified. Waiting for department administration to generate the certificate batch.
-                                </p>
-
-                                <div className="nb-label text-[9px] text-[var(--nb-secondary)]">
-                                  Event Date: {ev.date} • Venue: {ev.venue || 'Campus Auditorium'}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="shrink-0 self-end sm:self-center">
-                              <span 
-                                className="nb-btn-ghost px-3 py-1 text-[10px] opacity-60 cursor-not-allowed inline-flex items-center gap-1.5"
-                                style={{ border: '1px solid var(--nb-ink)' }}
-                              >
-                                <Lock className="w-3 h-3 text-amber-500" />
-                                <span>Awaiting Batch</span>
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      // UNLOCKED STATE
-                      return (
-                        <div 
-                          key={ev.eventId} 
-                          className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative overflow-hidden transition-transform hover:-translate-y-0.5"
-                          style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+                    {certsWithStatus.map(({ ev, isUnlocked, certId, peersCount }) =>
+                      !isUnlocked ? (
+                        <div
+                          key={ev.eventId}
+                          className="p-3.5 rounded-xl bg-[var(--surface-subtle)] border border-dashed border-[var(--border-strong)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="flex items-start gap-3 min-w-0">
-                            <div 
-                              className="w-8 h-8 rounded bg-[var(--nb-accent)] text-black flex items-center justify-center shrink-0 mt-0.5"
-                              style={{ border: '1.5px solid var(--nb-ink)' }}
-                            >
+                            <div className="w-9 h-9 rounded-xl bg-[var(--warning-soft)] text-[var(--warning)] flex items-center justify-center shrink-0">
+                              <Lock className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h4 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                                  {ev.title}
+                                </h4>
+                                <Badge variant="warning">Awaiting Batch</Badge>
+                              </div>
+                              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                                Attendance verified on {ev.date}. Pending batch generation.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          key={ev.eventId}
+                          className="p-3.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
                               <FileBadge className="w-4 h-4" />
                             </div>
                             <div className="min-w-0 space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h5 className="nb-headline text-sm truncate">{ev.title}</h5>
-                                <span className="nb-tag-accent text-[8.5px]">
-                                  Official
-                                </span>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h4 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                                  {ev.title}
+                                </h4>
+                                <Badge variant="success">Official</Badge>
                               </div>
-                              
-                              {/* Certificate ID Pill */}
-                              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <button
                                   type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
+                                  onClick={() => {
                                     navigator.clipboard.writeText(certId);
                                     setCopiedId(certId);
                                     setTimeout(() => setCopiedId(null), 2000);
                                   }}
-                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-[var(--nb-surface-accent)] text-[var(--nb-content)] cursor-pointer transition-all active:scale-95"
-                                  style={{ border: '1px solid var(--nb-ink)' }}
-                                  title="Click to copy Certificate ID"
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[var(--surface)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                                 >
-                                  <ShieldCheck className="w-2.5 h-2.5 text-[var(--nb-accent)]" />
-                                  <span>ID: {certId}</span>
+                                  <ShieldCheck className="w-3 h-3 text-[var(--accent)]" />
+                                  <span>{certId}</span>
                                   {copiedId === certId ? (
-                                    <span className="text-[var(--nb-accent)] font-bold">Copied!</span>
+                                    <Check className="w-3 h-3 text-[var(--success)]" />
                                   ) : (
-                                    <Copy className="w-2 h-2 text-[var(--nb-secondary)]" />
+                                    <Copy className="w-3 h-3" />
                                   )}
                                 </button>
-
-                                <span className="nb-label text-[9px] text-[var(--nb-secondary)]">
-                                  Date: {ev.date}
+                                <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                                  {ev.date}
                                 </span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                            <button 
+                          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              leftIcon={<Users className="w-3.5 h-3.5" />}
                               onClick={() => {
                                 setActiveCertEvent(ev);
                                 setShowPeersModal(true);
                               }}
-                              className="nb-btn-ghost px-2.5 py-1 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                              style={{ border: '1.5px solid var(--nb-ink)' }}
-                              title="See who else got this certificate"
                             >
-                              <Users className="w-3 h-3 text-[var(--nb-accent)]" />
-                              <span>Recipients</span>
-                              {peersCount > 0 && (
-                                <span className="px-1.5 py-0.2 rounded bg-[var(--nb-ink)] text-[var(--nb-bg)] font-mono text-[8px] font-bold">
-                                  {peersCount}
-                                </span>
-                              )}
-                            </button>
-
-                            <button 
+                              Peers ({peersCount})
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="primary"
+                              leftIcon={<Eye className="w-3.5 h-3.5" />}
                               onClick={() => setActiveCertEvent(ev)}
-                              className="nb-btn px-3 py-1 text-[10px] font-bold uppercase tracking-wider cursor-pointer"
                             >
-                              <Eye className="w-3 h-3" />
-                              <span>View</span>
-                            </button>
+                              View
+                            </Button>
                           </div>
                         </div>
-                      );
-                    })}
+                      )
+                    )}
                   </div>
                 )}
-              </>
+              </Card>
+            )}
+          </div>
+
+          {/* Right Column (5 cols): Theme Preferences, Registered Events, Support Box, Google Link, PWA Update, Logout */}
+          <div className="lg:col-span-5 space-y-5 min-w-0">
+            {/* Appearance / Theme Switcher */}
+            <Card padding="md" className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                  <SlidersHorizontal className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Appearance & Theme
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Switch between Light, Dark, or System mode.
+                  </p>
+                </div>
+              </div>
+              <ThemeToggle variant="segmented" />
+            </Card>
+
+            {/* Registered Events */}
+            <Card padding="md" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  My Registered Events ({myRegs.length})
+                </h3>
+              </div>
+
+              {myRegs.length === 0 ? (
+                <EmptyState
+                  title="No registrations yet"
+                  description="Sign up for workshops or hackathons to view your passes here."
+                  className="py-6"
+                />
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {myRegs.map((reg) => {
+                    const ev = events.find((e) => e.eventId === reg.eventId);
+                    if (!ev) return null;
+                    return (
+                      <div
+                        key={reg.registrationId}
+                        onClick={() => setActiveTicket({ event: ev, registration: reg })}
+                        className="p-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] hover:border-[var(--accent)] transition-colors cursor-pointer flex items-center justify-between gap-2.5"
+                      >
+                        <div className="min-w-0">
+                          <h4 className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                            {ev.title}
+                          </h4>
+                          <p className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5 truncate">
+                            {ev.date} · {ev.venue.split(',')[0]}
+                          </p>
+                        </div>
+                        <Badge
+                          variant={
+                            reg.status === 'Attended'
+                              ? 'success'
+                              : reg.status === 'Absent'
+                              ? 'danger'
+                              : 'warning'
+                          }
+                        >
+                          {reg.status}
+                        </Badge>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+
+            {/* Support Desk Info */}
+            <Card padding="md" className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                    <PhoneCall className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    {currentSupportInfo.title || 'Help & Support Desk'}
+                  </h3>
+                </div>
+                {user.role === 'admin' && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setIsEditSupportModalOpen(true)}
+                  >
+                    Edit
+                  </Button>
+                )}
+              </div>
+
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                {currentSupportInfo.subtitle}
+              </p>
+
+              <div className="space-y-1.5 text-xs">
+                <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                  <span className="text-[var(--text-muted)]">Email</span>
+                  <span className="font-mono text-[var(--text-primary)] truncate">
+                    {currentSupportInfo.email}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                  <span className="text-[var(--text-muted)]">Phone</span>
+                  <span className="font-mono text-[var(--text-primary)]">
+                    {currentSupportInfo.phone}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                  <span className="text-[var(--text-muted)]">Office Hours</span>
+                  <span className="font-mono text-[var(--text-primary)]">
+                    {currentSupportInfo.timing}
+                  </span>
+                </div>
+              </div>
+
+              {onOpenSupportBox && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  fullWidth
+                  size="sm"
+                  onClick={onOpenSupportBox}
+                >
+                  Open Support Ticket Form
+                </Button>
+              )}
+            </Card>
+
+            {/* Google Account Linking */}
+            <Card padding="md" className="space-y-3">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Connected Accounts
+              </h3>
+              {user.googleEmail ? (
+                <div className="p-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-white flex items-center justify-center border border-[var(--border-subtle)] shrink-0">
+                    <svg className="w-4 h-4" viewBox="0 0 24 24">
+                      <path
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        fill="#4285F4"
+                      />
+                      <path
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        fill="#34A853"
+                      />
+                      <path
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        fill="#FBBC05"
+                      />
+                      <path
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        fill="#EA4335"
+                      />
+                    </svg>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-mono text-[var(--success)] font-semibold">
+                      Google Connected
+                    </div>
+                    <div className="text-xs font-mono text-[var(--text-primary)] truncate">
+                      {user.googleEmail}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  fullWidth
+                  loading={isLinkingGoogle}
+                  onClick={handleLinkGoogle}
+                >
+                  Connect Google Account
+                </Button>
+              )}
+              <p className="text-[11px] text-[var(--text-muted)] text-center">
+                Link Google for one-tap sign-in across devices.
+              </p>
+            </Card>
+
+            {/* PWA Auto-Sync Card */}
+            <Card padding="md" className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0">
+                    <Smartphone className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
+                        App Updates
+                      </span>
+                      <Badge variant="success">Active</Badge>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate">
+                      {isStandalone ? 'Standalone App Mode' : 'Web Browser Mode'}
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={isCheckingUpdate}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                  onClick={async () => {
+                    setIsCheckingUpdate(true);
+                    setUpdateMessage(null);
+                    const res = await checkForAppUpdates();
+                    setIsCheckingUpdate(false);
+                    setUpdateMessage(res.message);
+                  }}
+                >
+                  Check
+                </Button>
+              </div>
+
+              {updateMessage && (
+                <div className="p-2 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-subtle)] text-xs text-center text-[var(--text-primary)]">
+                  {updateMessage}
+                </div>
+              )}
+
+              <p className="text-[11px] text-[var(--text-muted)] leading-relaxed flex items-start gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 mt-0.5" />
+                <span>Installed PWA and mobile builds automatically sync new updates on launch.</span>
+              </p>
+            </Card>
+
+            {/* Logout Button */}
+            <Button
+              type="button"
+              variant="destructive"
+              fullWidth
+              leftIcon={<LogOut className="w-4 h-4" />}
+              onClick={onLogout}
+            >
+              Sign Out Securely
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Digital Certificate Preview Dialog */}
+      <Dialog
+        isOpen={Boolean(activeCertEvent && !showPeersModal)}
+        onClose={() => setActiveCertEvent(null)}
+        title="Official Digital Certificate"
+        size="lg"
+        mode="adaptive"
+      >
+        {activeCertEvent &&
+          (() => {
+            const userCert = dbCertificates.find(
+              (c) =>
+                c.eventId === activeCertEvent.eventId &&
+                (c.studentId === user.uid ||
+                  (user.rollNumber &&
+                    c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase()))
+            );
+            const certId = userCert?.certificateId || 'PENDING';
+            const peersCount = dbCertificates.filter(
+              (c) => c.eventId === activeCertEvent.eventId
+            ).length;
+
+            return (
+              <div className="space-y-4">
+                <CertificateCard
+                  template={certificateTemplate || DEFAULT_CERTIFICATE_TEMPLATE}
+                  studentName={user.name}
+                  rollNumber={user.rollNumber || ''}
+                  event={activeCertEvent}
+                  certificateId={certId}
+                  issueDate={userCert?.issueDate || activeCertEvent.date}
+                  onViewPeers={() => setShowPeersModal(true)}
+                  peersCount={peersCount}
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    fullWidth
+                    leftIcon={<Users className="w-4 h-4" />}
+                    onClick={() => setShowPeersModal(true)}
+                  >
+                    See Who Else Got This ({peersCount})
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    fullWidth
+                    leftIcon={<ShieldCheck className="w-4 h-4" />}
+                    onClick={() => {
+                      setVerifyInitialId(certId);
+                      setShowVerifyModal(true);
+                    }}
+                  >
+                    Verify Credential ID
+                  </Button>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="primary"
+                  fullWidth
+                  leftIcon={<Printer className="w-4 h-4" />}
+                  onClick={() => window.print()}
+                >
+                  Download / Print PDF Certificate
+                </Button>
+              </div>
             );
           })()}
-        </div>
-      )}
+      </Dialog>
 
-      {/* DYNAMIC DEPARTMENT SUPPORT BOX */}
-      <div 
-        className="bg-[var(--nb-surface)] p-4 rounded-lg space-y-3 relative overflow-hidden"
-        style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
-      >
-        <div className="flex items-center justify-between border-b border-[var(--nb-ink)]/20 pb-2.5">
-          <div className="flex items-center gap-2.5">
-            <div 
-              className="w-8 h-8 rounded bg-[var(--nb-surface-accent)] flex items-center justify-center text-[var(--nb-accent)]"
-              style={{ border: '1.5px solid var(--nb-ink)' }}
-            >
-              <PhoneCall className="w-4 h-4" />
-            </div>
-            <div>
-              <h4 className="nb-headline text-base text-[var(--nb-content)]">
-                {currentSupportInfo.title || "Help & Support Desk"}
-              </h4>
-              <span className="nb-label text-[9px] text-[var(--nb-secondary)]">
-                {currentSupportInfo.badge || "OFFICIAL CHANNELS"}
-              </span>
-            </div>
-          </div>
-
-          {user.role === 'admin' && (
-            <button
-              onClick={() => setIsEditSupportModalOpen(true)}
-              className="nb-btn-ghost px-2.5 py-1 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-              style={{ border: '1.5px solid var(--nb-ink)' }}
-              title="Admin: Edit dynamic Support Box details"
-            >
-              <Edit3 className="w-3 h-3 text-[var(--nb-accent)]" />
-              <span>Edit Box</span>
-            </button>
-          )}
-        </div>
-
-        {currentSupportInfo.subtitle && (
-          <p className="text-xs text-[var(--nb-secondary)] leading-relaxed">
-            {currentSupportInfo.subtitle}
-          </p>
-        )}
-
-        {/* Contact channels grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-          <a 
-            href={`mailto:${currentSupportInfo.email}`}
-            className="bg-[var(--nb-surface-accent)] hover:bg-[var(--nb-surface)] p-2.5 rounded flex items-center gap-2.5 transition-colors cursor-pointer"
-            style={{ border: '1.5px solid var(--nb-ink)' }}
-          >
-            <div 
-              className="w-7 h-7 rounded bg-[var(--nb-surface)] flex items-center justify-center text-[var(--nb-accent)] shrink-0"
-              style={{ border: '1px solid var(--nb-ink)' }}
-            >
-              <Mail className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-              <div className="nb-label text-[9px] text-[var(--nb-secondary)]">EMAIL SUPPORT</div>
-              <div className="text-xs text-[var(--nb-content)] font-mono font-medium truncate">
-                {currentSupportInfo.email}
-              </div>
-            </div>
-          </a>
-
-          <a 
-            href={`tel:${currentSupportInfo.phone.replace(/\s+/g, '')}`}
-            className="bg-[var(--nb-surface-accent)] hover:bg-[var(--nb-surface)] p-2.5 rounded flex items-center gap-2.5 transition-colors cursor-pointer"
-            style={{ border: '1.5px solid var(--nb-ink)' }}
-          >
-            <div 
-              className="w-7 h-7 rounded bg-[var(--nb-surface)] flex items-center justify-center text-[var(--nb-accent)] shrink-0"
-              style={{ border: '1px solid var(--nb-ink)' }}
-            >
-              <Phone className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-              <div className="nb-label text-[9px] text-[var(--nb-secondary)]">HOTLINE</div>
-              <div className="text-xs text-[var(--nb-content)] font-mono font-medium truncate">
-                {currentSupportInfo.phone}
-              </div>
-            </div>
-          </a>
-        </div>
-
-        {(currentSupportInfo.location || currentSupportInfo.timing) && (
-          <div 
-            className="p-2.5 rounded flex items-center gap-2 text-xs text-[var(--nb-secondary)] bg-[var(--nb-surface-accent)]"
-            style={{ border: '1px solid var(--nb-ink)' }}
-          >
-            <MapPin className="w-3.5 h-3.5 text-[var(--nb-accent)] shrink-0" />
-            <span className="truncate">
-              {currentSupportInfo.location}
-              {currentSupportInfo.timing ? ` • ${currentSupportInfo.timing}` : ''}
-            </span>
-          </div>
-        )}
-
-        {/* Button to open full query desk modal */}
-        <button
-          onClick={() => onOpenSupportBox ? onOpenSupportBox() : null}
-          className="w-full nb-btn-ghost py-2.5 px-3 text-xs font-bold justify-center cursor-pointer"
-          style={{ border: '1.5px solid var(--nb-ink)' }}
-        >
-          <MessageSquare className="w-3.5 h-3.5 text-[var(--nb-accent)]" />
-          <span>Open Full Support Desk & Submit Ticket</span>
-          <ArrowRight className="w-3.5 h-3.5 ml-1" />
-        </button>
-      </div>
-
-      {/* GOOGLE ACCOUNT LINKING */}
-      {true && (
-        <div 
-          className="bg-[var(--nb-surface)] p-4 rounded-lg space-y-2.5"
-          style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
-        >
-          <div className="flex items-center justify-between border-b border-[var(--nb-ink)]/20 pb-2">
-            <h4 className="nb-label text-[10px] text-[var(--nb-secondary)]">CONNECTED ACCOUNTS</h4>
-          </div>
-          <div className="pt-1">
-            {user.googleEmail ? (
-              <div 
-                className="flex items-center gap-3 bg-[var(--nb-surface-accent)] p-3 rounded"
-                style={{ border: '1.5px solid var(--nb-ink)' }}
-              >
-                <div className="w-6 h-6 flex items-center justify-center shrink-0">
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
-                </div>
-                <div className="overflow-hidden">
-                  <p className="nb-label text-[9px] text-[var(--nb-secondary)]">GOOGLE CONNECTED</p>
-                  <p className="text-xs text-[var(--nb-content)] font-mono truncate">{user.googleEmail}</p>
-                </div>
-              </div>
-            ) : (
-              <button 
-                onClick={handleLinkGoogle}
-                disabled={isLinkingGoogle}
-                className="w-full nb-btn-ghost flex items-center justify-center gap-2 text-xs font-bold !min-h-[44px] cursor-pointer"
-              >
-                {isLinkingGoogle ? (
-                  <span className="w-4 h-4 rounded-full border-2 border-neutral-400 border-t-black animate-spin"></span>
-                ) : (
-                  <>
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
-                    <span>Connect Google Account</span>
-                  </>
-                )}
-              </button>
-            )}
-            <p className="nb-label text-[9px] text-[var(--nb-secondary)] mt-2 text-center">
-              Link your Google account to enable easy sign-in.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* PWA & AUTO-UPDATE STATUS CARD */}
-      <div 
-        className="bg-[var(--nb-surface)] p-4 rounded-lg space-y-3"
-        style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div 
-              className="w-8 h-8 rounded bg-[var(--nb-surface-accent)] flex items-center justify-center text-[var(--nb-accent)] shrink-0"
-              style={{ border: '1.5px solid var(--nb-ink)' }}
-            >
-              <Smartphone className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="nb-headline text-sm text-[var(--nb-content)]">PWA & APK Auto-Sync</span>
-                <span className="nb-tag-accent text-[9px] font-bold">
-                  Active
-                </span>
-              </div>
-              <p className="text-[10px] text-[var(--nb-secondary)] truncate mt-0.5">
-                {isStandalone ? 'Installed as Standalone App (Home Screen / APK)' : 'Running in Web Browser'}
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={async () => {
-              setIsCheckingUpdate(true);
-              setUpdateMessage(null);
-              const res = await checkForAppUpdates();
-              setIsCheckingUpdate(false);
-              setUpdateMessage(res.message);
-            }}
-            disabled={isCheckingUpdate}
-            className="nb-btn-ghost px-2.5 py-1 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
-            style={{ border: '1.5px solid var(--nb-ink)' }}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isCheckingUpdate ? 'animate-spin' : ''}`} />
-            Check
-          </button>
-        </div>
-
-        {updateMessage && (
-          <div 
-            className="text-[10px] text-[var(--nb-content)] bg-[var(--nb-surface-accent)] p-2 rounded text-center"
-            style={{ border: '1px solid var(--nb-ink)' }}
-          >
-            {updateMessage}
-          </div>
-        )}
-
-        <div className="text-[10px] text-[var(--nb-secondary)] leading-relaxed border-t border-[var(--nb-ink)]/15 pt-2.5 flex items-start gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-[var(--nb-accent)] shrink-0 mt-0.5" />
-          <span>
-            <strong className="text-[var(--nb-content)] font-bold">Automatic Live Updates:</strong> When updates are published on the website, this installed app (iOS Home Screen & Android PWA APK) automatically syncs new changes upon opening.
-          </span>
-        </div>
-      </div>
-
-      {/* LOGOUT BUTTON */}
-      <button 
-        onClick={onLogout}
-        className="w-full nb-btn-ghost text-xs !min-h-[44px] uppercase tracking-wider text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-        style={{ border: '2px solid var(--nb-ink)' }}
-      >
-        Sign Out Securely
-      </button>
-
-      {/* DIGITAL CERTIFICATE FULL SCREEN LIGHTBOX */}
-      {activeCertEvent && (
-        <div className="fixed inset-0 bg-black/80 z-50 flex flex-col justify-center items-center p-4 select-none">
-          <div className="w-full max-w-lg flex flex-col justify-between max-h-[92vh] overflow-y-auto space-y-4">
-            <div className="flex justify-end">
-              <button 
-                type="button"
-                onClick={() => setActiveCertEvent(null)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
-                title="Close"
-              >
-                <X className="w-4 h-4 stroke-[2.5]" />
-              </button>
-            </div>
-
-            {/* Printable Digital Certificate */}
-            <div className="w-full">
-              {(() => {
-                const userCert = dbCertificates.find(c => 
-                  c.eventId === activeCertEvent.eventId && 
-                  (c.studentId === user.uid || (user.rollNumber && c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase()))
-                );
-
-                if (!userCert || userCert.status === 'Revoked') {
-                  return (
-                    <div 
-                      className="bg-[var(--nb-surface)] p-6 text-center space-y-3 rounded-lg"
-                      style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard)' }}
-                    >
-                      <div 
-                        className="w-12 h-12 rounded bg-[var(--nb-surface-accent)] text-amber-500 flex items-center justify-center mx-auto"
-                        style={{ border: '1.5px solid var(--nb-ink)' }}
-                      >
-                        <Lock className="w-6 h-6" />
-                      </div>
-                      <h4 className="nb-headline text-lg text-[var(--nb-content)]">Certificate is Locked</h4>
-                      <p className="text-xs text-[var(--nb-secondary)] max-w-sm mx-auto leading-relaxed">
-                        The department administrator has not generated the batch certificates for <strong>{activeCertEvent.title}</strong> yet.
-                        Certificates are authorized in batches by the administrator after verifying attendance.
-                      </p>
-                      <button
-                        onClick={() => setActiveCertEvent(null)}
-                        className="nb-btn px-4 py-2 text-xs font-bold cursor-pointer"
-                      >
-                        Close
-                      </button>
-                    </div>
-                  );
-                }
-
-                const certId = userCert.certificateId;
-                const peersCount = dbCertificates.filter(c => c.eventId === activeCertEvent.eventId).length;
-
-                return (
-                  <div className="space-y-3">
-                    <CertificateCard 
-                      template={certificateTemplate || DEFAULT_CERTIFICATE_TEMPLATE}
-                      studentName={user.name}
-                      rollNumber={user.rollNumber || ''}
-                      event={activeCertEvent}
-                      certificateId={certId}
-                      issueDate={userCert.issueDate || activeCertEvent.date}
-                      onViewPeers={() => setShowPeersModal(true)}
-                      peersCount={peersCount}
-                    />
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                      <button 
-                        onClick={() => setShowPeersModal(true)}
-                        className="w-full nb-btn-ghost py-2.5 px-3 text-xs font-bold justify-center cursor-pointer"
-                        style={{ border: '1.5px solid var(--nb-ink)' }}
-                      >
-                        <Users className="w-3.5 h-3.5 text-[var(--nb-accent)]" />
-                        <span>See Who Else Got This</span>
-                        {peersCount > 0 && (
-                          <span className="px-1.5 py-0.2 rounded bg-[var(--nb-ink)] text-[var(--nb-bg)] font-mono text-[9px] font-bold">
-                            {peersCount}
-                          </span>
-                        )}
-                      </button>
-
-                      <button 
-                        onClick={() => {
-                          setVerifyInitialId(certId);
-                          setShowVerifyModal(true);
-                        }}
-                        className="w-full nb-btn-ghost py-2.5 px-3 text-xs font-bold justify-center cursor-pointer"
-                        style={{ border: '1.5px solid var(--nb-ink)' }}
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 text-[var(--nb-accent)]" />
-                        <span>Verify Credential ID</span>
-                      </button>
-                    </div>
-
-                    <button 
-                      onClick={() => window.print()}
-                      className="w-full nb-btn py-2.5 px-4 text-xs font-bold uppercase tracking-wider cursor-pointer"
-                    >
-                      Download / Print PDF Certificate
-                    </button>
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Certificate Recipients (Who Else Got This) Modal */}
+      {/* Certificate Recipients Modal */}
       {showPeersModal && activeCertEvent && (
         <CertificateRecipientsModal
           isOpen={showPeersModal}
@@ -1381,7 +1388,7 @@ export default function ProfileView({
           eventTitle={activeCertEvent.title}
           eventDate={activeCertEvent.date}
           eventVenue={activeCertEvent.venue}
-          certificates={dbCertificates.filter(c => c.eventId === activeCertEvent.eventId)}
+          certificates={dbCertificates.filter((c) => c.eventId === activeCertEvent.eventId)}
           template={certificateTemplate || DEFAULT_CERTIFICATE_TEMPLATE}
         />
       )}
@@ -1404,17 +1411,22 @@ export default function ProfileView({
         userSeed={seed}
       />
 
+      {/* Event Ticket Modal */}
       {activeTicket && (
         <EventTicketModal
           event={activeTicket.event}
-          registration={registrations.find(r => r.registrationId === activeTicket.registration.registrationId) || activeTicket.registration}
+          registration={
+            registrations.find(
+              (r) => r.registrationId === activeTicket.registration.registrationId
+            ) || activeTicket.registration
+          }
           user={user}
           onClose={() => setActiveTicket(null)}
           branding={branding}
         />
       )}
 
-      {/* Edit Support Box Modal (Admin only) */}
+      {/* Edit Support Box Modal */}
       {user.role === 'admin' && (
         <EditSupportBoxModal
           isOpen={isEditSupportModalOpen}
@@ -1422,9 +1434,7 @@ export default function ProfileView({
           currentInfo={currentSupportInfo}
           onSaved={(updated) => {
             setCurrentSupportInfo(updated);
-            if (onSupportInfoUpdated) {
-              onSupportInfoUpdated(updated);
-            }
+            onSupportInfoUpdated?.(updated);
           }}
         />
       )}

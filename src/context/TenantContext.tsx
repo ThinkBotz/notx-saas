@@ -39,3 +39,7 @@ export function useTenantContext(): TenantContextType {
   }
   return context;
 }
+
+export function useOptionalTenantContext(): TenantContextType | null {
+  return useContext(TenantContext);
+}

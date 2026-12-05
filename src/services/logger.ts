@@ -45,6 +45,25 @@ function resolveCurrentContext(extra?: Partial<SystemLogContext>): SystemLogCont
 }
 
 /**
+ * Recursively strips `undefined` properties because Firestore rejects undefined field values.
+ */
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const clean: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      if (val !== undefined) {
+        clean[key] = stripUndefined(val);
+      }
+    }
+    return clean as T;
+  }
+  return value;
+}
+
+/**
  * Generates an error fingerprint to prevent infinite-loop flood attacks.
  */
 function getErrorFingerprint(message: string, stack?: string): string {
@@ -123,7 +142,7 @@ class SystemLogger {
     const logId = `err_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const context = resolveCurrentContext(options?.context);
 
-    const logEntry: SystemLogEntry = {
+    const logEntry: SystemLogEntry = stripUndefined({
       logId,
       timestamp: new Date().toISOString(),
       level,
@@ -135,7 +154,7 @@ class SystemLogger {
       context,
       hitCount: 1,
       resolved: false
-    };
+    });
 
     console.error(`[SystemLogger] [${level.toUpperCase()}] [${category}] ${message}`, {
       logId,
@@ -166,7 +185,7 @@ class SystemLogger {
     const logId = `log_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const context = resolveCurrentContext(options?.context);
 
-    const logEntry: SystemLogEntry = {
+    const logEntry: SystemLogEntry = stripUndefined({
       logId,
       timestamp: new Date().toISOString(),
       level,
@@ -175,7 +194,7 @@ class SystemLogger {
       context,
       hitCount: 1,
       resolved: false
-    };
+    });
 
     try {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {

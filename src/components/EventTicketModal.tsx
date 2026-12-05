@@ -1,12 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  X, Calendar, Clock, MapPin, Users, Check, Copy, 
-  Sparkles, CheckCircle2, ShieldCheck, Download, Share2
+import {
+  X,
+  Calendar,
+  Clock,
+  MapPin,
+  Check,
+  Copy,
+  Sparkles,
+  CheckCircle2,
+  ShieldCheck,
+  Download,
 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { fireConfetti } from '../utils/confetti';
 import { DepartmentEvent, EventRegistration, UserProfile, AppBranding, DEFAULT_BRANDING } from '../types';
+import { Badge } from './ui/Badge';
 
 interface EventTicketModalProps {
   event: DepartmentEvent;
@@ -25,13 +34,11 @@ export default function EventTicketModal({
 }: EventTicketModalProps) {
   const [copied, setCopied] = useState(false);
 
-  // Generate standardized ticket number
   const roll = user?.rollNumber || registration?.rollNumber || 'STU';
   const eventCode = (event.title || 'EVT').replace(/[^a-zA-Z0-9]/g, '').substring(0, 3).toUpperCase();
   const regCode = (registration.registrationId || '0000').replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase();
   const ticketNumber = `NOTX-${roll}-${eventCode}-${regCode}`;
 
-  // Clean registration ID payload for fast, reliable, low-density camera QR scanning
   const qrPayload = registration.registrationId || (roll ? roll.toUpperCase() : 'PASS');
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=000000&bgcolor=ffffff&margin=1&data=${encodeURIComponent(qrPayload)}`;
 
@@ -41,19 +48,17 @@ export default function EventTicketModal({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Google Calendar URL generator
   const getGoogleCalendarUrl = () => {
     try {
       const title = encodeURIComponent(event.title);
       const details = encodeURIComponent(`${event.description || ''}\n\nVenue: ${event.venue}\nTicket ID: ${ticketNumber}`);
       const location = encodeURIComponent(event.venue || 'Campus');
-      
-      // Parse date and time into YYYYMMDDTHHMMSSZ format
+
       let startIso = '';
       let endIso = '';
       if (event.date) {
         const dClean = event.date.replace(/-/g, '');
-        startIso = `${dClean}T043000Z`; // Default fallback
+        startIso = `${dClean}T043000Z`;
         endIso = `${dClean}T073000Z`;
       }
       return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startIso}/${endIso}&details=${details}&location=${location}`;
@@ -70,197 +75,191 @@ export default function EventTicketModal({
 
   useEffect(() => {
     if (!registration?.registrationId) return;
-    const unsub = onSnapshot(doc(db, 'registrations', registration.registrationId), (snap) => {
-      if (snap.exists()) {
-        const fresh = { registrationId: snap.id, ...snap.data() } as EventRegistration;
-        setLiveRegistration(prev => {
-          if (prev.status !== 'Attended' && fresh.status === 'Attended') {
-            try {
-              fireConfetti(2200);
-            } catch (_) {}
-          }
-          return fresh;
-        });
+    const unsub = onSnapshot(
+      doc(db, 'registrations', registration.registrationId),
+      (snap) => {
+        if (snap.exists()) {
+          const fresh = { registrationId: snap.id, ...snap.data() } as EventRegistration;
+          setLiveRegistration((prev) => {
+            if (prev.status !== 'Attended' && fresh.status === 'Attended') {
+              try {
+                fireConfetti(2200);
+              } catch (_) {}
+            }
+            return fresh;
+          });
+        }
+      },
+      (err) => {
+        console.warn('Realtime ticket listener warning:', err);
       }
-    }, (err) => {
-      console.warn("Realtime ticket listener warning:", err);
-    });
+    );
     return () => unsub();
   }, [registration?.registrationId]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const isCheckedIn = liveRegistration.status === 'Attended';
   const isAbsent = liveRegistration.status === 'Absent';
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/80 z-[150] flex flex-col items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+    <div
+      className="fixed inset-0 bg-[var(--bg-scrim)] backdrop-blur-xs z-[var(--z-toast)] flex flex-col items-center justify-center p-4 overflow-y-auto animate-fadeIn print:bg-white print:p-0"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Event Entry Pass"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {/* Close button */}
-      <button 
-        type="button"
-        onClick={onClose} 
-        aria-label="Close Ticket"
-        className="absolute top-4 right-4 w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all z-20"
-        title="Close"
-      >
-        <X className="w-4 h-4 stroke-[2.5]" />
-      </button>
-
-      <div className="relative w-full max-w-[340px] my-auto">
-        {/* Pass Ticket Container */}
-        <div 
-          className="w-full flex flex-col bg-[var(--nb-surface)] rounded-lg overflow-hidden relative"
-          style={{ border: '2.5px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-lg)' }}
-        >
-          {/* Lanyard Hole Graphical Notch */}
-          <div className="pt-2 pb-1.5 flex justify-center bg-[var(--nb-surface-accent)] border-b border-[var(--nb-ink)]">
-            <div 
-              className="w-14 h-2.5 rounded-full bg-[var(--nb-ink)] mx-auto flex items-center justify-center"
-            >
-              <div className="w-8 h-0.5 rounded-full bg-white/30" />
-            </div>
-          </div>
-
+      <div className="relative w-full max-w-[360px] my-auto">
+        <div className="w-full flex flex-col bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-3xl shadow-[var(--shadow-lg)] overflow-hidden relative print:shadow-none">
           {/* Header Strip */}
-          <div 
-            className="px-4 py-2 flex justify-between items-center border-b-2 border-[var(--nb-ink)]"
-            style={{ backgroundColor: 'var(--tenant-hero-bg)', color: 'var(--tenant-hero-fg)' }}
+          <div
+            className="px-4 py-3.5 flex justify-between items-center border-b border-[var(--border-subtle)]"
+            style={{ background: 'var(--tenant-hero-surface)', color: 'var(--tenant-hero-ink)' }}
           >
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4" style={{ fill: 'var(--tenant-hero-fg)', color: 'var(--tenant-hero-fg)' }} />
-              <span className="font-display font-black text-sm tracking-wider uppercase">
-                {branding?.appName || 'NOTX'} OFFICIAL PASS
-              </span>
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-[var(--tenant-accent)] text-[var(--tenant-accent-fg)] flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-xs font-bold truncate">
+                  {branding?.appName || 'NOTX'} Official Pass
+                </span>
+                <span className="block text-[10px] font-mono text-[var(--text-secondary)]">
+                  Admit One • #{regCode}
+                </span>
+              </div>
             </div>
-            <span 
-              className="text-[9px] font-mono font-black px-2 py-0.5 rounded-none bg-black text-[#FFE600]"
-              style={{ border: '1px solid var(--nb-ink)' }}
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Ticket"
+              className="w-8 h-8 rounded-full bg-[var(--bg-surface)]/80 border border-[var(--border-default)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] flex items-center justify-center cursor-pointer transition-colors shrink-0 print:hidden"
             >
-              ADMIT ONE
-            </span>
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          {/* Status Banner */}
-          <div className={`px-4 py-2 flex items-center justify-between border-b-2 text-[10px] font-mono font-black uppercase ${
-            isCheckedIn 
-              ? 'bg-emerald-400 text-black border-[var(--nb-ink)]'
-              : isAbsent
-              ? 'bg-rose-500 text-white border-[var(--nb-ink)]'
-              : 'bg-[var(--nb-surface-accent)] text-[var(--nb-content)] border-[var(--nb-ink)]'
-          }`}>
+          {/* Live Status Banner */}
+          <div
+            className={[
+              'px-4 py-2 flex items-center justify-between text-xs font-semibold border-b border-[var(--border-subtle)]',
+              isCheckedIn
+                ? 'bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                : isAbsent
+                ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
+                : 'bg-[var(--bg-surface-subtle)] text-[var(--text-primary)]',
+            ].join(' ')}
+          >
             <span className="flex items-center gap-1.5">
               {isCheckedIn ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>CHECKED IN & ADMITTED</span>
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Checked In & Admitted</span>
                 </>
               ) : isAbsent ? (
-                <span>ABSENT FROM EVENT</span>
+                <span>Marked Absent</span>
               ) : (
                 <>
-                  <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5] text-[var(--nb-accent)]" />
-                  <span>VALID PASS • READY FOR SCAN</span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--tenant-accent)]" />
+                  <span>Valid Pass • Ready for Scan</span>
                 </>
               )}
             </span>
-            <span className="font-mono text-[10px] bg-black/10 px-1.5 py-0.5 rounded">#{regCode}</span>
+            <Badge variant={isCheckedIn ? 'success' : isAbsent ? 'danger' : 'accent'}>
+              {liveRegistration.status}
+            </Badge>
           </div>
-          
+
           {/* Event Content & Poster */}
-          <div className="p-4 space-y-3">
+          <div className="p-4 space-y-3.5">
             <div className="flex gap-3">
-              <div 
-                className="w-[74px] h-[96px] flex-shrink-0 bg-[var(--nb-surface-accent)] rounded overflow-hidden relative"
-                style={{ border: '2px solid var(--nb-ink)' }}
-              >
-                <img 
-                  src={event.posterImage || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80'} 
-                  alt={event.title} 
-                  className="w-full h-full object-cover" 
+              <div className="w-[74px] h-[96px] shrink-0 bg-[var(--bg-surface-subtle)] rounded-2xl overflow-hidden border border-[var(--border-subtle)]">
+                <img
+                  src={
+                    event.posterImage ||
+                    'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80'
+                  }
+                  alt={event.title}
+                  className="w-full h-full object-cover"
                 />
               </div>
               <div className="flex-1 flex flex-col justify-between min-w-0">
                 <div>
-                  <span className="nb-tag text-[8.5px] font-mono uppercase inline-block mb-1">
+                  <Badge variant="neutral" className="mb-1">
                     {event.category}
-                  </span>
-                  <h2 className="nb-headline text-base text-[var(--nb-content)] leading-snug line-clamp-2">
+                  </Badge>
+                  <h2 className="text-sm font-bold text-[var(--text-primary)] leading-snug line-clamp-2">
                     {event.title}
                   </h2>
                 </div>
-                
-                <div className="space-y-1 text-xs pt-1 border-t border-[var(--nb-ink)]/15">
-                  <div className="flex items-center gap-1.5 text-[10.5px]">
-                    <Calendar className="w-3 h-3 text-[var(--nb-accent)] shrink-0" />
-                    <span className="font-mono font-bold text-[var(--nb-content)]">{event.date}</span>
+
+                <div className="space-y-1 text-xs pt-1.5 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-1.5 text-[11px]">
+                    <Calendar className="w-3 h-3 text-[var(--tenant-accent)] shrink-0" />
+                    <span className="font-mono font-medium text-[var(--text-primary)]">{event.date}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[10.5px]">
-                    <Clock className="w-3 h-3 text-[var(--nb-accent)] shrink-0" />
-                    <span className="font-mono font-medium text-[var(--nb-content)] truncate">
-                      {event.startTime}{event.endTime && event.endTime !== 'N/A' ? ` – ${event.endTime}` : ''}
+                  <div className="flex items-center gap-1.5 text-[11px]">
+                    <Clock className="w-3 h-3 text-[var(--tenant-accent)] shrink-0" />
+                    <span className="font-mono text-[var(--text-secondary)] truncate">
+                      {event.startTime}
+                      {event.endTime && event.endTime !== 'N/A' ? ` – ${event.endTime}` : ''}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[10.5px]">
-                    <MapPin className="w-3 h-3 text-[var(--nb-accent)] shrink-0" />
-                    <span className="font-medium text-[var(--nb-secondary)] truncate max-w-[130px]">
-                      {event.venue}
-                    </span>
+                  <div className="flex items-center gap-1.5 text-[11px]">
+                    <MapPin className="w-3 h-3 text-[var(--tenant-accent)] shrink-0" />
+                    <span className="text-[var(--text-secondary)] truncate">{event.venue}</span>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Attendee Info Card */}
-            <div 
-              className="p-2.5 bg-[var(--nb-surface-accent)] rounded text-xs flex justify-between items-center"
-              style={{ border: '1.5px solid var(--nb-ink)' }}
-            >
+            {/* Attendee Info */}
+            <div className="p-3 bg-[var(--bg-surface-subtle)] rounded-2xl border border-[var(--border-subtle)] text-xs flex justify-between items-center gap-2">
               <div className="min-w-0">
-                <span className="nb-label text-[8.5px] text-[var(--nb-secondary)] block">ATTENDEE</span>
-                <span className="font-bold text-[var(--nb-content)] text-xs truncate block">{user.name}</span>
-                <span className="font-mono text-[9.5px] text-[var(--nb-secondary)]">{roll} • {user.year || '3rd Year'}</span>
+                <span className="text-[11px] text-[var(--text-secondary)] block">Attendee</span>
+                <span className="font-semibold text-[var(--text-primary)] truncate block">
+                  {user.name}
+                </span>
+                <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                  {roll} • {user.year || 'Student'}
+                </span>
               </div>
               {liveRegistration.isTeam && (
-                <div className="text-right flex-shrink-0 pl-2 border-l border-[var(--nb-ink)]/20">
-                  <span className="nb-label text-[8.5px] text-[var(--nb-secondary)] block">TEAM</span>
-                  <span className="font-bold text-[10.5px] text-[var(--nb-content)] truncate max-w-[100px] block">
+                <div className="text-right shrink-0 pl-3 border-l border-[var(--border-default)]">
+                  <span className="text-[11px] text-[var(--text-secondary)] block">Team</span>
+                  <span className="font-semibold text-xs text-[var(--text-primary)] truncate max-w-[100px] block">
                     {liveRegistration.teamName || 'Solo'}
                   </span>
-                  <span className="text-[9px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                  <span className="text-[11px] font-mono text-[var(--status-success)] font-semibold">
                     {(liveRegistration.teamMembers?.length || 0) + 1} Members
                   </span>
                 </div>
               )}
             </div>
           </div>
-          
-          {/* Perforated Ticket Divider with Notches */}
-          <div className="relative py-2 bg-[var(--nb-surface)] border-y-2 border-dashed border-[var(--nb-ink)] flex items-center justify-between px-6">
-            {/* Left circular cutout notch */}
-            <div 
-              className="absolute -left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/80" 
-              style={{ borderRight: '2px solid var(--nb-ink)' }}
-            />
-            {/* Right circular cutout notch */}
-            <div 
-              className="absolute -right-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/80" 
-              style={{ borderLeft: '2px solid var(--nb-ink)' }}
-            />
 
-            <span className="font-mono text-[9px] font-black text-[var(--nb-secondary)] uppercase tracking-wider">
-              OFFICIAL ENTRY CODE
-            </span>
+          {/* Perforated Ticket Divider */}
+          <div className="relative py-2.5 border-y border-dashed border-[var(--border-strong)] flex items-center justify-between px-5 bg-[var(--bg-surface-subtle)]/50">
+            <span className="text-[11px] font-medium text-[var(--text-secondary)]">Entry Code</span>
             <button
+              type="button"
               onClick={handleCopyTicket}
-              className="flex items-center gap-1 font-mono text-[9px] font-black text-[var(--nb-accent)] hover:underline cursor-pointer"
+              className="flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--tenant-accent)] hover:underline cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check className="w-3 h-3 text-emerald-500" />
-                  <span className="text-emerald-500">COPIED</span>
+                  <Check className="w-3 h-3 text-[var(--status-success)]" />
+                  <span className="text-[var(--status-success)]">Copied</span>
                 </>
               ) : (
                 <>
@@ -270,75 +269,58 @@ export default function EventTicketModal({
               )}
             </button>
           </div>
-          
+
           {/* QR Code Section */}
-          <div className="p-4 flex items-center gap-4 bg-[var(--nb-surface)]">
-            <div 
-              className="w-28 h-28 bg-white p-1.5 rounded shrink-0 flex items-center justify-center relative overflow-hidden"
-              style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
-            >
-              <img 
-                src={qrUrl} 
-                alt="Entry QR Pass" 
-                className="w-full h-full object-contain select-none pointer-events-none" 
+          <div className="p-4 flex items-center gap-4 bg-[var(--bg-surface)]">
+            <div className="w-28 h-28 bg-white p-2 rounded-2xl border border-[var(--border-default)] shadow-[var(--shadow-xs)] shrink-0 flex items-center justify-center relative overflow-hidden">
+              <img
+                src={qrUrl}
+                alt="Entry QR Pass"
+                className="w-full h-full object-contain select-none pointer-events-none"
                 referrerPolicy="no-referrer"
               />
               {isCheckedIn && (
-                <div 
-                  className="absolute inset-0 bg-emerald-400 flex flex-col items-center justify-center p-1 text-center select-none rotate-[-8deg]"
-                  style={{ border: '2px solid var(--nb-ink)' }}
-                >
-                  <CheckCircle2 className="w-7 h-7 text-black stroke-[3]" />
-                  <span className="font-display font-black text-[11px] text-black tracking-wider leading-none mt-0.5">ADMITTED</span>
-                  <span className="font-mono text-[7px] font-black text-black">ENTRY CONFIRMED</span>
+                <div className="absolute inset-0 bg-emerald-500/95 text-white flex flex-col items-center justify-center p-1 text-center select-none">
+                  <CheckCircle2 className="w-7 h-7" />
+                  <span className="font-bold text-[11px] tracking-wide mt-1">ADMITTED</span>
+                  <span className="font-mono text-[9px] opacity-90">ENTRY CONFIRMED</span>
                 </div>
               )}
             </div>
-            
+
             <div className="flex-1 min-w-0 space-y-1.5">
               <div>
-                <span className="nb-label text-[8.5px] text-[var(--nb-secondary)] uppercase block">
-                  FAST SCAN ENTRANCE
+                <span className="text-[11px] font-semibold text-[var(--tenant-accent)] block">
+                  Fast Scan Gate Pass
                 </span>
-                <span className="text-xs font-bold text-[var(--nb-content)] block truncate">
-                  Show at Venue Gate
+                <span className="text-xs font-bold text-[var(--text-primary)] block truncate">
+                  Show at Venue Entrance
                 </span>
               </div>
-              <p className="text-[10px] text-[var(--nb-secondary)] leading-tight font-sans">
-                Scan with coordinator camera for instant attendance check-in.
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                Present this QR code to the event coordinator for instant check-in.
               </p>
-              
-              {/* Decorative mini barcode */}
-              <div className="pt-1 opacity-70">
-                <div className="flex items-center gap-[1.5px] h-3.5">
-                  {[2, 4, 1, 3, 2, 5, 1, 4, 2, 3, 1, 4, 2, 3, 5, 2, 1, 3].map((w, idx) => (
-                    <div key={idx} className="h-full bg-[var(--nb-ink)]" style={{ width: `${w}px` }} />
-                  ))}
-                </div>
-              </div>
             </div>
           </div>
-          
-          {/* Footer Action Strip */}
-          <div 
-            className="bg-[var(--nb-surface-accent)] px-4 py-2.5 flex justify-between items-center border-t-2"
-            style={{ borderColor: 'var(--nb-ink)' }}
-          >
+
+          {/* Footer Actions */}
+          <div className="bg-[var(--bg-surface-subtle)] px-4 py-3 flex justify-between items-center border-t border-[var(--border-subtle)] print:hidden">
             <a
               href={getGoogleCalendarUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[9.5px] font-mono font-bold text-[var(--nb-content)] hover:text-[var(--nb-accent)] flex items-center gap-1 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--tenant-accent)] flex items-center gap-1.5 transition-colors"
             >
-              <Calendar className="w-3 h-3 text-[var(--nb-accent)]" />
-              Add to Google Cal
+              <Calendar className="w-3.5 h-3.5 text-[var(--tenant-accent)]" />
+              Add to Calendar
             </a>
 
             <button
+              type="button"
               onClick={() => window.print()}
-              className="text-[9.5px] font-mono font-bold text-[var(--nb-secondary)] hover:text-[var(--nb-content)] flex items-center gap-1 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Download className="w-3 h-3" />
+              <Download className="w-3.5 h-3.5" />
               Print / Save
             </button>
           </div>

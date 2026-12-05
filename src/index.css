@@ -1,233 +1,47 @@
-/* ─────────────────────────────────────────────────────────────
-   NOTX Connect — Global Design System
-   Neo-Brutalist "Loud Editorial" aesthetic
-   NO gradients · NO backdrop-blur · NO glow blobs
-   Depth = flat colour blocks + 1.5–2 px solid outlines
-   Hard offset shadow (3px 3px 0 ink) on primary CTAs only
-   ───────────────────────────────────────────────────────────── */
+/* ───────────────────────────────────────────────────────────────────────────
+   NotX Connect — Global Design System
+   Custom Hybrid Modern SaaS (Minimalism + Bento + MD3 + Editorial + Glass)
+   ─────────────────────────────────────────────────────────────────────────── */
 
-/* 1. FONTS
-   Anton  → display/headline (all-caps, condensed)
-   Plus Jakarta Sans → body
-   JetBrains Mono    → mono/labels
-   ─────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 @plugin "@tailwindcss/typography";
 
+@import "./theme/tokens.css";
+@import "./theme/light.css";
+@import "./theme/dark.css";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* 2. TAILWIND THEME TOKENS
-   Wire CSS custom properties into Tailwind utility namespace
-   ─────────────────────────────────────────────────────────── */
+/* ── Tailwind v4 Theme Token Wiring ── */
 @theme {
-  /* Semantic surface tokens — kept for backward compat with Tailwind classes */
-  --color-background:     var(--nb-bg);
-  --color-surface:        var(--nb-surface);
-  --color-surface-accent: var(--nb-surface-accent);
-  --color-divider:        var(--nb-divider);
-  --color-divider-light:  var(--nb-divider-light);
-  --color-content:        var(--nb-content);
-  --color-primary:        var(--nb-content);
-  --color-secondary:      var(--nb-secondary);
-  --color-tertiary:       var(--nb-tertiary);
-  --color-accent:         var(--nb-accent);
+  --color-background:     var(--bg-canvas);
+  --color-surface:        var(--bg-surface);
+  --color-surface-accent: var(--bg-surface-subtle);
+  --color-divider:        var(--border-default);
+  --color-divider-light:  var(--border-subtle);
+  --color-content:        var(--text-primary);
+  --color-primary:        var(--text-primary);
+  --color-secondary:      var(--text-secondary);
+  --color-tertiary:       var(--text-tertiary);
+  --color-accent:         var(--tenant-accent);
 
-  /* Typography */
-  --font-sans:    "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Anton", "Plus Jakarta Sans", sans-serif;
+  --font-sans:    "Plus Jakarta Sans", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono:    "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Radius scale — tight neo-brutalist */
   --radius-none: 0px;
-  --radius-sm:   4px;
-  --radius-md:   8px;
-  --radius-lg:   12px;
-  --radius-xl:   16px;
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   20px;
   --radius-pill: 9999px;
 }
 
-/* 3. COLOUR TOKENS — Light mode (warm off-white paper) */
-:root {
-  /* Surfaces */
-  --expo-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --expo-in: cubic-bezier(0.7, 0, 0.84, 0);
-  --nb-bg:             #F5F0EB;
-  --nb-surface:        #FFFFFF;
-  --nb-surface-accent: #EDE7DF;
-
-  /* Outlines & dividers */
-  --nb-ink:            #1A1A1A;
-  --nb-divider:        rgba(26, 26, 26, 0.14);
-  --nb-divider-light:  rgba(26, 26, 26, 0.06);
-
-  /* Text */
-  --nb-content:   #111111;
-  --nb-secondary: #333333;
-  --nb-tertiary:  #52525B;
-
-  /* Accent — overridden per-brand via JS: style.setProperty('--nb-accent', …) */
-  --nb-accent:    #E63946;
-  --nb-accent-fg: #FFFFFF;
-
-  /* Dynamic Multi-Tenant Theme Tokens (overridden per-tenant via JS) */
-  --tenant-hero-bg:     #FFE600;
-  --tenant-hero-fg:     #111111;
-  --tenant-accent:      #E63946;
-  --tenant-accent-fg:   #FFFFFF;
-  --tenant-subtle:      #FFF9C4;
-  --tenant-border:      #1A1A1A;
-
-  /* Hard-offset shadow using ink */
-  --shadow-hard-sm: 2px 2px 0 #1A1A1A;
-  --shadow-hard:    3px 3px 0 #1A1A1A;
-  --shadow-hard-lg: 4px 4px 0 #1A1A1A;
-
-  /* Neo-Brutalist Bold Saturated Accent Palette */
-  --nb-yellow:        #FFE600;
-  --nb-yellow-fg:     #111111;
-  --nb-yellow-subtle: #FFF9C4;
-
-  --nb-blue:          #2563EB;
-  --nb-blue-fg:       #FFFFFF;
-  --nb-blue-subtle:   #DBEAFE;
-
-  --nb-green:         #059669;
-  --nb-green-fg:      #FFFFFF;
-  --nb-green-subtle:  #D1FAE5;
-
-  --nb-coral:         #FF5722;
-  --nb-coral-fg:      #FFFFFF;
-  --nb-coral-subtle:  #FFEDD5;
-
-  --nb-purple:        #7C3AED;
-  --nb-purple-fg:     #FFFFFF;
-  --nb-purple-subtle: #EDE9FE;
-
-  --nb-pink:          #FF2A85;
-  --nb-pink-fg:       #FFFFFF;
-  --nb-pink-subtle:   #FCE7F3;
-
-  --nb-cyan:          #00B4D8;
-  --nb-cyan-fg:       #111111;
-  --nb-cyan-subtle:   #E0F2FE;
-
-  /* Legacy aliases kept so old Tailwind token refs still work */
-  --background:     oklch(1 0 0);
-  --surface:        var(--nb-surface);
-  --surface-accent: var(--nb-surface-accent);
-  --divider:        var(--nb-divider);
-  --divider-light:  var(--nb-divider-light);
-  --content:        var(--nb-content);
-  --primary:        var(--nb-content);
-  --secondary:      var(--nb-secondary);
-  --tertiary:       var(--nb-tertiary);
-  --foreground:     var(--nb-content);
-  --card:           var(--nb-surface);
-  --card-foreground: var(--nb-content);
-  --popover:        var(--nb-surface);
-  --popover-foreground: var(--nb-content);
-  --primary-foreground: #FFFFFF;
-  --secondary-foreground: var(--nb-content);
-  --muted:          var(--nb-surface-accent);
-  --muted-foreground: var(--nb-secondary);
-  --accent:     oklch(0.97 0 0);
-  --accent-foreground:     oklch(0.205 0 0);
-  --destructive:     oklch(0.577 0.245 27.325);
-  --border:     oklch(0.922 0 0);
-  --input:     oklch(0.922 0 0);
-  --ring:     oklch(0.708 0 0);
-  --chart-1:     oklch(0.87 0 0);
-  --chart-2:     oklch(0.556 0 0);
-  --chart-3:     oklch(0.439 0 0);
-  --chart-4:     oklch(0.371 0 0);
-  --chart-5:     oklch(0.269 0 0);
-  --radius:     0.625rem;
-  --sidebar:     oklch(0.985 0 0);
-  --sidebar-foreground:     oklch(0.145 0 0);
-  --sidebar-primary:     oklch(0.205 0 0);
-  --sidebar-primary-foreground:     oklch(0.985 0 0);
-  --sidebar-accent:     oklch(0.97 0 0);
-  --sidebar-accent-foreground:     oklch(0.205 0 0);
-  --sidebar-border:     oklch(0.922 0 0);
-  --sidebar-ring:     oklch(0.708 0 0);
-}
-
-/* 4. DARK MODE TOKENS — deep graphite */
-:root.dark {
-  --nb-bg:             #111111;
-  --nb-surface:        #1C1C1C;
-  --nb-surface-accent: #252525;
-
-  --nb-ink:            #EBEBEB;
-  --nb-divider:        rgba(235, 235, 235, 0.14);
-  --nb-divider-light:  rgba(235, 235, 235, 0.06);
-
-  --nb-content:   #F0F0F0;
-  --nb-secondary: #ABABAB;
-  --nb-tertiary:  #6E6E6E;
-
-  --nb-accent:    #FF4D5B;
-  --nb-accent-fg: #FFFFFF;
-
-  /* Dynamic Multi-Tenant Theme Tokens (overridden per-tenant via JS) */
-  --tenant-hero-bg:     #FFE600;
-  --tenant-hero-fg:     #000000;
-  --tenant-accent:      #FF4D5B;
-  --tenant-accent-fg:   #FFFFFF;
-  --tenant-subtle:      #2C2600;
-  --tenant-border:      #EBEBEB;
-
-  --nb-yellow:        #FFDE59;
-  --nb-yellow-fg:     #000000;
-  --nb-yellow-subtle: #2C2600;
-
-  --nb-blue:          #3B82F6;
-  --nb-blue-fg:       #FFFFFF;
-  --nb-blue-subtle:   #1E293B;
-
-  --nb-green:         #05DF72;
-  --nb-green-fg:      #000000;
-  --nb-green-subtle:  #062E1B;
-
-  --nb-coral:         #FF6B35;
-  --nb-coral-fg:      #FFFFFF;
-  --nb-coral-subtle:  #3D1708;
-
-  --nb-purple:        #7C3AED;
-  --nb-purple-fg:     #FFFFFF;
-  --nb-purple-subtle: #25103F;
-
-  --nb-pink:          #FF65A3;
-  --nb-pink-fg:       #FFFFFF;
-  --nb-pink-subtle:   #3D0B20;
-
-  --nb-cyan:          #22D3EE;
-  --nb-cyan-fg:       #000000;
-  --nb-cyan-subtle:   #06283D;
-
-  --shadow-hard-sm: 2px 2px 0 #000000;
-  --shadow-hard:    3px 3px 0 #000000;
-  --shadow-hard-lg: 4px 4px 0 #000000;
-
-  /* Legacy aliases */
-  --background:     var(--nb-bg);
-  --surface:        var(--nb-surface);
-  --surface-accent: var(--nb-surface-accent);
-  --divider:        var(--nb-divider);
-  --divider-light:  var(--nb-divider-light);
-  --content:        var(--nb-content);
-  --primary:        var(--nb-content);
-  --secondary:      var(--nb-secondary);
-  --tertiary:       var(--nb-tertiary);
-}
-
-/* ─────────────────────────────────────────────────────────────
-   5. RESET & BASE
-   ───────────────────────────────────────────────────────────── */
+/* ── Base Reset ── */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -238,25 +52,23 @@ html {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background-color: var(--nb-bg);
+  background-color: var(--bg-canvas);
 }
 
 body {
   width: 100%;
   height: 100%;
   min-height: 100%;
-  min-height: -webkit-fill-available;
   min-height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;
   font-family: var(--font-sans);
   font-size: 14px;
-  background-color: var(--nb-bg);
-  color: var(--nb-content);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
-  -webkit-user-select: none;
-  user-select: none;
+  -moz-osx-font-smoothing: grayscale;
   touch-action: pan-y;
   overscroll-behavior-y: none;
   overflow-wrap: anywhere;
@@ -268,36 +80,32 @@ body {
   max-width: 100%;
   height: 100%;
   min-height: 100%;
-  min-height: -webkit-fill-available;
   min-height: 100dvh;
   margin: 0 auto;
-  background-color: var(--nb-bg);
+  background-color: var(--bg-canvas);
   position: relative;
-  overflow-x: hidden;
-  overflow-y: hidden;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   padding: 0;
 }
 
-/* Remove old ambient glow pseudo-elements */
-#root::before,
-#root::after {
-  display: none;
-}
-
 input, textarea, select {
   -webkit-user-select: auto;
   user-select: auto;
-  font-size: 16px; /* Prevents auto-zoom on iOS Safari */
+  font-size: 16px;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   6. SCROLLBARS — thin, ink-coloured, square
-   ───────────────────────────────────────────────────────────── */
+@media (min-width: 768px) {
+  input, textarea, select {
+    font-size: 0.875rem;
+  }
+}
+
+/* ── Scrollbars ── */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -305,793 +113,415 @@ input, textarea, select {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--nb-divider);
-  border-radius: 0;
+  background: var(--border-strong);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--nb-secondary);
+  background: var(--text-tertiary);
 }
 
-/* Hide scrollbar while keeping scroll functionality */
 .no-scrollbar,
 .scrollbar-none {
-  -ms-overflow-style: none !important; /* IE and Edge */
-  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
 }
 .no-scrollbar::-webkit-scrollbar,
 .scrollbar-none::-webkit-scrollbar {
-  display: none !important; /* Chrome, Safari, Opera */
+  display: none !important;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   7. TYPOGRAPHY UTILITIES
-   ───────────────────────────────────────────────────────────── */
+/* ── Glassmorphism Surface Utility ── */
+.saas-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-default);
+}
 
-/* Display headline — Anton, all-caps, tight */
+/* ── Modernized Legacy Primitives (kept for incremental view migration) ── */
 .nb-headline {
   font-family: var(--font-display);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
-  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-/* Overline label — mono, all-caps, minimum 12px */
 .nb-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
 }
 :where(.nb-label):not([class*="text-"]) {
-  color: var(--nb-secondary);
+  color: var(--text-secondary);
 }
 
-/* Body copy */
 .nb-body {
   font-family: var(--font-sans);
   font-size: 0.875rem;
   line-height: 1.6;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   8. CARD PRIMITIVES — flat fill + 1.5–2px solid ink outline
-   ───────────────────────────────────────────────────────────── */
-
 .nb-card {
-  background: var(--nb-surface);
-  border: 1.5px solid var(--nb-ink);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   padding: 1rem;
   position: relative;
+  box-shadow: var(--shadow-xs);
 }
 
 .nb-card-hero {
-  background: var(--nb-surface);
-  border: 2px solid var(--nb-ink);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   padding: 1.25rem;
   position: relative;
-  box-shadow: var(--shadow-hard);
-  transition: box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.nb-card-hero:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
 .nb-card-accent {
-  background: var(--nb-accent);
-  color: var(--nb-accent-fg);
-  border: 2px solid var(--nb-ink);
+  background: var(--tenant-accent);
+  color: var(--tenant-accent-fg);
+  border: 1px solid transparent;
   border-radius: var(--radius-lg);
   padding: 1.25rem;
   position: relative;
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-sm);
 }
 
-/* Dynamic Multi-Tenant Branded Hero Card */
 .nb-tenant-hero {
-  background: var(--tenant-hero-bg);
-  color: var(--tenant-hero-fg);
-  border: 2.5px solid var(--nb-ink);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-hard);
-  transition: box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-.nb-tenant-hero:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
+  background: var(--tenant-hero-surface);
+  color: var(--tenant-hero-ink);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
 }
 
 .nb-card-tinted {
-  background: var(--nb-surface-accent);
-  border: 1.5px solid var(--nb-divider);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 1rem;
 }
 
-/* Saturated Color Blocks & Cards */
-.nb-card-yellow {
-  background: var(--nb-yellow);
-  color: #000000;
-  border: 2px solid var(--nb-ink);
-  box-shadow: var(--shadow-hard-sm);
-}
+.nb-card-yellow { background: var(--status-warning-bg); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: var(--shadow-xs); }
+.nb-card-blue   { background: var(--status-info-bg); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: var(--shadow-xs); }
+.nb-card-green  { background: var(--status-success-bg); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: var(--shadow-xs); }
+.nb-card-coral  { background: var(--tenant-accent-soft); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: var(--shadow-xs); }
+.nb-card-purple { background: var(--nb-purple-subtle); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: var(--shadow-xs); }
+.nb-card-pink   { background: var(--nb-pink-subtle); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: var(--shadow-xs); }
+.nb-card-cyan   { background: var(--nb-cyan-subtle); color: var(--text-primary); border: 1px solid var(--border-default); box-shadow: var(--shadow-xs); }
 
-.nb-card-blue {
-  background: var(--nb-blue);
-  color: #FFFFFF;
-  border: 2px solid var(--nb-ink);
-  box-shadow: var(--shadow-hard-sm);
-}
+.nb-pill-yellow { background: var(--status-warning-bg); color: var(--status-warning); border: 1px solid transparent; font-weight: 600; }
+.nb-pill-blue   { background: var(--status-info-bg); color: var(--status-info); border: 1px solid transparent; font-weight: 600; }
+.nb-pill-green  { background: var(--status-success-bg); color: var(--status-success); border: 1px solid transparent; font-weight: 600; }
+.nb-pill-coral  { background: var(--tenant-accent-soft); color: var(--tenant-accent); border: 1px solid transparent; font-weight: 600; }
+.nb-pill-purple { background: var(--nb-purple-subtle); color: var(--nb-purple); border: 1px solid transparent; font-weight: 600; }
+.nb-pill-pink   { background: var(--nb-pink-subtle); color: var(--nb-pink); border: 1px solid transparent; font-weight: 600; }
+.nb-pill-cyan   { background: var(--nb-cyan-subtle); color: var(--nb-cyan); border: 1px solid transparent; font-weight: 600; }
 
-.nb-card-green {
-  background: #059669;
-  color: #FFFFFF;
-  border: 2px solid var(--nb-ink);
-  box-shadow: var(--shadow-hard-sm);
-}
-
-:root.dark .nb-card-green {
-  background: #047857;
-  color: #FFFFFF;
-}
-
-.nb-card-coral {
-  background: var(--nb-coral);
-  color: #FFFFFF;
-  border: 2px solid var(--nb-ink);
-  box-shadow: var(--shadow-hard-sm);
-}
-
-.nb-card-purple {
-  background: var(--nb-purple);
-  color: #FFFFFF;
-  border: 2px solid var(--nb-ink);
-  box-shadow: var(--shadow-hard-sm);
-}
-
-.nb-card-pink {
-  background: var(--nb-pink);
-  color: var(--nb-pink-fg);
-  border: 2px solid var(--nb-ink);
-  box-shadow: var(--shadow-hard-sm);
-}
-
-.nb-card-cyan {
-  background: var(--nb-cyan);
-  color: var(--nb-cyan-fg);
-  border: 2px solid var(--nb-ink);
-  box-shadow: var(--shadow-hard-sm);
-}
-
-/* Saturated Pill Badges */
-.nb-pill-yellow {
-  background: var(--nb-yellow);
-  color: var(--nb-yellow-fg);
-  border: 1.5px solid var(--nb-ink);
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-.nb-pill-blue {
-  background: var(--nb-blue);
-  color: var(--nb-blue-fg);
-  border: 1.5px solid var(--nb-ink);
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-.nb-pill-green {
-  background: var(--nb-green);
-  color: var(--nb-green-fg);
-  border: 1.5px solid var(--nb-ink);
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-.nb-pill-coral {
-  background: var(--nb-coral);
-  color: var(--nb-coral-fg);
-  border: 1.5px solid var(--nb-ink);
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-.nb-pill-purple {
-  background: var(--nb-purple);
-  color: var(--nb-purple-fg);
-  border: 1.5px solid var(--nb-ink);
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-.nb-pill-pink {
-  background: var(--nb-pink);
-  color: var(--nb-pink-fg);
-  border: 1.5px solid var(--nb-ink);
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-.nb-pill-cyan {
-  background: var(--nb-cyan);
-  color: var(--nb-cyan-fg);
-  border: 1.5px solid var(--nb-ink);
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-
-/* ─────────────────────────────────────────────────────────────
-   9. SHEET / MODAL PRIMITIVES
-   ───────────────────────────────────────────────────────────── */
 .nb-sheet {
-  background: var(--nb-surface);
-  border: 2px solid var(--nb-ink);
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-default);
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+  box-shadow: var(--shadow-lg);
 }
 
 .nb-modal {
-  background: var(--nb-surface);
-  border: 2px solid var(--nb-ink);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-hard-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .nb-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--bg-scrim);
+  backdrop-filter: blur(4px);
   z-index: 40;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   10. BUTTON PRIMITIVES — min 44px touch targets
-   ───────────────────────────────────────────────────────────── */
 .nb-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.5rem 1.15rem;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
   border-radius: var(--radius-md);
-  border: 2px solid var(--nb-ink);
-  background: var(--nb-accent);
-  color: var(--nb-accent-fg);
+  border: 1px solid transparent;
+  background: var(--tenant-accent);
+  color: var(--tenant-accent-fg);
   font-family: var(--font-sans);
   font-size: 0.8125rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 2.5px 2.5px 0 var(--nb-ink);
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
   text-decoration: none;
   white-space: nowrap;
 }
+.nb-btn:hover { filter: brightness(1.06); }
+.nb-btn:active { transform: scale(0.98); }
 
-.nb-btn:hover {
-  filter: brightness(1.05);
-}
-
-.nb-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-.nb-btn-danger {
-  background: #f43f5e !important;
-  color: #ffffff !important;
-}
-.nb-btn-danger:hover {
-  background: #e11d48 !important;
-}
-
-.nb-btn-success {
-  background: #10b981 !important;
-  color: #ffffff !important;
-}
-.nb-btn-success:hover {
-  background: #059669 !important;
-}
-
-.nb-btn-neutral {
-  background: var(--nb-surface) !important;
-  color: var(--nb-content) !important;
-}
-.nb-btn-neutral:hover {
-  background: var(--nb-surface-accent) !important;
-}
-
-.nb-btn-warning {
-  background: #fbbf24 !important;
-  color: #171717 !important;
-}
-.nb-btn-warning:hover {
-  background: #f59e0b !important;
-}
+.nb-btn-danger  { background: var(--status-danger) !important; color: #ffffff !important; }
+.nb-btn-success { background: var(--status-success) !important; color: #ffffff !important; }
+.nb-btn-neutral { background: var(--bg-surface-subtle) !important; color: var(--text-primary) !important; border-color: var(--border-default) !important; }
+.nb-btn-warning { background: var(--status-warning) !important; color: #ffffff !important; }
 
 .nb-btn-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 40px;
   padding: 0.5rem 1rem;
   border-radius: var(--radius-md);
-  border: 2px solid var(--nb-ink);
-  background: var(--nb-surface);
-  color: var(--nb-content);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.8125rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
-  box-shadow: 2px 2px 0 var(--nb-ink);
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.1s ease;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
+.nb-btn-ghost:hover { background: var(--bg-surface-subtle); }
+.nb-btn-ghost:active { transform: scale(0.98); }
 
-.nb-btn-ghost:hover {
-  background: var(--nb-surface-accent);
-}
-
-.nb-btn-ghost:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-.nb-btn-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  min-width: 2rem;
-  min-height: 2rem;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--nb-ink);
-  background: var(--nb-surface);
-  color: var(--nb-content);
-  box-shadow: 2px 2px 0 var(--nb-ink);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
-}
-
-.nb-btn-icon:hover {
-  background: var(--nb-surface-accent);
-}
-
-.nb-btn-icon:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
+.nb-btn-icon,
 .nb-btn-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  min-width: 2rem;
-  min-height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
   border-radius: var(--radius-md);
-  border: 2px solid var(--nb-ink);
-  background: var(--nb-surface);
-  color: var(--nb-content);
-  box-shadow: 2px 2px 0 var(--nb-ink);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, transform 0.12s ease;
   flex-shrink: 0;
 }
+.nb-btn-icon:hover,
+.nb-btn-close:hover { background: var(--bg-surface-subtle); }
+.nb-btn-icon:active,
+.nb-btn-close:active { transform: scale(0.96); }
 
-.nb-btn-close:hover {
-  background: var(--nb-surface-accent);
-}
-
-.nb-btn-close:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-/* ─────────────────────────────────────────────────────────────
-   11. PILL TAG PRIMITIVES — outlined, no fill by default
-   ───────────────────────────────────────────────────────────── */
-.nb-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--nb-ink);
-  background: transparent;
-  color: var(--nb-content);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
-.nb-tag-accent {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--nb-ink);
-  background: var(--nb-accent);
-  color: var(--nb-accent-fg);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
+.nb-tag,
+.nb-tag-accent,
 .nb-tag-muted {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-pill);
-  border: 1.5px solid var(--nb-divider);
-  background: var(--nb-surface-accent);
-  color: var(--nb-secondary);
-  font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   white-space: nowrap;
 }
+.nb-tag        { border: 1px solid var(--border-default); background: var(--bg-surface); color: var(--text-primary); }
+.nb-tag-accent { border: 1px solid transparent; background: var(--tenant-accent-soft); color: var(--tenant-accent); }
+.nb-tag-muted  { border: 1px solid transparent; background: var(--bg-surface-subtle); color: var(--text-secondary); }
 
-/* ─────────────────────────────────────────────────────────────
-   12. DIVIDER
-   ───────────────────────────────────────────────────────────── */
 .nb-divider {
   width: 100%;
-  height: 1.5px;
-  background: var(--nb-divider);
+  height: 1px;
+  background: var(--border-default);
   border: none;
   margin: 0;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   13. INPUT PRIMITIVES
-   ───────────────────────────────────────────────────────────── */
 .nb-input {
   display: block;
   width: 100%;
   min-height: 44px;
   padding: 0.625rem 0.875rem;
   border-radius: var(--radius-md);
-  border: 1.5px solid var(--nb-ink);
-  background: var(--nb-surface);
-  color: var(--nb-content);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 1rem;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   outline: none;
 }
-
+@media (min-width: 768px) {
+  .nb-input { font-size: 0.875rem; }
+}
 .nb-input:focus {
-  border-color: var(--nb-accent);
+  border-color: var(--tenant-accent);
+  box-shadow: 0 0 0 3px var(--tenant-accent-soft);
 }
-
-.nb-input::placeholder {
-  color: var(--nb-tertiary);
-}
-
-/* Ensure inputs with icon padding classes preserve clearance */
+.nb-input::placeholder { color: var(--text-tertiary); }
 .nb-input.has-icon-left,
-.nb-input[class*="pl-"] {
-  padding-left: 2.625rem !important;
-}
-
+.nb-input[class*="pl-"] { padding-left: 2.625rem !important; }
 .nb-input.has-icon-right,
-.nb-input[class*="pr-"] {
-  padding-right: 2.75rem !important;
-}
+.nb-input[class*="pr-"] { padding-right: 2.75rem !important; }
 
-/* Native date/time picker indicator & select option legibility */
 input[type="date"],
 input[type="time"],
 input[type="datetime-local"] {
   color-scheme: light dark;
 }
-
 .dark input[type="date"]::-webkit-calendar-picker-indicator,
 .dark input[type="time"]::-webkit-calendar-picker-indicator {
   filter: invert(1);
   cursor: pointer;
 }
-
 select option {
-  background-color: var(--nb-surface);
-  color: var(--nb-content);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
 }
 
-/* ─────────────────────────────────────────────────────────────
-   14. ANIMATIONS — mechanical, not floaty
-   ───────────────────────────────────────────────────────────── */
+/* ── Animations (including legacy names used across views) ── */
 @keyframes nb-slide-up {
   from { transform: translateY(100%); opacity: 0; }
-  to   { transform: translateY(0);    opacity: 1; }
+  to   { transform: translateY(0); opacity: 1; }
 }
-.nb-slide-up {
-  animation: nb-slide-up 0.22s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
-}
+.nb-slide-up { animation: nb-slide-up 0.24s var(--ease-out-expo) both; }
 
 @keyframes nb-fade-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.98); }
   to   { opacity: 1; transform: scale(1); }
 }
-.nb-fade-in {
-  animation: nb-fade-in 0.18s ease both;
+.nb-fade-in,
+.animate-fadeIn,
+.animate-fade-in { animation: nb-fade-in 0.18s ease both; }
+
+@keyframes saas-slide-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
+.animate-slideInRight { animation: saas-slide-in-right 0.22s var(--ease-out-expo) both; }
 
 @keyframes nb-stagger-in {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.nb-stagger-in {
-  animation: nb-stagger-in 0.2s ease both;
-}
+.nb-stagger-in { animation: nb-stagger-in 0.2s ease both; }
 
 @keyframes nb-blink {
   0%, 100% { opacity: 1; }
-  50%       { opacity: 0.2; }
+  50%       { opacity: 0.25; }
 }
-.nb-blink {
-  animation: nb-blink 1s step-end infinite;
-}
+.nb-blink { animation: nb-blink 1.2s ease-in-out infinite; }
 
 @keyframes nb-laser-sweep {
   0% { top: 8%; opacity: 0.8; }
   50% { top: 90%; opacity: 1; }
   100% { top: 8%; opacity: 0.8; }
 }
-.nb-laser-sweep {
-  animation: nb-laser-sweep 2.4s ease-in-out infinite;
+.nb-laser-sweep { animation: nb-laser-sweep 2.4s ease-in-out infinite; }
+
+@keyframes nb-ring-fill {
+  from { stroke-dashoffset: 251; }
+  to   { stroke-dashoffset: 0; }
+}
+.nb-ring-fill { animation: nb-ring-fill linear both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-slide-up,
+  .nb-fade-in,
+  .animate-fadeIn,
+  .animate-fade-in,
+  .animate-slideInRight,
+  .nb-stagger-in,
+  .nb-blink,
+  .nb-laser-sweep {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
-/* ─────────────────────────────────────────────────────────────
-   15. NAVIGATION DOCK — flat bar, no blur, border-top only
-   ───────────────────────────────────────────────────────────── */
-.nb-dock {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  width: 100%;
-  background: var(--nb-surface);
-  border-top: 2px solid var(--nb-ink);
-  padding: 0 0.5rem;
-  padding-bottom: env(safe-area-inset-bottom, 0);
-  min-height: 60px;
-  flex-shrink: 0;
-}
-
-.nb-dock-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-sm);
-  color: var(--nb-tertiary);
-  transition: color 0.1s ease, background 0.1s ease;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-}
-
-.nb-dock-item.active {
-  color: var(--nb-accent);
-}
-
-.nb-dock-item:active {
-  background: var(--nb-surface-accent);
-}
-
-/* ─────────────────────────────────────────────────────────────
-   16. STAT NUMBERS — big editorial
-   ───────────────────────────────────────────────────────────── */
 .nb-stat {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 8vw, 4rem);
-  font-weight: 400;
-  line-height: 1;
-  text-transform: uppercase;
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
 }
 
 .nb-stat-sm {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 5vw, 2.25rem);
-  font-weight: 400;
-  line-height: 1;
-  text-transform: uppercase;
+  font-size: clamp(1.375rem, 4vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   17. SECTION HEADER — overline + headline pairing
-   ───────────────────────────────────────────────────────────── */
 .nb-section-header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.5rem;
   padding: 1rem 1rem 0.5rem;
-  border-bottom: 1.5px solid var(--nb-divider);
+  border-bottom: 1px solid var(--border-default);
 }
 
-/* ─────────────────────────────────────────────────────────────
-   18. TOAST / BANNER
-   ───────────────────────────────────────────────────────────── */
 .nb-toast {
-  background: var(--nb-ink);
-  color: var(--nb-bg);
+  background: var(--text-primary);
+  color: var(--bg-canvas);
   border-radius: var(--radius-md);
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-md);
 }
 
-/* ─────────────────────────────────────────────────────────────
-   19. OFFLINE INDICATOR
-   ───────────────────────────────────────────────────────────── */
 .nb-offline-bar {
-  background: #F59E0B;
-  color: #1A1A1A;
-  border-bottom: 2px solid #1A1A1A;
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  border-bottom: 1px solid var(--border-default);
   padding: 0.375rem 1rem;
-  font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
   text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   20. HOLD-BUTTON PROGRESS RING
-   ───────────────────────────────────────────────────────────── */
-@keyframes nb-ring-fill {
-  from { stroke-dashoffset: 251; }
-  to   { stroke-dashoffset: 0; }
-}
-.nb-ring-fill {
-  animation: nb-ring-fill linear both;
-}
-
-/* ─────────────────────────────────────────────────────────────
-   21. LEGACY ALIASES — flat equivalents so existing components
-   don't break immediately during gradual migration
-   ───────────────────────────────────────────────────────────── */
-.ref-card {
-  background: var(--nb-surface);
-  border: 1.5px solid var(--nb-ink);
-  border-radius: var(--radius-lg);
-}
-
+.ref-card,
+.glass-card,
 .glass-panel {
-  background: var(--nb-surface);
-  border: 1.5px solid var(--nb-divider);
-}
-
-.glass-card {
-  background: var(--nb-surface);
-  border: 1.5px solid var(--nb-divider);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
 }
 
 .glass-pill {
-  background: var(--nb-surface-accent);
-  border: 1.5px solid var(--nb-divider);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-pill);
 }
 
-.ref-pill-button {
-  border-radius: var(--radius-pill);
-  background: var(--nb-accent);
-  color: var(--nb-accent-fg);
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 22px;
-  min-height: 44px;
-  border: 2px solid var(--nb-ink);
-  box-shadow: var(--shadow-hard-sm);
-  cursor: pointer;
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
-}
-
-.ref-pill-button:active {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-
-.ref-pill-secondary {
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--nb-content);
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 20px;
-  min-height: 44px;
-  border: 1.5px solid var(--nb-ink);
-  cursor: pointer;
-  transition: background 0.1s ease;
-}
-
-.ref-pill-secondary:hover {
-  background: var(--nb-surface-accent);
-}
-
-.ref-icon-bubble {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-}
-
-/* Remove old focus-mode nth-of-type hack */
-
+/* ── Tailwind / shadcn Theme Inline ── */
 @theme inline {
-  --font-heading:     var(--font-sans);
-  --font-sans:     'Geist Variable', sans-serif;
-  --color-sidebar-ring:     var(--sidebar-ring);
-  --color-sidebar-border:     var(--sidebar-border);
-  --color-sidebar-accent-foreground:     var(--sidebar-accent-foreground);
-  --color-sidebar-accent:     var(--sidebar-accent);
-  --color-sidebar-primary-foreground:     var(--sidebar-primary-foreground);
-  --color-sidebar-primary:     var(--sidebar-primary);
-  --color-sidebar-foreground:     var(--sidebar-foreground);
-  --color-sidebar:     var(--sidebar);
-  --color-chart-5:     var(--chart-5);
-  --color-chart-4:     var(--chart-4);
-  --color-chart-3:     var(--chart-3);
-  --color-chart-2:     var(--chart-2);
-  --color-chart-1:     var(--chart-1);
-  --color-ring:     var(--ring);
-  --color-input:     var(--input);
-  --color-border:     var(--border);
-  --color-destructive:     var(--destructive);
-  --color-accent-foreground:     var(--accent-foreground);
-  --color-accent:     var(--accent);
-  --color-muted-foreground:     var(--muted-foreground);
-  --color-muted:     var(--muted);
-  --color-secondary-foreground:     var(--secondary-foreground);
-  --color-secondary:     var(--secondary);
-  --color-primary-foreground:     var(--primary-foreground);
-  --color-primary:     var(--primary);
-  --color-popover-foreground:     var(--popover-foreground);
-  --color-popover:     var(--popover);
-  --color-card-foreground:     var(--card-foreground);
-  --color-card:     var(--card);
-  --color-foreground:     var(--foreground);
-  --color-background:     var(--background);
-  --radius-sm:     calc(var(--radius) * 0.6);
-  --radius-md:     calc(var(--radius) * 0.8);
-  --radius-lg:     var(--radius);
-  --radius-xl:     calc(var(--radius) * 1.4);
-  --radius-2xl:     calc(var(--radius) * 1.8);
-  --radius-3xl:     calc(var(--radius) * 2.2);
-  --radius-4xl:     calc(var(--radius) * 2.6);
+  --font-heading: var(--font-sans);
+  --font-sans: "Plus Jakarta Sans", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
 }
 
 @layer base {
@@ -1105,4 +535,3 @@ select option {
     @apply font-sans;
   }
 }
-

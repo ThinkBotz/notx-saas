@@ -96,7 +96,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center items-center p-4 sm:p-8 font-sans selection:bg-rose-500 selection:text-white">
-          <div className="w-full max-w-2xl bg-slate-900 border-4 border-slate-700 shadow-[8px_8px_0px_0px_rgba(244,63,94,0.4)] rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+          <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 shadow-2xl rounded-2xl p-6 sm:p-10 relative overflow-hidden">
             {/* Top Accent Strip */}
             <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-500 via-amber-500 to-indigo-500" />
 
@@ -134,7 +134,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col sm:flex-row gap-3 mb-6">
               <button
                 onClick={this.handleReload}
-                className="flex-1 flex items-center justify-center gap-2 px-5 py-3.5 bg-rose-500 hover:bg-rose-400 text-white font-bold rounded-xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 transition-all text-sm uppercase tracking-wider"
+                className="flex-1 flex items-center justify-center gap-2 px-5 py-3 bg-rose-500 hover:bg-rose-400 text-white font-semibold rounded-xl transition-colors text-sm cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 Reload Application
@@ -142,7 +142,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
 
               <button
                 onClick={this.handleReset}
-                className="flex-1 flex items-center justify-center gap-2 px-5 py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border-2 border-slate-600 font-bold rounded-xl active:translate-x-0.5 active:translate-y-0.5 transition-all text-sm uppercase tracking-wider"
+                className="flex-1 flex items-center justify-center gap-2 px-5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold rounded-xl transition-colors text-sm cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 Return to Safety
@@ -151,7 +151,7 @@ export class GlobalErrorBoundary extends Component<Props, State> {
               <button
                 onClick={this.handleCopyReport}
                 title="Copy markdown diagnostic report"
-                className="flex items-center justify-center gap-2 px-4 py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border-2 border-slate-600 font-semibold rounded-xl text-sm"
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-medium rounded-xl text-sm cursor-pointer transition-colors"
               >
                 {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                 <span className="sm:hidden">{copied ? 'Copied' : 'Copy'}</span>

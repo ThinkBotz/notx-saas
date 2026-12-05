@@ -1,37 +1,43 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Bell, 
-  Calendar, 
-  Award, 
-  BookOpen, 
-  ChevronRight, 
-  Volume2, 
-  Sparkles, 
-  AlertCircle, 
-  Bookmark, 
-  Flame,
-  ShieldCheck,
-  GraduationCap,
-  Hash,
-  Cpu,
+import {
+  Calendar,
+  Award,
+  ChevronRight,
+  Volume2,
   Trophy,
-  Medal,
   Plus,
   Trash2,
-  Star,
   CheckCircle2,
   Edit3,
   Eye,
   Search,
   X,
-  Filter,
-  Lightbulb
 } from 'lucide-react';
-import { UserProfile, DepartmentEvent, Announcement, EventRegistration, EventWinner, Tenant, AppBranding } from '../types';
+import {
+  UserProfile,
+  DepartmentEvent,
+  Announcement,
+  EventRegistration,
+  EventWinner,
+  Tenant,
+  AppBranding,
+  SUPER_ADMIN_EMAILS,
+} from '../types';
 import { subscribeToEventWinners, deleteEventWinner } from '../firebase';
 import AddEventWinnerModal from './AddEventWinnerModal';
 import WinnerDetailsModal from './WinnerDetailsModal';
 import HoldButton from './HoldButton';
+import { Card, StatCard } from './ui/Card';
+import { Button } from './ui/Button';
+import { Badge } from './ui/Badge';
+import { Input } from './ui/Input';
+import { Dialog } from './ui/Dialog';
+import { SkeletonCard } from './ui/Skeleton';
+import { EmptyState } from './ui/EmptyState';
+import {
+  getUserRegistrations,
+  getCategoryBadgeVariant,
+} from '../utils/uiHelpers';
 
 interface DashboardViewProps {
   user: UserProfile;
@@ -47,18 +53,17 @@ interface DashboardViewProps {
   branding?: AppBranding;
 }
 
-export default function DashboardView({ 
-  user, 
+export default function DashboardView({
+  user,
   allUsers = [],
-  events, 
-  announcements, 
-  registrations, 
+  events,
+  announcements,
+  registrations,
   onNavigate,
   onSelectEvent,
   isLoading = false,
   activeTenantId,
   activeTenant,
-  branding
 }: DashboardViewProps) {
   const [winners, setWinners] = useState<EventWinner[]>([]);
   const [isAddWinnerOpen, setIsAddWinnerOpen] = useState(false);
@@ -67,8 +72,7 @@ export default function DashboardView({
   const [winnerToDelete, setWinnerToDelete] = useState<EventWinner | null>(null);
   const [isDeletingWinner, setIsDeletingWinner] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  
-  // Search and filter for Wall of Champions
+
   const [winnerSearch, setWinnerSearch] = useState('');
   const [winnerRankFilter, setWinnerRankFilter] = useState<'all' | '1st' | '2nd' | '3rd' | 'Special'>('all');
 
@@ -81,7 +85,13 @@ export default function DashboardView({
     return () => unsub();
   }, [resolvedTenantId]);
 
-  const canManageWinners = user.role === 'admin' || user.role === 'president' || (user.role === 'associate' && user.powers?.canManageEvents);
+  const isSuper = Boolean(user.isSuperAdmin || SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase()));
+  const canManageWinners = Boolean(
+    isSuper ||
+      user.role === 'admin' ||
+      user.role === 'president' ||
+      (user.role === 'associate' && user.powers?.canManageEvents)
+  );
 
   const handleOpenAdd = () => {
     setWinnerToEdit(null);
@@ -98,76 +108,39 @@ export default function DashboardView({
     setIsDeletingWinner(true);
     try {
       await deleteEventWinner(winnerToDelete.winnerId);
-      setToastMessage(`Champion record for "${winnerToDelete.studentName}" was removed from the Wall of Fame.`);
+      setToastMessage(`Removed "${winnerToDelete.studentName}" from Wall of Champions.`);
       setTimeout(() => setToastMessage(null), 3500);
       setWinnerToDelete(null);
     } catch (err) {
-      console.error("Failed to delete event winner:", err);
+      console.error('Failed to delete event winner:', err);
     } finally {
       setIsDeletingWinner(false);
     }
   };
-  
+
   if (isLoading) {
     return (
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-36 sm:pb-32 space-y-4 select-none">
-        {/* Shimmer Welcoming Card */}
-        <div className="relative rounded-lg bg-[var(--nb-surface)] p-4 border-2 border-[var(--nb-ink)] overflow-hidden animate-pulse">
-          <div className="flex items-center justify-between gap-3.5">
-            <div className="flex items-center gap-3.5 min-w-0 flex-1">
-              <div className="w-13 h-13 rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)]" />
-              <div className="flex-1 min-w-0 space-y-2">
-                <div className="h-4.5 w-36 bg-surface-accent rounded-md" />
-                <div className="flex items-center gap-1.5">
-                  <div className="h-4 w-16 bg-surface-accent rounded-lg" />
-                  <div className="h-4 w-20 bg-surface-accent/60 rounded-lg" />
-                  <div className="h-4 w-24 bg-surface-accent/60 rounded-lg" />
-                </div>
-              </div>
-            </div>
-            <div className="hidden sm:block w-10 h-10 rounded-xl bg-surface-accent/60" />
-          </div>
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-5 pb-6 space-y-5">
+        <SkeletonCard className="h-32" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          {[1, 2, 3, 4].map((i) => (
+            <SkeletonCard key={i} className="h-28" />
+          ))}
         </div>
-
-        {/* Shimmer Upcoming Events Carousel */}
-        <div>
-          <div className="flex justify-between items-center mb-2.5">
-            <div className="h-3 w-28 bg-surface-accent rounded animate-pulse" />
-            <div className="h-3 w-12 bg-surface-accent/60 rounded animate-pulse" />
-          </div>
-          <div className="flex gap-3.5 overflow-x-auto pb-2 scrollbar-none">
-            {[1, 2].map((i) => (
-              <div key={i} className="w-[240px] flex-shrink-0 bg-[var(--nb-surface)] rounded-lg border-2 border-[var(--nb-ink)] overflow-hidden animate-pulse">
-                <div className="h-24 bg-surface-accent" />
-                <div className="p-3 space-y-2">
-                  <div className="h-3.5 w-3/4 bg-surface-accent rounded" />
-                  <div className="flex justify-between items-center pt-1">
-                    <div className="h-2.5 w-16 bg-surface-accent/60 rounded" />
-                    <div className="h-3 w-16 bg-surface-accent/60 rounded" />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <SkeletonCard className="lg:col-span-7 h-64" />
+          <SkeletonCard className="lg:col-span-5 h-64" />
         </div>
       </div>
     );
   }
 
-  // User registrations lookup
-  const myRegs = registrations.filter(r => {
-    if (r.studentId === user.uid) return true;
-    if (user.rollNumber && r.rollNumber?.toLowerCase() === user.rollNumber.toLowerCase()) return true;
-    if (user.rollNumber && r.teamMembers) {
-      return r.teamMembers.some(m => m.rollNumber?.toLowerCase() === user.rollNumber?.toLowerCase() && m.status !== 'Declined');
-    }
-    return false;
-  });
+  const myRegs = getUserRegistrations(registrations, user);
+  const upcomingEvents = events.filter((e) => new Date(e.date) >= new Date()).slice(0, 3);
+  const nextRegisteredEvent = events.find((ev) =>
+    myRegs.some((r) => r.eventId === ev.eventId && new Date(ev.date) >= new Date())
+  );
 
-  // Upcoming active events
-  const upcomingEvents = events.filter(e => new Date(e.date) >= new Date()).slice(0, 3);
-
-  // Latest notices
   const recentAnnouncements = [...announcements]
     .sort((a, b) => {
       const tsA = parseInt(a.announcementId.split('_')[1] || '0', 10);
@@ -177,562 +150,536 @@ export default function DashboardView({
     })
     .slice(0, 3);
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const firstName = user.name?.split(' ')[0] || user.name || 'Member';
+
+  const filteredWinners = winners.filter((winner) => {
+    if (winnerRankFilter !== 'all') {
+      if (winnerRankFilter === '1st' && !winner.position.includes('1st')) return false;
+      if (winnerRankFilter === '2nd' && !winner.position.includes('2nd')) return false;
+      if (winnerRankFilter === '3rd' && !winner.position.includes('3rd')) return false;
+      if (winnerRankFilter === 'Special' && !winner.position.toLowerCase().includes('special')) return false;
+    }
+    if (!winnerSearch.trim()) return true;
+    const q = winnerSearch.toLowerCase().trim();
+    return (
+      (winner.studentName || '').toLowerCase().includes(q) ||
+      (winner.rollNumber || '').toLowerCase().includes(q) ||
+      (winner.eventTitle || '').toLowerCase().includes(q) ||
+      (winner.prizeTitle || '').toLowerCase().includes(q) ||
+      (winner.projectTitle || '').toLowerCase().includes(q) ||
+      (winner.department || '').toLowerCase().includes(q)
+    );
+  });
+
+  const getRankBadgeVariant = (position: string) => {
+    if (position.includes('1st')) return 'warning' as const;
+    if (position.includes('2nd')) return 'info' as const;
+    if (position.includes('3rd')) return 'accent' as const;
+    return 'neutral' as const;
+  };
+
   return (
-    <div className="flex-1 overflow-y-auto px-4 pt-4 pb-4 space-y-5 bg-[var(--nb-bg)] text-[var(--nb-content)]">
-
-      {/* ── WELCOME HERO STRIP (BOLD DYNAMIC MULTI-TENANT BRAND BLOCK) ── */}
-      <div
-        className="flex items-center gap-4 p-4 sm:p-5 rounded-lg nb-tenant-hero"
-      >
-        {/* Avatar */}
-        <div className="relative flex-shrink-0">
-          <div
-            className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-[var(--nb-surface-accent)]"
-          >
+    <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-5 pb-8 space-y-6">
+      {/* 1. CLEAN WORKSPACE HEADER & NEXT ACTION */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <Card variant="hero" padding="md" className="lg:col-span-8 flex flex-col justify-between gap-4">
+          <div className="flex items-center gap-3.5">
             <img
-              src={user.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${user.rollNumber || user.uid}`}
+              src={
+                user.profile_pic ||
+                `https://api.dicebear.com/9.x/notionists/svg?seed=${user.rollNumber || user.uid}`
+              }
               alt={user.name}
-              className="w-full h-full object-cover"
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover bg-[var(--bg-surface-subtle)] border border-[var(--border-default)] shrink-0"
             />
-          </div>
-          {/* Online dot */}
-          <span
-            className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--nb-surface)]" />
-          </span>
-        </div>
 
-        {/* Text */}
-        <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs font-extrabold tracking-wider uppercase opacity-90" style={{ color: 'var(--tenant-hero-fg)' }}>
-            GOOD {new Date().getHours() < 12 ? 'MORNING' : new Date().getHours() < 18 ? 'AFTERNOON' : 'EVENING'}
-          </p>
-          <h2
-            className="nb-headline leading-none truncate"
-            style={{ fontSize: 'clamp(1.5rem, 5vw, 2.2rem)', color: 'var(--tenant-hero-fg)' }}
-          >
-            {user.name}!
-          </h2>
-          {/* Badge row */}
-          <div className="flex items-center gap-2 flex-wrap mt-2">
-            <span className={`nb-pill-${user.role === 'admin' ? 'coral' : user.role === 'associate' ? 'purple' : 'blue'} text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-bold text-white border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]`}>
-              {user.role === 'admin' ? <ShieldCheck className="w-3 h-3 text-white" /> : user.role === 'associate' ? <Award className="w-3 h-3 text-white" /> : <GraduationCap className="w-3 h-3 text-white" />}
-              {user.role.toUpperCase()}
-            </span>
-            {user.rollNumber && (
-              <span className="nb-pill-green text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-mono font-bold text-neutral-900 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                <Hash className="w-3 h-3 text-neutral-900" />
-                {user.rollNumber}
-              </span>
-            )}
-            {user.role === 'student' && (user.year || user.section) ? (
-              <span className="nb-pill-pink text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-bold text-white border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                <BookOpen className="w-3 h-3 text-white" />
-                {user.year}{user.section ? ` · SEC ${user.section}` : ''}
-              </span>
-            ) : user.position ? (
-              <span className="nb-pill-cyan text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-bold text-neutral-900 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                <Award className="w-3 h-3 text-neutral-900" />
-                {user.position}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </div>
-
-      {/* ── 4-CARD BOLD COLOR STATS GRID ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div 
-          onClick={() => onNavigate('events')}
-          className="nb-card-blue p-3.5 rounded-lg flex flex-col justify-between cursor-pointer transition-transform hover:-translate-y-0.5 select-none"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10px] font-black tracking-wider text-white uppercase">TOTAL EVENTS</span>
-            <Calendar className="w-4 h-4 text-white stroke-[2.5]" />
-          </div>
-          <div className="nb-headline text-2xl sm:text-3xl text-white">{events.length}</div>
-          <span className="text-[10px] font-bold text-white mt-1 uppercase font-mono tracking-wider">Campus Events →</span>
-        </div>
-
-        <div 
-          onClick={() => onNavigate('events')}
-          className="nb-card-green p-3.5 rounded-lg flex flex-col justify-between cursor-pointer transition-transform hover:-translate-y-0.5 select-none"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10px] font-black tracking-wider text-white uppercase">REGISTERED</span>
-            <CheckCircle2 className="w-4 h-4 text-white stroke-[2.5]" />
-          </div>
-          <div className="nb-headline text-2xl sm:text-3xl text-white">{myRegs.length}</div>
-          <span className="text-[10px] font-bold text-white mt-1 uppercase font-mono tracking-wider">My Passes →</span>
-        </div>
-
-        <div 
-          onClick={() => onNavigate('announcements')}
-          className="nb-card-coral p-3.5 rounded-lg flex flex-col justify-between cursor-pointer transition-transform hover:-translate-y-0.5 select-none"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10px] font-black tracking-wider text-white uppercase">NOTICES</span>
-            <Volume2 className="w-4 h-4 text-white stroke-[2.5]" />
-          </div>
-          <div className="nb-headline text-2xl sm:text-3xl text-white">{announcements.length}</div>
-          <span className="text-[10px] font-bold text-white mt-1 uppercase font-mono tracking-wider">Bulletins →</span>
-        </div>
-
-        <div 
-          onClick={() => {
-            const el = document.getElementById('wall-of-champions');
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }}
-          className="nb-card-purple p-3.5 rounded-lg flex flex-col justify-between cursor-pointer transition-transform hover:-translate-y-0.5 select-none"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10px] font-black tracking-wider text-white uppercase">CHAMPIONS</span>
-            <Trophy className="w-4 h-4 text-white stroke-[2.5]" />
-          </div>
-          <div className="nb-headline text-2xl sm:text-3xl text-white">{winners.length}</div>
-          <span className="text-[10px] font-bold text-white mt-1 uppercase font-mono tracking-wider">Wall of Fame →</span>
-        </div>
-      </div>
-
-      {/* â”€â”€ WALL OF CHAMPIONS â”€â”€ */}
-      <div id="wall-of-champions" className="space-y-3">
-        {/* Section header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <div
-              className="w-7 h-7 rounded flex items-center justify-center flex-shrink-0"
-              style={{ background: '#F59E0B', border: '1.5px solid var(--nb-ink)', color: '#1A1A1A' }}
-            >
-              <Trophy className="w-3.5 h-3.5" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-[var(--text-secondary)]">
+                {greeting} · {activeTenant?.name || 'NotX Connect'}
+              </p>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] truncate">
+                {firstName}
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5 truncate font-mono">
+                {[
+                  isSuper ? 'Super Admin' : user.role,
+                  user.rollNumber,
+                  user.role === 'student' && (user.year || user.section)
+                    ? `${user.year || ''}${user.section ? ` Sec ${user.section}` : ''}`.trim()
+                    : user.position,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="nb-headline text-sm" style={{ color: 'var(--nb-content)' }}>
-                Wall of Champions
-              </h3>
-              {winners.length > 0 && (
-                <span className="nb-tag text-[11px]">
-                  {winners.length} {winners.length === 1 ? 'Champion' : 'Champions'}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => onNavigate('events')} rightIcon={<ChevronRight className="w-3.5 h-3.5" />}>
+              Explore Events
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => onNavigate('profile')}>
+              Passes & Certificates
+            </Button>
+          </div>
+        </Card>
+
+        {/* Next Registered Event / Quick Action Tile */}
+        <Card padding="md" className="lg:col-span-4 flex flex-col justify-between gap-3">
+          {nextRegisteredEvent ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  Next Registered Event
                 </span>
-              )}
-            </div>
-          </div>
+                <Badge variant="success" dot>Confirmed</Badge>
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)] line-clamp-2">
+                  {nextRegisteredEvent.title}
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] mt-1 font-mono">
+                  {nextRegisteredEvent.date}
+                  {nextRegisteredEvent.startTime ? ` · ${nextRegisteredEvent.startTime}` : ''}
+                  {nextRegisteredEvent.venue ? ` · ${nextRegisteredEvent.venue}` : ''}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                fullWidth
+                onClick={() => onSelectEvent(nextRegisteredEvent)}
+              >
+                Open Event & QR Pass
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[var(--text-secondary)]">
+                  Campus Activity
+                </span>
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  {upcomingEvents.length > 0
+                    ? `${upcomingEvents.length} upcoming event${upcomingEvents.length > 1 ? 's' : ''} open`
+                    : 'Stay synced with your department'}
+                </h3>
+                <p className="text-xs text-[var(--text-secondary)] mt-1">
+                  Register for workshops and hackathons to unlock digital QR entry passes.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                fullWidth
+                onClick={() => onNavigate('events')}
+              >
+                Browse Event Schedule
+              </Button>
+            </>
+          )}
+        </Card>
+      </div>
 
-          {canManageWinners && (
+      {/* 2. COMPACT 4-TILE BENTO KPI GRID */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <StatCard
+          label="Total Events"
+          value={events.length}
+          hint="View all events"
+          icon={<Calendar className="w-4 h-4" />}
+          tone="info"
+          onClick={() => onNavigate('events')}
+        />
+        <StatCard
+          label="My Passes"
+          value={myRegs.length}
+          hint="Active registrations"
+          icon={<CheckCircle2 className="w-4 h-4" />}
+          tone="success"
+          onClick={() => onNavigate('events')}
+        />
+        <StatCard
+          label="Bulletins"
+          value={announcements.length}
+          hint="Department notices"
+          icon={<Volume2 className="w-4 h-4" />}
+          tone="accent"
+          onClick={() => onNavigate('announcements')}
+        />
+        <StatCard
+          label="Champions"
+          value={winners.length}
+          hint="Wall of Fame"
+          icon={<Trophy className="w-4 h-4" />}
+          tone="warning"
+          onClick={() => {
+            document.getElementById('wall-of-champions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
+      </div>
+
+      {/* 3. EDITORIAL UPCOMING EVENTS & BULLETINS SPLIT */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Upcoming Events (7 cols) */}
+        <section className="lg:col-span-7 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight">
+              Upcoming Events
+            </h3>
             <button
               type="button"
-              onClick={handleOpenAdd}
-              className="nb-btn text-[11px] py-2 px-4 self-end sm:self-auto"
+              onClick={() => onNavigate('events')}
+              className="text-xs font-semibold text-[var(--tenant-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5" />
-              Add Winner
+              <span>See all</span>
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
-          )}
-        </div>
-
-        {/* Search + rank filter bar */}
-        {winners.length > 0 && (
-          <div
-            className="flex flex-col sm:flex-row sm:items-center gap-2.5 p-2.5"
-            style={{ border: '1.5px solid var(--nb-ink)', borderRadius: '8px', background: 'var(--nb-surface)' }}
-          >
-            <div className="relative flex-1 min-w-[180px]">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--nb-tertiary)' }} />
-              <input
-                type="text"
-                value={winnerSearch}
-                onChange={(e) => setWinnerSearch(e.target.value)}
-                placeholder="Search by name, roll no, eventâ€¦"
-                className="nb-input !pl-9 !pr-8 text-[13px] py-2"
-              />
-              {winnerSearch && (
-                <button
-                  type="button"
-                  onClick={() => setWinnerSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
-                  style={{ color: 'var(--nb-tertiary)' }}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
-              {[
-                { id: 'all', label: 'All' },
-                { id: '1st', label: 'ðŸ† 1st' },
-                { id: '2nd', label: 'ðŸ¥ˆ 2nd' },
-                { id: '3rd', label: 'ðŸ¥‰ 3rd' },
-                { id: 'Special', label: 'ðŸŒŸ Special' },
-              ].map(f => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setWinnerRankFilter(f.id as any)}
-                  className="px-3 py-1.5 text-[11px] font-bold font-mono uppercase tracking-wider whitespace-nowrap cursor-pointer transition-colors"
-                  style={winnerRankFilter === f.id
-                    ? { background: 'var(--nb-accent)', color: 'var(--nb-accent-fg)', border: '1.5px solid var(--nb-ink)', borderRadius: '6px' }
-                    : { background: 'var(--nb-surface-accent)', color: 'var(--nb-secondary)', border: '1.5px solid var(--nb-divider)', borderRadius: '6px' }
-                  }
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
           </div>
-        )}
 
-        {/* Winners grid / empty */}
-        {winners.length === 0 ? (
-          <div
-            className="p-8 sm:p-10 text-center rounded-xl bg-[var(--nb-surface)] relative overflow-hidden"
-            style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard)' }}
-          >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full nb-pill-purple text-white text-[10px] font-mono font-bold tracking-wider uppercase border-1.5 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
-              <span>★ PODIUM SPOTLIGHT ★</span>
-            </div>
-
-            <div
-              className="w-16 h-16 rounded-lg mx-auto mb-4 flex items-center justify-center nb-card-yellow"
-              style={{ border: '2px solid var(--nb-ink)', boxShadow: '3px 3px 0 var(--nb-ink)' }}
-            >
-              <Trophy className="w-8 h-8 text-neutral-900 stroke-[2.5]" />
-            </div>
-
-            <h5 className="nb-headline text-lg sm:text-xl text-[var(--nb-content)] mb-1.5">
-              THE PODIUM IS WAITING
-            </h5>
-
-            <p className="text-xs text-[var(--nb-secondary)] font-sans max-w-md mx-auto leading-relaxed mb-5">
-              {canManageWinners 
-                ? 'Department champions, hackathon winners, and quiz titans will be spotlighted on this Wall of Fame. Feature your first winner now!'
-                : 'Department competition winners, coding sprint champions, and hackathon leaders will be officially celebrated here.'}
-            </p>
-
-            {canManageWinners && (
-              <button 
-                type="button" 
-                onClick={handleOpenAdd} 
-                className="nb-btn text-xs py-2 px-4 rounded-md mx-auto cursor-pointer font-mono font-bold uppercase inline-flex items-center gap-2"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-                Feature First Champion
-              </button>
-            )}
-          </div>
-        ) : (() => {
-          const filteredWinners = winners.filter((winner) => {
-            if (winnerRankFilter !== 'all') {
-              if (winnerRankFilter === '1st' && !winner.position.includes('1st')) return false;
-              if (winnerRankFilter === '2nd' && !winner.position.includes('2nd')) return false;
-              if (winnerRankFilter === '3rd' && !winner.position.includes('3rd')) return false;
-              if (winnerRankFilter === 'Special' && !winner.position.toLowerCase().includes('special')) return false;
-            }
-            if (!winnerSearch.trim()) return true;
-            const q = winnerSearch.toLowerCase().trim();
-            return (
-              (winner.studentName || '').toLowerCase().includes(q) ||
-              (winner.rollNumber || '').toLowerCase().includes(q) ||
-              (winner.eventTitle || '').toLowerCase().includes(q) ||
-              (winner.prizeTitle || '').toLowerCase().includes(q) ||
-              (winner.projectTitle || '').toLowerCase().includes(q) ||
-              (winner.department || '').toLowerCase().includes(q)
-            );
-          });
-
-          if (filteredWinners.length === 0) {
-            return (
-              <div 
-                className="p-8 text-center rounded-xl bg-[var(--nb-surface)] space-y-3" 
-                style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
-              >
-                <div className="w-10 h-10 rounded-lg mx-auto flex items-center justify-center nb-pill-coral text-white font-mono font-bold text-sm">
-                  0
-                </div>
-                <h6 className="nb-headline text-base text-[var(--nb-content)]">No Champions Match "{winnerSearch}"</h6>
-                <p className="text-xs text-[var(--nb-secondary)] font-sans">
-                  Try adjusting your search criteria or clear the filters.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => { setWinnerSearch(''); setWinnerRankFilter('all'); }}
-                  className="nb-btn-ghost text-xs py-1.5 px-3 rounded-md cursor-pointer font-mono font-bold uppercase inline-block"
-                  style={{ border: '1.5px solid var(--nb-ink)' }}
-                >
-                  Reset Filter
-                </button>
-              </div>
-            );
-          }
-
-          // rank accent colours (saturated neo-brutalist)
-          const rankStyle = (position: string) => {
-            if (position.includes('1st')) return { accent: 'var(--nb-yellow)', fg: '#000000', icon: '🏆', borderTop: '4px solid var(--nb-yellow)', pillClass: 'nb-pill-yellow' };
-            if (position.includes('2nd')) return { accent: 'var(--nb-cyan)', fg: '#000000', icon: '🥈', borderTop: '4px solid var(--nb-cyan)', pillClass: 'nb-pill-cyan' };
-            if (position.includes('3rd')) return { accent: 'var(--nb-coral)', fg: '#FFFFFF', icon: '🥉', borderTop: '4px solid var(--nb-coral)', pillClass: 'nb-pill-coral' };
-            return { accent: 'var(--nb-purple)', fg: '#FFFFFF', icon: '🌟', borderTop: '4px solid var(--nb-purple)', pillClass: 'nb-pill-purple' };
-          };
-
-          return (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {filteredWinners.map((winner) => {
-                const rs = rankStyle(winner.position);
+          {upcomingEvents.length === 0 ? (
+            <EmptyState
+              icon={<Calendar className="w-5 h-5" />}
+              title="No upcoming events"
+              description="New workshops, hackathons, and club sessions will appear here."
+            />
+          ) : (
+            <div className="space-y-3">
+              {upcomingEvents.map((event) => {
+                const isRegistered = myRegs.some((r) => r.eventId === event.eventId);
                 return (
-                  <div
-                    key={winner.winnerId}
-                    onClick={() => setWinnerToView(winner)}
-                    className="nb-card flex flex-col justify-between cursor-pointer group"
-                    style={{ borderTop: rs.borderTop, borderLeft: '2px solid var(--nb-ink)', borderRight: '2px solid var(--nb-ink)', borderBottom: '2px solid var(--nb-ink)' }}
+                  <Card
+                    key={event.eventId}
+                    variant="interactive"
+                    padding="sm"
+                    onClick={() => onSelectEvent(event)}
+                    className="flex items-center gap-3.5"
                   >
-                    {/* Top row */}
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span
-                        className={`inline-flex items-center gap-1 text-[11px] font-bold font-mono px-2 py-0.5 rounded ${rs.pillClass}`}
-                      >
-                        {rs.icon} {winner.position}
-                      </span>
-                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        {winner.eventDate && (
-                          <span className="nb-label text-[10px] hidden sm:inline" style={{ color: 'var(--nb-tertiary)' }}>
-                            {winner.eventDate}
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setWinnerToView(winner)}
-                          className="nb-btn-icon w-8 h-8"
-                          title="View credential"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
-                        {canManageWinners && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(winner)}
-                            className="nb-btn-icon w-8 h-8"
-                            title="Edit"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        {canManageWinners && (
-                          <button
-                            type="button"
-                            onClick={() => setWinnerToDelete(winner)}
-                            className="nb-btn-icon w-8 h-8"
-                            title="Remove"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] shrink-0">
+                      <img
+                        src={event.posterImage}
+                        alt={event.title}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
-
-                    {/* Student info */}
-                    <div className="flex items-center gap-2.5 mb-3">
-                      <div
-                        className="w-10 h-10 rounded overflow-hidden flex-shrink-0"
-                        style={{ border: '2px solid var(--nb-ink)' }}
-                      >
-                        <img
-                          src={winner.studentPhoto || `https://api.dicebear.com/9.x/notionists/svg?seed=${winner.rollNumber || winner.studentId}`}
-                          alt={winner.studentName}
-                          className="w-full h-full object-cover"
-                        />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge variant={getCategoryBadgeVariant(event.category)}>{event.category}</Badge>
+                        <span className="text-xs font-mono text-[var(--text-secondary)]">{event.date}</span>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <h5 className="text-sm font-bold truncate" style={{ color: 'var(--nb-content)' }}>
-                          {winner.studentName}
-                        </h5>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="nb-pill-blue text-[9px] px-1.5 py-0.5 rounded font-mono">{winner.rollNumber}</span>
-                          <span className="nb-label text-[10px] truncate" style={{ color: 'var(--nb-tertiary)' }}>
-                            {winner.department || activeTenant?.shortCode || activeTenant?.name || 'Department'}
-                          </span>
-                        </div>
-                      </div>
+                      <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                        {event.title}
+                      </h4>
+                      <p className="text-xs text-[var(--text-secondary)] truncate">
+                        {event.venue || 'Campus Venue'}
+                      </p>
                     </div>
-
-                    {/* Event + prize */}
-                    <div
-                      className="space-y-1.5 pt-2"
-                      style={{ borderTop: '1.5px solid var(--nb-divider)' }}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="w-3 h-3 flex-shrink-0 text-[var(--nb-accent)]" />
-                        <span className="text-[12px] font-bold truncate" style={{ color: 'var(--nb-content)' }}>
-                          {winner.eventTitle}
-                        </span>
-                      </div>
-                      {winner.prizeTitle && (
-                        <div className="text-[11px] font-bold flex items-center gap-1 text-amber-500 font-mono">
-                          <Sparkles className="w-3 h-3 flex-shrink-0" />
-                          <span className="truncate">{winner.prizeTitle}</span>
-                        </div>
-                      )}
-                      {winner.awardDetails && (
-                        <div
-                          className="text-[11px] leading-relaxed px-2 py-1 rounded line-clamp-2"
-                          style={{ background: 'var(--nb-surface-accent)', border: '1px solid var(--nb-divider)', color: 'var(--nb-secondary)' }}
-                        >
-                          {winner.awardDetails}
-                        </div>
-                      )}
-                      {winner.projectTitle && (
-                        <div
-                          className="text-xs font-mono italic truncate px-2 py-1 rounded flex items-center gap-1.5"
-                          style={{ background: 'var(--nb-surface-accent)', border: '1px solid var(--nb-divider)', color: 'var(--nb-content)' }}
-                        >
-                          <Lightbulb className="w-3.5 h-3.5 flex-shrink-0 text-amber-500" />
-                          <span className="truncate">{winner.projectTitle}</span>
-                        </div>
-                      )}
+                    <div className="shrink-0">
+                      <Badge variant={isRegistered ? 'success' : 'info'} dot>
+                        {isRegistered ? 'Registered' : 'Open'}
+                      </Badge>
                     </div>
-
-                    <div className="mt-2 pt-1.5 flex justify-between items-center nb-label text-[10px]" style={{ borderTop: '1px solid var(--nb-divider)', color: 'var(--nb-tertiary)' }}>
-                      <span className="font-bold text-[var(--nb-accent)]">Tap for Credential</span>
-                      <span>{winner.addedBy ? `By ${winner.addedBy}` : 'Department'}</span>
-                    </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
-          );
-        })()}
+          )}
+        </section>
+
+        {/* Latest Bulletins (5 cols) */}
+        <section className="lg:col-span-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight">
+              Latest Bulletins
+            </h3>
+            <button
+              type="button"
+              onClick={() => onNavigate('announcements')}
+              className="text-xs font-semibold text-[var(--tenant-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>All bulletins</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {recentAnnouncements.length === 0 ? (
+            <EmptyState
+              icon={<Volume2 className="w-5 h-5" />}
+              title="No recent bulletins"
+              description="Departmental notices and circulars will show up here."
+            />
+          ) : (
+            <Card padding="none" className="divide-y divide-[var(--border-subtle)] overflow-hidden">
+              {recentAnnouncements.map((announce) => (
+                <button
+                  key={announce.announcementId}
+                  type="button"
+                  onClick={() => onNavigate('announcements')}
+                  className="w-full text-left p-4 hover:bg-[var(--bg-surface-subtle)] transition-colors flex items-start gap-3 cursor-pointer"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-[var(--bg-surface-subtle)] text-[var(--tenant-accent)] flex items-center justify-center shrink-0 mt-0.5">
+                    <Volume2 className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant={getCategoryBadgeVariant(announce.category)}>
+                        {announce.category}
+                      </Badge>
+                      <span className="text-[11px] font-mono text-[var(--text-tertiary)] shrink-0">
+                        {announce.date}
+                      </span>
+                    </div>
+                    <h4 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                      {announce.title}
+                    </h4>
+                    <p className="text-xs text-[var(--text-secondary)] line-clamp-1">
+                      {announce.content}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </Card>
+          )}
+        </section>
       </div>
 
-      {/* ── UPCOMING EVENTS ── */}
-      <div>
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="nb-headline text-sm" style={{ color: 'var(--nb-content)' }}>Upcoming Events</h3>
-          <button
-            onClick={() => onNavigate('events')}
-            className="nb-label flex items-center gap-1 cursor-pointer font-bold"
-            style={{ color: 'var(--nb-accent)' }}
-          >
-            See All <ChevronRight className="w-3.5 h-3.5" />
-          </button>
+      {/* 4. WALL OF CHAMPIONS */}
+      <section id="wall-of-champions" className="space-y-4 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Trophy className="w-4 h-4 text-[var(--status-warning)] shrink-0" />
+              <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                Wall of Champions
+              </h3>
+              {winners.length > 0 && (
+                <span className="text-xs text-[var(--text-tertiary)] tabular-nums">
+                  ({winners.length})
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Verified hackathon and event awardees
+            </p>
+          </div>
+
+          {canManageWinners && (
+            <Button size="sm" onClick={handleOpenAdd} leftIcon={<Plus className="w-3.5 h-3.5" />}>
+              Add Winner
+            </Button>
+          )}
         </div>
 
-        {upcomingEvents.length === 0 ? (
-          <div
-            className="p-5 text-center rounded-md"
-            style={{ border: '1.5px solid var(--nb-divider)', background: 'var(--nb-surface)' }}
-          >
-            <p className="nb-body" style={{ color: 'var(--nb-secondary)' }}>No upcoming events listed right now.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            {upcomingEvents.map((event) => {
-              const isRegistered = myRegs.some(r => r.eventId === event.eventId);
-              return (
-                <div
-                  key={event.eventId}
-                  onClick={() => onSelectEvent(event)}
-                  className="nb-card flex flex-col cursor-pointer group"
-                >
-                  {/* Poster */}
-                  <div className="relative -mx-4 -mt-4 mb-3 h-28 sm:h-32 overflow-hidden rounded-t-[7px]" style={{ marginLeft: '-1rem', marginRight: '-1rem', marginTop: '-1rem' }}>
-                    <img
-                      src={event.posterImage}
-                      alt={event.title}
-                      className="w-full h-full object-cover"
-                    />
-                    {/* Category tag */}
-                    <span
-                      className={`absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded font-mono font-bold border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
-                        event.category === 'Workshops' ? 'nb-pill-blue' :
-                        event.category === 'Hackathons' ? 'nb-pill-purple' :
-                        event.category === 'Seminars' ? 'nb-pill-green' :
-                        event.category === 'Cultural Events' ? 'nb-pill-pink' :
-                        event.category === 'Club Meetings' ? 'nb-pill-coral' : 'nb-pill-yellow'
-                      }`}
+        {winners.length > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div className="flex-1 min-w-0">
+              <Input
+                type="text"
+                value={winnerSearch}
+                onChange={(e) => setWinnerSearch(e.target.value)}
+                placeholder="Search by name, roll no, event…"
+                leftIcon={<Search className="w-4 h-4" />}
+                rightElement={
+                  winnerSearch ? (
+                    <button
+                      type="button"
+                      onClick={() => setWinnerSearch('')}
+                      aria-label="Clear search"
+                      className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
-                      {event.category}
-                    </span>
-                  </div>
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  ) : undefined
+                }
+              />
+            </div>
 
-                  <h5 className="text-sm font-bold truncate" style={{ color: 'var(--nb-content)' }}>
-                    {event.title}
-                  </h5>
-                  <div
-                    className="flex justify-between items-center mt-2 pt-2"
-                    style={{ borderTop: '1.5px solid var(--nb-divider)' }}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 pb-0.5 sm:pb-0">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: '1st', label: '1st Place' },
+                  { id: '2nd', label: '2nd Place' },
+                  { id: '3rd', label: '3rd Place' },
+                  { id: 'Special', label: 'Special' },
+                ] as const
+              ).map((f) => {
+                const active = winnerRankFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setWinnerRankFilter(f.id)}
+                    className={[
+                      'px-3 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer',
+                      active
+                        ? 'bg-[var(--tenant-accent-soft)] text-[var(--tenant-accent)]'
+                        : 'bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    ].join(' ')}
                   >
-                    <span className="nb-label" style={{ color: 'var(--nb-secondary)' }}>{event.date}</span>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold ${
-                        isRegistered ? 'nb-pill-green' : 'nb-pill-blue'
-                      }`}
-                    >
-                      {isRegistered ? 'REGISTERED' : 'OPEN'}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
-      </div>
 
-      {/* ── LATEST BULLETINS ── */}
-      <div>
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="nb-headline text-sm" style={{ color: 'var(--nb-content)' }}>Latest Bulletins</h3>
-          <button
-            onClick={() => onNavigate('announcements')}
-            className="nb-label flex items-center gap-1 cursor-pointer font-bold"
-            style={{ color: 'var(--nb-accent)' }}
-          >
-            All Bulletins <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          {recentAnnouncements.map((announce) => (
-            <div
-              key={announce.announcementId}
-              onClick={() => onNavigate('announcements')}
-              className="nb-card flex gap-3 items-start cursor-pointer hover:bg-[var(--nb-surface-accent)] transition-colors"
-            >
-              <div
-                className={`w-8 h-8 rounded flex items-center justify-center flex-shrink-0 mt-0.5 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] ${
-                  announce.category === 'Exam' ? 'nb-pill-coral' :
-                  announce.category === 'Workshop' ? 'nb-pill-blue' :
-                  announce.category === 'Result' ? 'nb-pill-green' :
-                  announce.category === 'News' ? 'nb-pill-pink' : 'nb-pill-cyan'
-                }`}
+        {winners.length === 0 ? (
+          <EmptyState
+            icon={<Trophy className="w-6 h-6 text-[var(--status-warning)]" />}
+            title="The podium is waiting"
+            description={
+              canManageWinners
+                ? 'Department champions and hackathon winners will appear here. Feature your first winner now.'
+                : 'Department competition winners and hackathon leaders will be celebrated here.'
+            }
+            action={
+              canManageWinners ? (
+                <Button size="sm" onClick={handleOpenAdd} leftIcon={<Plus className="w-3.5 h-3.5" />}>
+                  Feature First Champion
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : filteredWinners.length === 0 ? (
+          <EmptyState
+            icon={<Search className="w-5 h-5" />}
+            title={`No champions match "${winnerSearch}"`}
+            description="Try adjusting your search query or reset the rank filter."
+            action={
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setWinnerSearch('');
+                  setWinnerRankFilter('all');
+                }}
               >
-                <Volume2 className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex justify-between items-baseline">
-                  <span className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
-                    announce.category === 'Exam' ? 'nb-pill-coral' :
-                    announce.category === 'Workshop' ? 'nb-pill-blue' :
-                    announce.category === 'Result' ? 'nb-pill-green' :
-                    announce.category === 'News' ? 'nb-pill-pink' : 'nb-pill-cyan'
-                  }`}>
-                    {announce.category}
-                  </span>
-                  <span className="nb-label text-[10px]" style={{ color: 'var(--nb-tertiary)' }}>{announce.date}</span>
+                Reset Filter
+              </Button>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {filteredWinners.map((winner) => (
+              <Card
+                key={winner.winnerId}
+                variant="interactive"
+                padding="md"
+                onClick={() => setWinnerToView(winner)}
+                className="flex flex-col justify-between gap-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant={getRankBadgeVariant(winner.position)} icon={<Trophy className="w-3 h-3" />}>
+                    {winner.position}
+                  </Badge>
+                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => setWinnerToView(winner)}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] cursor-pointer"
+                      title="View credential"
+                      aria-label="View credential"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                    {canManageWinners && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(winner)}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] cursor-pointer"
+                          title="Edit"
+                          aria-label="Edit winner"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWinnerToDelete(winner)}
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] cursor-pointer"
+                          title="Remove"
+                          aria-label="Remove winner"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <h5 className="text-sm font-bold mt-1 truncate" style={{ color: 'var(--nb-content)' }}>{announce.title}</h5>
-                <p className="nb-body text-[12px] mt-0.5 line-clamp-1" style={{ color: 'var(--nb-secondary)' }}>{announce.content}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
-      {/* â”€â”€ MODALS â”€â”€ */}
+                <div className="flex items-center gap-3">
+                  <img
+                    src={
+                      winner.studentPhoto ||
+                      `https://api.dicebear.com/9.x/notionists/svg?seed=${winner.rollNumber || winner.studentId}`
+                    }
+                    alt={winner.studentName}
+                    className="w-11 h-11 rounded-xl object-cover bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-sm font-bold text-[var(--text-primary)] truncate">
+                      {winner.studentName}
+                    </h4>
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      {winner.rollNumber && (
+                        <span className="font-mono text-[11px] text-[var(--tenant-accent)] font-semibold">
+                          {winner.rollNumber}
+                        </span>
+                      )}
+                      <span className="text-xs text-[var(--text-tertiary)] truncate">
+                        • {winner.department || activeTenant?.shortCode || activeTenant?.name || 'Department'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
+                <div className="space-y-1.5 pt-2.5 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                    <Calendar className="w-3.5 h-3.5 text-[var(--tenant-accent)] shrink-0" />
+                    <span className="truncate">{winner.eventTitle}</span>
+                  </div>
+                  {winner.prizeTitle && (
+                    <div className="text-xs font-medium text-[var(--status-warning)] flex items-center gap-1.5">
+                      <Award className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{winner.prizeTitle}</span>
+                    </div>
+                  )}
+                  {winner.awardDetails && (
+                    <p className="text-xs text-[var(--text-secondary)] bg-[var(--bg-surface-subtle)] rounded-lg px-2.5 py-1.5 line-clamp-2">
+                      {winner.awardDetails}
+                    </p>
+                  )}
+                  {winner.projectTitle && (
+                    <div className="text-xs font-mono text-[var(--text-primary)] bg-[var(--bg-surface-subtle)] rounded-lg px-2.5 py-1.5 truncate">
+                      {winner.projectTitle}
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex justify-between items-center text-[11px] text-[var(--text-tertiary)]">
+                  <span className="font-semibold text-[var(--tenant-accent)]">View credential</span>
+                  <span>{winner.addedBy ? `By ${winner.addedBy}` : 'Department'}</span>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Modals */}
       {isAddWinnerOpen && (
         <AddEventWinnerModal
           isOpen={isAddWinnerOpen}
-          onClose={() => { setIsAddWinnerOpen(false); setWinnerToEdit(null); }}
+          onClose={() => {
+            setIsAddWinnerOpen(false);
+            setWinnerToEdit(null);
+          }}
           events={events}
           allUsers={allUsers}
           currentUser={user}
@@ -751,82 +698,89 @@ export default function DashboardView({
           winner={winnerToView}
           onClose={() => setWinnerToView(null)}
           canManageWinners={canManageWinners}
-          onEdit={(w) => { setWinnerToView(null); handleOpenEdit(w); }}
-          onDelete={(w) => { setWinnerToView(null); setWinnerToDelete(w); }}
+          onEdit={(w) => {
+            setWinnerToView(null);
+            handleOpenEdit(w);
+          }}
+          onDelete={(w) => {
+            setWinnerToView(null);
+            setWinnerToDelete(w);
+          }}
           activeTenant={activeTenant}
         />
       )}
 
-      {/* Delete confirm modal */}
-      {winnerToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 select-none" style={{ background: 'rgba(0,0,0,0.6)' }}>
-          <div
-            className="w-full max-w-sm p-5 space-y-4 rounded-md"
-            style={{ background: 'var(--nb-surface)', border: '2px solid var(--nb-ink)' }}
-          >
-            <div
-              className="w-11 h-11 rounded flex items-center justify-center mx-auto"
-              style={{ background: 'var(--nb-accent)', border: '2px solid var(--nb-ink)', color: 'var(--nb-accent-fg)' }}
-            >
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <div className="text-center space-y-1">
-              <h4 className="text-sm font-bold" style={{ color: 'var(--nb-content)' }}>Remove from Wall of Champions?</h4>
-              <p className="nb-body text-[12px]" style={{ color: 'var(--nb-secondary)' }}>
-                Remove <strong style={{ color: 'var(--nb-content)' }}>{winnerToDelete.studentName}</strong>{' '}
-                ({winnerToDelete.position}) for "{winnerToDelete.eventTitle}"?
-              </p>
-            </div>
-            <div
-              className="flex items-center gap-2.5 p-3 rounded-md"
-              style={{ background: 'var(--nb-surface-accent)', border: '1px solid var(--nb-divider)' }}
-            >
-              <img
-                src={winnerToDelete.studentPhoto || `https://api.dicebear.com/9.x/notionists/svg?seed=${winnerToDelete.rollNumber || winnerToDelete.studentId}`}
-                alt=""
-                className="w-8 h-8 rounded object-cover"
-              />
-              <div className="min-w-0">
-                <div className="text-xs font-bold truncate" style={{ color: 'var(--nb-content)' }}>{winnerToDelete.studentName}</div>
-                <div className="nb-label text-[10px]" style={{ color: 'var(--nb-secondary)' }}>{winnerToDelete.rollNumber} Â· {winnerToDelete.position}</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
+      {/* Delete Winner Dialog */}
+      <Dialog
+        isOpen={Boolean(winnerToDelete)}
+        onClose={() => !isDeletingWinner && setWinnerToDelete(null)}
+        title="Remove from Wall of Champions?"
+        description="This will remove the winner entry from the public showcase."
+        size="sm"
+        footer={
+          winnerToDelete && (
+            <div className="w-full flex items-center gap-2.5">
+              <Button
+                variant="secondary"
+                className="flex-1"
                 disabled={isDeletingWinner}
                 onClick={() => setWinnerToDelete(null)}
-                className="nb-btn-ghost flex-1"
               >
                 Cancel
-              </button>
+              </Button>
               <HoldButton
                 size="sm"
                 holdTime={1800}
-                backgroundColor="var(--nb-surface)"
-                fillColor="var(--nb-accent)"
-                textColor="var(--nb-content)"
-                fillTextColor="var(--nb-accent-fg)"
-                radius={8}
+                backgroundColor="var(--status-danger-bg)"
+                fillColor="var(--status-danger)"
+                textColor="var(--status-danger)"
+                fillTextColor="#ffffff"
+                radius={12}
                 doneLabel="Removed"
                 disabled={isDeletingWinner}
                 onHold={confirmDeleteWinner}
-                className="flex-1"
+                className="flex-1 text-xs font-semibold"
               >
                 Hold to Remove
               </HoldButton>
             </div>
+          )
+        }
+      >
+        {winnerToDelete && (
+          <div className="space-y-3">
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+              Remove <strong className="text-[var(--text-primary)]">{winnerToDelete.studentName}</strong> ({winnerToDelete.position}) for &ldquo;{winnerToDelete.eventTitle}&rdquo;?
+            </p>
+            <div className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--bg-surface-subtle)]">
+              <img
+                src={
+                  winnerToDelete.studentPhoto ||
+                  `https://api.dicebear.com/9.x/notionists/svg?seed=${winnerToDelete.rollNumber || winnerToDelete.studentId}`
+                }
+                alt=""
+                className="w-9 h-9 rounded-xl object-cover shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                  {winnerToDelete.studentName}
+                </div>
+                <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                  {winnerToDelete.rollNumber} • {winnerToDelete.position}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Dialog>
 
-      {/* Toast */}
+      {/* Safe-area-aware Toast */}
       {toastMessage && (
         <div
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 flex items-center gap-2 text-sm font-semibold rounded-md"
-          style={{ background: 'var(--nb-ink)', color: 'var(--nb-surface)', border: '2px solid var(--nb-ink)' }}
+          role="status"
+          className="fixed top-20 right-4 z-[var(--z-toast)] px-4 py-2.5 rounded-xl bg-[var(--text-primary)] text-[var(--bg-canvas)] shadow-[var(--shadow-md)] flex items-center gap-2 text-xs sm:text-sm font-semibold animate-fadeIn"
         >
-          <Sparkles className="w-4 h-4 flex-shrink-0" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[var(--status-success)]" />
           <span>{toastMessage}</span>
         </div>
       )}

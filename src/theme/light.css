@@ -1,0 +1,138 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   NotX Connect — Light Mode Semantic Palette
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: light;
+
+  /* Core Surfaces (Crisp Neutral Paper) */
+  --bg-canvas: #FAFAFA;
+  --bg-surface: #FFFFFF;
+  --bg-surface-subtle: #F4F4F5;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-glass: rgba(255, 255, 255, 0.92);
+  --bg-scrim: rgba(9, 9, 11, 0.45);
+
+  /* Text Hierarchy */
+  --text-primary: #09090B;
+  --text-secondary: #52525B;
+  --text-tertiary: #71717A;
+
+  /* Borders & Dividers */
+  --border-default: #E4E4E7;
+  --border-subtle: #F0F0F3;
+  --border-strong: #D4D4D8;
+
+  /* Default Brand Accent (overridden per-tenant by applyTenantTheme) */
+  --accent-default: #FF5722;
+  --accent-fg: #FFFFFF;
+
+  /* Tenant Harmonized Variables */
+  --tenant-accent: #FF5722;
+  --tenant-accent-fg: #FFFFFF;
+  --tenant-accent-soft: rgba(255, 87, 34, 0.10);
+  --tenant-hero-bg: #FFE600;
+  --tenant-hero-fg: #111111;
+  --tenant-hero-surface: #FFFFFF;
+  --tenant-hero-ink: #09090B;
+  --tenant-subtle: #FFF9C4;
+  --tenant-border: #E4E4E7;
+
+  /* Semantic Shorthand Aliases */
+  --bg: var(--bg-canvas);
+  --surface-subtle: var(--bg-surface-subtle);
+  --surface-muted: #E4E4E7;
+  --text-muted: var(--text-tertiary);
+  --accent: var(--tenant-accent);
+  --accent-contrast: var(--tenant-accent-fg);
+  --accent-soft: var(--tenant-accent-soft);
+  --success: var(--status-success);
+  --success-soft: var(--status-success-bg);
+  --warning: var(--status-warning);
+  --warning-soft: var(--status-warning-bg);
+  --danger: var(--status-danger);
+  --danger-soft: var(--status-danger-bg);
+  --info: var(--status-info);
+  --info-soft: var(--status-info-bg);
+
+  /* Semantic Status Colors */
+  --status-success: #0F766E;
+  --status-success-bg: #CCFBF1;
+  --status-warning: #B45309;
+  --status-warning-bg: #FEF3C7;
+  --status-danger: #DC2626;
+  --status-danger-bg: #FEE2E2;
+  --status-info: #2563EB;
+  --status-info-bg: #DBEAFE;
+
+  /* Elevation Shadows */
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 8px 24px -4px rgba(16, 24, 40, 0.10), 0 2px 6px -1px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 20px 40px -8px rgba(16, 24, 40, 0.16), 0 4px 12px -2px rgba(16, 24, 40, 0.06);
+
+  /* ── Compatibility Aliases for Gradual View Migration ── */
+  --nb-bg: var(--bg-canvas);
+  --nb-surface: var(--bg-surface);
+  --nb-surface-accent: var(--bg-surface-subtle);
+  --nb-ink: var(--border-strong);
+  --nb-divider: var(--border-default);
+  --nb-divider-light: var(--border-subtle);
+  --nb-content: var(--text-primary);
+  --nb-secondary: var(--text-secondary);
+  --nb-tertiary: var(--text-tertiary);
+  --nb-accent: var(--tenant-accent);
+  --nb-accent-fg: var(--tenant-accent-fg);
+
+  --shadow-hard-sm: var(--shadow-xs);
+  --shadow-hard: var(--shadow-sm);
+  --shadow-hard-lg: var(--shadow-md);
+
+  --nb-yellow: #F59E0B;
+  --nb-yellow-fg: #1B202C;
+  --nb-yellow-subtle: #FEF3C7;
+  --nb-blue: #2563EB;
+  --nb-blue-fg: #FFFFFF;
+  --nb-blue-subtle: #DBEAFE;
+  --nb-green: #059669;
+  --nb-green-fg: #FFFFFF;
+  --nb-green-subtle: #D1FAE5;
+  --nb-coral: #E66B32;
+  --nb-coral-fg: #FFFFFF;
+  --nb-coral-subtle: #FFEDD5;
+  --nb-purple: #7C3AED;
+  --nb-purple-fg: #FFFFFF;
+  --nb-purple-subtle: #EDE9FE;
+  --nb-pink: #DB2777;
+  --nb-pink-fg: #FFFFFF;
+  --nb-pink-subtle: #FCE7F3;
+  --nb-cyan: #0891B2;
+  --nb-cyan-fg: #FFFFFF;
+  --nb-cyan-subtle: #CFFAFE;
+
+  /* Tailwind & shadcn aliases */
+  --background: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-accent: var(--bg-surface-subtle);
+  --divider: var(--border-default);
+  --divider-light: var(--border-subtle);
+  --content: var(--text-primary);
+  --primary: var(--text-primary);
+  --secondary: var(--text-secondary);
+  --tertiary: var(--text-tertiary);
+  --foreground: var(--text-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-primary);
+  --popover: var(--bg-surface-elevated);
+  --popover-foreground: var(--text-primary);
+  --primary-foreground: var(--accent-fg);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--bg-surface-subtle);
+  --muted-foreground: var(--text-secondary);
+  --accent-foreground: var(--text-primary);
+  --destructive: #DC2626;
+  --border: var(--border-default);
+  --input: var(--border-default);
+  --ring: var(--tenant-accent);
+  --radius: 0.75rem;
+}

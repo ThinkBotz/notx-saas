@@ -144,18 +144,55 @@ export function resolveTenantTheme(branding?: {
   }
 }
 
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '').trim();
+  const full = clean.length === 3
+    ? clean.split('').map(c => c + c).join('')
+    : clean;
+  if (full.length !== 6) return `rgba(230, 107, 50, ${alpha})`;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
+    return `rgba(230, 107, 50, ${alpha})`;
+  }
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 /**
- * Injects CSS custom properties into DOM root or target element
+ * Injects mode-aware CSS custom properties into DOM root or target element.
+ * Adapts tenant presets cleanly for both Light and Dark surfaces.
  */
-export function applyTenantTheme(theme: TenantThemeConfig, target: HTMLElement = document.documentElement) {
-  target.style.setProperty('--tenant-hero-bg', theme.heroBg);
-  target.style.setProperty('--tenant-hero-fg', theme.heroFg);
+export function applyTenantTheme(
+  theme: TenantThemeConfig,
+  target: HTMLElement = document.documentElement,
+  isDark?: boolean
+) {
+  const darkActive = isDark ?? (typeof document !== 'undefined' && document.documentElement.classList.contains('dark'));
+  const accentSoft = hexToRgba(theme.accent, darkActive ? 0.16 : 0.10);
+
+  // Preserve crisp high-contrast bold hero canvas; soften bright yellow slightly in Dark Mode
+  const isBrightYellow = theme.heroBg.toUpperCase() === '#FFE600';
+  const resolvedHeroBg = darkActive && isBrightYellow ? '#E6CE00' : theme.heroBg;
+
   target.style.setProperty('--tenant-accent', theme.accent);
   target.style.setProperty('--tenant-accent-fg', theme.accentFg);
-  target.style.setProperty('--tenant-subtle', theme.subtleBg);
-  target.style.setProperty('--tenant-border', theme.borderInk || '#1A1A1A');
+  target.style.setProperty('--tenant-accent-soft', accentSoft);
+  target.style.setProperty('--accent', theme.accent);
+  target.style.setProperty('--accent-contrast', theme.accentFg);
+  target.style.setProperty('--accent-soft', accentSoft);
 
-  // Also bind to legacy --nb-accent so all existing buttons and pills adapt immediately
+  // Clean flat interior workspace hero cards (Notion/Stripe clarity — no pastel wash)
+  target.style.setProperty('--tenant-hero-surface', darkActive ? '#111113' : '#FFFFFF');
+  target.style.setProperty('--tenant-hero-ink', darkActive ? '#FAFAFA' : '#09090B');
+
+  // Bold Brand Hero Surface (Landing & Editorial Banners with CrowdCanvas)
+  target.style.setProperty('--tenant-hero-bg', resolvedHeroBg);
+  target.style.setProperty('--tenant-hero-fg', theme.heroFg);
+  target.style.setProperty('--tenant-subtle', darkActive ? accentSoft : theme.subtleBg);
+  target.style.setProperty('--tenant-border', darkActive ? '#27272A' : '#E4E4E7');
+
+  // Bind compatibility --nb-accent tokens so un-migrated views also pick up tenant accent
   target.style.setProperty('--nb-accent', theme.accent);
   target.style.setProperty('--nb-accent-fg', theme.accentFg);
 }

@@ -47,6 +47,7 @@ import { isSessionExpired, recordUserActivity, clearUserSession } from './utils/
 import { PWAUpdateToast } from './components/PWAUpdateToast';
 import { TenantContext, TenantContextType } from './context/TenantContext';
 import { TenantLayout, ViewLoadingFallback } from './layouts/TenantLayout';
+import { useTheme } from './theme/ThemeProvider';
 
 // Lazy-Loaded Route Pages for Optimal Code-Splitting
 const DashboardPage = React.lazy(() => import('./pages/DashboardPage'));
@@ -113,23 +114,7 @@ export default function App() {
   const isVerifyRoute = segments[0] === 'verify';
   const verifyCertId = isVerifyRoute ? (segments[1] || searchParams.get('id') || '') : '';
 
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    return (localStorage.getItem('notx_theme') as 'light' | 'dark') || 'light';
-  });
-
-  useEffect(() => {
-    localStorage.setItem('notx_theme', theme);
-    const themeColor = theme === 'dark' ? '#111111' : '#F5F0EB';
-    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
-    if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', themeColor);
-    }
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [theme]);
+  const { resolvedTheme } = useTheme();
 
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     if (isSessionExpired()) {
@@ -319,8 +304,8 @@ export default function App() {
   }, [currentBranding]);
 
   useEffect(() => {
-    applyTenantTheme(tenantTheme);
-  }, [tenantTheme, theme]);
+    applyTenantTheme(tenantTheme, document.documentElement, resolvedTheme === 'dark');
+  }, [tenantTheme, resolvedTheme]);
 
   // Real-time tenant-scoped appConfig sync
   useEffect(() => {
@@ -605,18 +590,18 @@ export default function App() {
     const brandName = currentBranding.appName || 'NOTX';
     const brandTag = currentBranding.tagline || 'Connect';
     return (
-      <div className="h-full w-full bg-[var(--nb-bg)] flex flex-col items-center justify-center p-6 text-center select-none">
-        <BrandLogo branding={currentBranding} size="xl" className="mb-6" />
-        <h2 className="nb-headline text-3xl text-[var(--nb-content)]">
-          {brandName} <span style={{ fontWeight: 500 }}>{brandTag}</span>
+      <div className="h-full w-full bg-[var(--bg)] text-[var(--text-primary)] flex flex-col items-center justify-center p-6 text-center select-none">
+        <BrandLogo branding={currentBranding} size="xl" className="mb-5" />
+        <h2 className="font-display font-bold text-2xl sm:text-3xl text-[var(--text-primary)] tracking-tight">
+          {brandName} <span className="font-medium text-[var(--text-secondary)]">{brandTag}</span>
         </h2>
-        <p className="nb-label mt-1" style={{ color: 'var(--nb-tertiary)' }}>
+        <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1 max-w-sm">
           {currentBranding.subtitle || 'Multi-Tenant Academic Association Platform'}
         </p>
-        <div className="mt-8 flex items-center gap-2 px-4 py-2 border border-[var(--nb-divider)] rounded-md bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)]">
-          <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--nb-accent)' }} />
-          <span className="nb-label font-mono font-bold text-xs" style={{ color: 'var(--nb-secondary)' }}>
-            {brandName.toUpperCase()} • LOADING...
+        <div className="mt-7 inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] shadow-xs">
+          <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" />
+          <span className="font-mono font-medium text-xs text-[var(--text-secondary)]">
+            {brandName.toUpperCase()} · Loading…
           </span>
         </div>
       </div>

@@ -1,12 +1,36 @@
 import React, { useState } from 'react';
-import { Volume2, Plus, X, Search, Calendar, User, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Volume2,
+  Plus,
+  X,
+  Search,
+  Calendar,
+  User,
+  ChevronLeft,
+  ChevronRight,
+  Bold,
+  Italic,
+  List,
+  ListOrdered,
+  Link as LinkIcon,
+  Heading1,
+  Heading2,
+  Quote,
+  Code,
+} from 'lucide-react';
 import ImageUploader from './ImageUploader';
 import HoldButton from './HoldButton';
-import { UserProfile, Announcement } from '../types';
+import { UserProfile, Announcement, SUPER_ADMIN_EMAILS } from '../types';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Bold, Italic, List, ListOrdered, Link, Heading1, Heading2, Quote, Code } from 'lucide-react';
 import { createAnnouncement, deleteAnnouncement } from '../firebase';
+import { Card } from './ui/Card';
+import { Button } from './ui/Button';
+import { Badge } from './ui/Badge';
+import { Input, Select } from './ui/Input';
+import { Dialog } from './ui/Dialog';
+import { EmptyState } from './ui/EmptyState';
+import { getCategoryBadgeVariant } from '../utils/uiHelpers';
 
 interface AnnouncementsViewProps {
   user: UserProfile;
@@ -15,36 +39,44 @@ interface AnnouncementsViewProps {
   activeTenantId?: string;
 }
 
-export default function AnnouncementsView({ 
-  user, 
-  announcements, 
+export default function AnnouncementsView({
+  user,
+  announcements,
   refreshAnnouncements,
-  activeTenantId
+  activeTenantId,
 }: AnnouncementsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [showAddForm, setShowAddForm] = useState(false);
 
-  // Add Notice fields
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<'Exam' | 'Workshop' | 'Result' | 'Notice' | 'News'>('Notice');
   const [images, setImages] = useState<string[]>([]);
-  
-  const [activeImage, setActiveImage] = useState<{urls: string[], index: number} | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [activeImage, setActiveImage] = useState<{ urls: string[]; index: number } | null>(null);
+
+  const isSuper = Boolean(user.isSuperAdmin || SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase()));
+  const canManageNotices = Boolean(
+    isSuper ||
+      user.role === 'admin' ||
+      user.role === 'president' ||
+      (user.role === 'associate' && user.powers?.canManageAnnouncements)
+  );
 
   const insertFormatting = (prefix: string, suffix: string = '') => {
     const textarea = document.getElementById('bulletin-content-textarea') as HTMLTextAreaElement;
     if (!textarea) return;
-    
+
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
     const text = content;
     const selectedText = text.substring(start, end);
-    
+
     const newText = text.substring(0, start) + prefix + selectedText + suffix + text.substring(end);
     setContent(newText);
-    
+
     setTimeout(() => {
       textarea.focus();
       textarea.setSelectionRange(start + prefix.length, end + prefix.length);
@@ -54,9 +86,10 @@ export default function AnnouncementsView({
   const categories = ['All', 'Notice', 'Exam', 'Workshop', 'Result', 'News'];
 
   const filteredAnnouncements = [...announcements]
-    .filter(item => {
-      const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                             item.content.toLowerCase().includes(searchQuery.toLowerCase());
+    .filter((item) => {
+      const matchesSearch =
+        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.content.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory = activeCategory === 'All' || item.category === activeCategory;
       return matchesSearch && matchesCategory;
     })
@@ -71,6 +104,7 @@ export default function AnnouncementsView({
     e.preventDefault();
     if (!title || !content) return;
 
+    setIsSubmitting(true);
     try {
       const announceId = `announce_${Date.now()}`;
       const newNotice: Announcement = {
@@ -81,7 +115,7 @@ export default function AnnouncementsView({
         category,
         date: new Date().toISOString().split('T')[0],
         author: user.role === 'admin' ? 'HOD Office' : user.position || user.name,
-        images: images.length > 0 ? images : undefined
+        images: images.length > 0 ? images : undefined,
       };
       await createAnnouncement(newNotice);
       setTitle('');
@@ -91,389 +125,320 @@ export default function AnnouncementsView({
       refreshAnnouncements();
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-[var(--nb-bg)] text-[var(--nb-content)]">
-      {/* Header and filters */}
-      <div className="px-4 pt-4 pb-3 space-y-3 flex-shrink-0 border-b border-[var(--nb-divider)] bg-[var(--nb-surface)]">
+    <div className="flex-1 flex flex-col min-h-0 bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      {/* Header & Filters */}
+      <div className="px-4 sm:px-6 pt-5 pb-3.5 space-y-3 shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <div className="flex justify-between items-center gap-3">
           <div>
-            <h3 className="nb-headline text-xl leading-none">Bulletin Board</h3>
-            <p className="nb-label text-[11px] mt-1 text-[var(--nb-secondary)]">Department &amp; Association Circulars</p>
+            <h2 className="text-lg sm:text-xl font-bold tracking-tight">Bulletin Board</h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Department circulars, exam notices, and official updates
+            </p>
           </div>
-          {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
-            <button 
-              onClick={() => setShowAddForm(true)}
-              className="nb-btn text-xs py-2 px-3.5 !min-h-[38px] cursor-pointer"
-            >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Add Notice</span>
-            </button>
+          {canManageNotices && (
+            <Button size="sm" onClick={() => setShowAddForm(true)} leftIcon={<Plus className="w-4 h-4" />}>
+              Add Notice
+            </Button>
           )}
         </div>
 
-        {/* Search Bar */}
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-tertiary)]" />
-          <input 
-            type="text" 
-            placeholder="Search circulars, titles, keywords..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="nb-input !pl-10 text-xs !min-h-[40px] rounded-md"
-          />
-        </div>
-
-        {/* Categories Tab Bar */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none pt-0.5">
-          {categories.map((cat) => {
-            const isSelected = activeCategory === cat;
-            const getSelectedAnnounceCatClass = (category: string) => {
-              switch (category) {
-                case 'All': return 'nb-pill-yellow text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Notice': return 'nb-pill-cyan text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Exam': return 'nb-pill-coral text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Workshop': return 'nb-pill-blue text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Result': return 'nb-pill-green text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'News': return 'nb-pill-pink text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                default: return 'nb-pill-yellow text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
+        <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center">
+          <div className="flex-1 min-w-0">
+            <Input
+              type="text"
+              placeholder="Search circulars, titles, keywords…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              leftIcon={<Search className="w-4 h-4" />}
+              rightElement={
+                searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                ) : undefined
               }
-            };
+            />
+          </div>
 
-            return (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`flex-shrink-0 text-xs font-mono font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-md transition-all cursor-pointer ${
-                  isSelected 
-                    ? getSelectedAnnounceCatClass(cat)
-                    : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border-1.5 border-[var(--nb-divider)] hover:border-[var(--nb-ink)] hover:text-[var(--nb-content)]'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
+            {categories.map((cat) => {
+              const isSelected = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={[
+                    'shrink-0 text-xs font-semibold px-3.5 py-2 rounded-full transition-colors cursor-pointer',
+                    isSelected
+                      ? 'bg-[var(--tenant-accent-soft)] text-[var(--tenant-accent)]'
+                      : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                  ].join(' ')}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Announcements Bulletin Feed */}
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-36 sm:pb-32 space-y-4">
+      {/* Bulletin Feed */}
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pt-5 pb-8 space-y-4">
         {filteredAnnouncements.length === 0 ? (
-          <div 
-            className="p-8 sm:p-10 text-center mt-4 rounded-xl bg-[var(--nb-surface)] relative overflow-hidden"
-            style={{ 
-              border: '2px solid var(--nb-ink)', 
-              boxShadow: 'var(--shadow-hard)' 
-            }}
-          >
-            {/* Top decorative badge */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full nb-pill-cyan text-neutral-900 text-[10px] font-mono font-bold tracking-wider uppercase border-1.5 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
-              <span>★ BULLETIN RADAR ★</span>
-            </div>
-
-            <div 
-              className="w-16 h-16 rounded-lg mx-auto mb-4 flex items-center justify-center nb-card-yellow"
-              style={{ border: '2px solid var(--nb-ink)', boxShadow: '3px 3px 0 var(--nb-ink)' }}
-            >
-              <Volume2 className="w-8 h-8 text-neutral-900 stroke-[2.5]" />
-            </div>
-
-            <h4 className="nb-headline text-lg sm:text-xl text-[var(--nb-content)] mb-1.5">
-              {searchQuery ? 'NO MATCHING CIRCULARS' : 'ALL CAUGHT UP! NO ACTIVE NOTICES'}
-            </h4>
-            
-            <p className="text-xs text-[var(--nb-secondary)] font-sans max-w-md mx-auto leading-relaxed mb-5">
-              {searchQuery 
-                ? `No circulars match "${searchQuery}". Check your keywords or clear your search query.`
+          <EmptyState
+            icon={<Volume2 className="w-5 h-5" />}
+            title={searchQuery ? 'No matching circulars' : 'All caught up'}
+            description={
+              searchQuery
+                ? `No circulars match "${searchQuery}". Try another keyword.`
                 : activeCategory !== 'All'
-                ? `No circulars posted under "${activeCategory}" yet. Official department circulars, timetable notices, and results will appear right here.`
-                : 'All clear on the bulletin board. Check back soon for departmental circulars, semester exam updates, and guest lecture notices.'}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
-              {(activeCategory !== 'All' || searchQuery) && (
-                <button
-                  type="button"
-                  onClick={() => { setActiveCategory('All'); setSearchQuery(''); }}
-                  className="nb-btn-ghost text-xs py-2 px-4 rounded-md cursor-pointer font-mono font-bold uppercase"
-                  style={{ border: '1.5px solid var(--nb-ink)' }}
-                >
-                  Reset Filters
-                </button>
-              )}
-
-              {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
-                <button
-                  type="button"
-                  onClick={() => setShowAddForm(true)}
-                  className="nb-btn text-xs py-2 px-4 rounded-md cursor-pointer font-mono font-bold uppercase"
-                >
-                  <Plus className="w-4 h-4 stroke-[2.5]" />
-                  <span>Post First Notice</span>
-                </button>
-              )}
-            </div>
-          </div>
+                ? `No circulars posted under "${activeCategory}" yet.`
+                : 'Departmental circulars, exam timetables, and guest lecture updates will appear here.'
+            }
+            action={
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {(activeCategory !== 'All' || searchQuery) && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setActiveCategory('All');
+                      setSearchQuery('');
+                    }}
+                  >
+                    Reset Filters
+                  </Button>
+                )}
+                {canManageNotices && (
+                  <Button size="sm" onClick={() => setShowAddForm(true)} leftIcon={<Plus className="w-4 h-4" />}>
+                    Post First Notice
+                  </Button>
+                )}
+              </div>
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredAnnouncements.map((item) => (
-              <div 
-                key={item.announcementId}
-                className="p-4 sm:p-5 flex flex-col gap-3 rounded-lg bg-[var(--nb-surface)] transition-all"
-                style={{ 
-                  border: '2px solid var(--nb-ink)',
-                  boxShadow: 'var(--shadow-hard-sm)'
-                }}
-              >
-                <div className="flex justify-between items-start gap-2">
-                  <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
-                    item.category === 'Exam' 
-                      ? 'nb-pill-coral' 
-                      : item.category === 'Workshop' 
-                      ? 'nb-pill-blue'
-                      : item.category === 'Result'
-                      ? 'nb-pill-green'
-                      : item.category === 'News'
-                      ? 'nb-pill-pink'
-                      : 'nb-pill-cyan'
-                  }`}>
-                    {item.category}
-                  </span>
-                  
-                  <div className="flex items-center gap-1.5 text-xs text-[var(--nb-secondary)] font-mono font-medium">
-                    <Calendar className="w-3.5 h-3.5 text-[var(--nb-accent)]" />
+              <Card key={item.announcementId} padding="md" className="flex flex-col gap-3">
+                <div className="flex justify-between items-center gap-2">
+                  <Badge variant={getCategoryBadgeVariant(item.category)}>{item.category}</Badge>
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] font-mono">
+                    <Calendar className="w-3.5 h-3.5 text-[var(--tenant-accent)]" />
                     <span>{item.date}</span>
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <h4 className="nb-headline text-base tracking-normal text-[var(--nb-content)] leading-snug">
+                <div className="space-y-2 flex-1 min-w-0">
+                  <h4 className="text-base font-bold text-[var(--text-primary)] leading-snug">
                     {item.title}
                   </h4>
-                  
-                  <div className="text-xs text-[var(--nb-secondary)] leading-relaxed prose prose-sm dark:prose-invert prose-p:my-1 prose-headings:my-2 prose-headings:text-[var(--nb-content)] prose-a:text-[var(--nb-accent)] prose-a:underline max-w-none font-sans">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {item.content}
-                    </ReactMarkdown>
+
+                  <div className="overflow-x-auto text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed prose prose-sm dark:prose-invert prose-p:my-1.5 prose-headings:my-2 prose-headings:text-[var(--text-primary)] prose-a:text-[var(--tenant-accent)] prose-a:underline max-w-[68ch]">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.content}</ReactMarkdown>
                   </div>
 
                   {item.images && item.images.length > 0 && (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2 pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
                       {item.images.map((img, idx) => (
-                        <div 
-                          key={idx} 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveImage({ urls: item.images!, index: idx });
-                          }}
-                          className="aspect-video rounded-md overflow-hidden cursor-pointer bg-[var(--nb-surface-accent)] hover:opacity-90 transition-opacity"
-                          style={{ border: '1.5px solid var(--nb-ink)' }}
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setActiveImage({ urls: item.images!, index: idx })}
+                          className="aspect-video rounded-xl overflow-hidden cursor-pointer bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] hover:opacity-90 transition-opacity"
                         >
-                          <img src={img} alt="Bulletin Attachment" className="w-full h-full object-cover" />
-                        </div>
+                          <img src={img} alt="Bulletin attachment" className="w-full h-full object-cover" />
+                        </button>
                       ))}
                     </div>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[var(--nb-divider)] pt-3 mt-auto">
-                  <div className="flex items-center gap-1.5 text-xs text-[var(--nb-secondary)]">
-                    <User className="w-3.5 h-3.5 text-[var(--nb-accent)] flex-shrink-0" />
-                    <span className="truncate">By: <strong className="text-[var(--nb-content)] font-bold">{item.author}</strong></span>
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 mt-auto">
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)] min-w-0">
+                    <User className="w-3.5 h-3.5 text-[var(--tenant-accent)] shrink-0" />
+                    <span className="truncate">
+                      By <strong className="text-[var(--text-primary)]">{item.author}</strong>
+                    </span>
                   </div>
-                  {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
-                    <div>
-                      <HoldButton
-                        size="sm"
-                        holdTime={1600}
-                        radius={4}
-                        backgroundColor="var(--nb-surface-accent)"
-                        fillColor="var(--nb-accent)"
-                        textColor="var(--nb-content)"
-                        fillTextColor="#ffffff"
-                        doneLabel="Deleted"
-                        onHold={async () => {
-                          try {
-                            await deleteAnnouncement(item.announcementId);
-                            refreshAnnouncements();
-                          } catch (err) {
-                            console.error("Failed to delete notice", err);
-                          }
-                        }}
-                        className="text-[10px] font-mono font-bold uppercase tracking-wider !h-7 !px-2.5 cursor-pointer"
-                        style={{ border: '1.5px solid var(--nb-ink)' }}
-                      >
-                        Hold to Delete
-                      </HoldButton>
-                    </div>
+                  {canManageNotices && (
+                    <HoldButton
+                      size="sm"
+                      holdTime={1600}
+                      radius={10}
+                      backgroundColor="var(--status-danger-bg)"
+                      fillColor="var(--status-danger)"
+                      textColor="var(--status-danger)"
+                      fillTextColor="#ffffff"
+                      doneLabel="Deleted"
+                      onHold={async () => {
+                        try {
+                          await deleteAnnouncement(item.announcementId);
+                          refreshAnnouncements();
+                        } catch (err) {
+                          console.error('Failed to delete notice', err);
+                        }
+                      }}
+                      className="text-xs font-semibold !h-8 !px-3"
+                    >
+                      Hold to Delete
+                    </HoldButton>
                   )}
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}
       </div>
 
-      {/* CREATE BULLETIN MODAL */}
-      {showAddForm && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 select-none">
-          <div 
-            className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-lg bg-[var(--nb-surface)] text-[var(--nb-content)] overflow-hidden"
-            style={{ 
-              border: '2px solid var(--nb-ink)',
-              boxShadow: 'var(--shadow-hard-lg)'
-            }}
+      {/* Create Bulletin Dialog */}
+      <Dialog
+        isOpen={showAddForm}
+        onClose={() => setShowAddForm(false)}
+        title="Publish Notice Bulletin"
+        description="Broadcast a circular to your department feed"
+        size="lg"
+      >
+        <form onSubmit={handleCreateNotice} className="space-y-4">
+          <Input
+            label="Notice Title"
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Mid Exams Schedule or Results Out"
+          />
+
+          <Select
+            label="Bulletin Category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as any)}
           >
-            {/* Header */}
-            <div 
-              className="p-3.5 sm:p-4 flex justify-between items-center flex-shrink-0 bg-[var(--nb-surface-accent)]"
-              style={{ borderBottom: '2px solid var(--nb-ink)' }}
+            <option value="Notice">Notice</option>
+            <option value="Exam">Exam</option>
+            <option value="Workshop">Workshop</option>
+            <option value="Result">Result</option>
+            <option value="News">News</option>
+          </Select>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="bulletin-content-textarea"
+              className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              <div>
-                <h3 className="nb-headline text-base">Publish Notice Bulletin</h3>
-                <p className="nb-label text-[10px] text-[var(--nb-secondary)]">Broadcasting to department feed</p>
+              Description / Content (Markdown supported) *
+            </label>
+
+            <div className="rounded-xl border border-[var(--border-default)] overflow-hidden bg-[var(--bg-surface)] focus-within:border-[var(--tenant-accent)] focus-within:ring-3 focus-within:ring-[var(--tenant-accent-soft)]">
+              <div className="flex flex-wrap items-center gap-1 p-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)]">
+                <button type="button" onClick={() => insertFormatting('**', '**')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Bold"><Bold className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => insertFormatting('*', '*')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Italic"><Italic className="w-3.5 h-3.5" /></button>
+                <div className="w-px h-4 bg-[var(--border-default)] mx-1" />
+                <button type="button" onClick={() => insertFormatting('# ', '')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Heading 1"><Heading1 className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => insertFormatting('## ', '')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Heading 2"><Heading2 className="w-3.5 h-3.5" /></button>
+                <div className="w-px h-4 bg-[var(--border-default)] mx-1" />
+                <button type="button" onClick={() => insertFormatting('- ', '')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Bullet List"><List className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => insertFormatting('1. ', '')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Numbered List"><ListOrdered className="w-3.5 h-3.5" /></button>
+                <div className="w-px h-4 bg-[var(--border-default)] mx-1" />
+                <button type="button" onClick={() => insertFormatting('> ', '')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Quote"><Quote className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => insertFormatting('`', '`')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Code"><Code className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => insertFormatting('[', '](url)')} className="p-1.5 hover:bg-[var(--bg-surface)] rounded-lg text-[var(--text-primary)] cursor-pointer" title="Link"><LinkIcon className="w-3.5 h-3.5" /></button>
               </div>
-              <button 
-                type="button"
-                onClick={() => setShowAddForm(false)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
-                title="Close"
-              >
-                <X className="w-4 h-4 stroke-[2.5]" />
-              </button>
+
+              <textarea
+                id="bulletin-content-textarea"
+                required
+                rows={4}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Draft clear instructions, dates, or contact details…"
+                className="w-full px-3.5 py-2.5 bg-transparent text-base md:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none resize-y"
+              />
             </div>
-
-            {/* Form */}
-            <form onSubmit={handleCreateNotice} className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
-              <div>
-                <label className="nb-label text-[10px] block mb-1">Notice Title *</label>
-                <input 
-                  type="text" 
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Mid Exams Schedule or Results Out"
-                  className="nb-input text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="nb-label text-[10px] block mb-1">Bulletin Category *</label>
-                <select 
-                  value={category} 
-                  onChange={(e) => setCategory(e.target.value as any)}
-                  className="nb-input text-xs cursor-pointer"
-                >
-                  <option value="Notice">Notice</option>
-                  <option value="Exam">Exam</option>
-                  <option value="Workshop">Workshop</option>
-                  <option value="Result">Result</option>
-                  <option value="News">News</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="nb-label text-[10px] block mb-1">Notice Description / Content *</label>
-                
-                {/* Markdown Formatting Toolbar */}
-                <div 
-                  className="flex flex-wrap items-center gap-1 p-1.5 rounded-t-md bg-[var(--nb-surface-accent)]"
-                  style={{ border: '1.5px solid var(--nb-ink)', borderBottom: 'none' }}
-                >
-                  <button type="button" onClick={() => insertFormatting('**', '**')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Bold"><Bold className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => insertFormatting('*', '*')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Italic"><Italic className="w-3.5 h-3.5" /></button>
-                  <div className="w-px h-4 bg-[var(--nb-divider)] mx-1" />
-                  <button type="button" onClick={() => insertFormatting('# ', '')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Heading 1"><Heading1 className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => insertFormatting('## ', '')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Heading 2"><Heading2 className="w-3.5 h-3.5" /></button>
-                  <div className="w-px h-4 bg-[var(--nb-divider)] mx-1" />
-                  <button type="button" onClick={() => insertFormatting('- ', '')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Bullet List"><List className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => insertFormatting('1. ', '')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Numbered List"><ListOrdered className="w-3.5 h-3.5" /></button>
-                  <div className="w-px h-4 bg-[var(--nb-divider)] mx-1" />
-                  <button type="button" onClick={() => insertFormatting('>', '')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Quote"><Quote className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => insertFormatting('`', '`')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Code"><Code className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => insertFormatting('[', '](url)')} className="p-1.5 hover:bg-[var(--nb-surface)] rounded text-[var(--nb-content)] cursor-pointer" title="Link"><Link className="w-3.5 h-3.5" /></button>
-                </div>
-                
-                <textarea 
-                  id="bulletin-content-textarea"
-                  required
-                  rows={4}
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Draft clear directions, instructions, dates, or contact person details..."
-                  className="nb-input text-xs rounded-t-none"
-                  style={{ borderTop: '1px solid var(--nb-divider)' }}
-                />
-              </div>
-
-              <div>
-                <label className="nb-label text-[10px] block mb-1">Optional Attachments</label>
-                <ImageUploader 
-                  maxFiles={4} 
-                  onUploadSuccess={setImages} 
-                  buttonLabel="Attach Images" 
-                />
-              </div>
-
-              <button 
-                type="submit"
-                className="nb-btn w-full mt-2 cursor-pointer"
-              >
-                Broadcast Bulletin Notice
-              </button>
-            </form>
           </div>
-        </div>
-      )}
 
-      {/* Lightbox Modal */}
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-[var(--text-primary)]">
+              Optional Attachments
+            </span>
+            <ImageUploader maxFiles={4} onUploadSuccess={setImages} buttonLabel="Attach Images" />
+          </div>
+
+          <Button type="submit" fullWidth size="lg" loading={isSubmitting}>
+            Broadcast Bulletin Notice
+          </Button>
+        </form>
+      </Dialog>
+
+      {/* Attachment Lightbox */}
       {activeImage && (
-        <div className="fixed inset-0 bg-black/95 z-[100] flex flex-col">
-          <div className="flex justify-between items-center p-4 border-b border-white/20 bg-black/80">
-            <span className="nb-label text-white">
+        <div
+          className="fixed inset-0 bg-black/90 backdrop-blur-xs z-[var(--z-toast)] flex flex-col"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="flex justify-between items-center p-4 border-b border-white/15">
+            <span className="text-xs font-mono text-white">
               {activeImage.index + 1} / {activeImage.urls.length}
             </span>
-            <button 
+            <button
               type="button"
               onClick={() => setActiveImage(null)}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
-              title="Close"
+              aria-label="Close lightbox"
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
             >
-              <X className="w-4 h-4 stroke-[2.5]" />
+              <X className="w-4 h-4" />
             </button>
           </div>
-          
-          <div className="flex-1 flex items-center justify-center relative p-4">
+
+          <div className="flex-1 flex items-center justify-center relative p-4 overflow-hidden">
             {activeImage.urls.length > 1 && (
-              <button 
+              <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setActiveImage(prev => prev ? { ...prev, index: prev.index > 0 ? prev.index - 1 : prev.urls.length - 1 } : null);
+                  setActiveImage((prev) =>
+                    prev ? { ...prev, index: prev.index > 0 ? prev.index - 1 : prev.urls.length - 1 } : null
+                  );
                 }}
-                className="absolute left-4 p-3 bg-black/70 hover:bg-black text-white rounded border border-white/20 cursor-pointer"
+                aria-label="Previous image"
+                className="absolute left-4 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
               >
-                <ChevronLeft className="w-6 h-6" />
+                <ChevronLeft className="w-5 h-5" />
               </button>
             )}
 
-            <img 
-              src={activeImage.urls[activeImage.index]} 
+            <img
+              src={activeImage.urls[activeImage.index]}
               alt="Fullscreen attachment"
-              className="max-w-full max-h-full object-contain rounded-md border border-white/20"
+              className="max-w-full max-h-full object-contain rounded-xl"
             />
 
             {activeImage.urls.length > 1 && (
-              <button 
+              <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setActiveImage(prev => prev ? { ...prev, index: prev.index < prev.urls.length - 1 ? prev.index + 1 : 0 } : null);
+                  setActiveImage((prev) =>
+                    prev ? { ...prev, index: prev.index < prev.urls.length - 1 ? prev.index + 1 : 0 } : null
+                  );
                 }}
-                className="absolute right-4 p-3 bg-black/70 hover:bg-black text-white rounded border border-white/20 cursor-pointer"
+                aria-label="Next image"
+                className="absolute right-4 w-10 h-10 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
               >
-                <ChevronRight className="w-6 h-6" />
+                <ChevronRight className="w-5 h-5" />
               </button>
             )}
           </div>

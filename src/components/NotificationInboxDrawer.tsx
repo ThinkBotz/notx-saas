@@ -1,29 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Bell, 
-  X, 
-  CheckCheck, 
-  CheckCircle2, 
-  Award, 
-  Calendar, 
-  Sparkles, 
-  Camera, 
-  Megaphone, 
-  Info, 
+import {
+  Bell,
+  X,
+  CheckCheck,
+  CheckCircle2,
+  Award,
+  Calendar,
+  Sparkles,
+  Camera,
+  Megaphone,
+  Info,
   ArrowRight,
-  ShieldAlert,
   Volume2,
-  Trash2
+  Trash2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AppNotification } from '../types';
-import { 
-  markNotificationAsRead, 
-  markAllNotificationsAsRead, 
+import {
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
   requestNotificationPermission,
   deleteAppNotification,
-  deleteMultipleNotifications
+  deleteMultipleNotifications,
 } from '../firebase';
+import { Button } from './ui/Button';
+import { Badge } from './ui/Badge';
+import { EmptyState } from './ui/EmptyState';
 
 interface NotificationInboxDrawerProps {
   isOpen: boolean;
@@ -39,14 +41,12 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
   onClose,
   notifications,
   currentUserId,
-  activeTenantId,
-  onClearedIdsChange
+  onClearedIdsChange,
 }) => {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<'all' | 'unread' | 'important'>('all');
   const [isRequestingPerm, setIsRequestingPerm] = useState(false);
 
-  // Cleared/Dismissed notification IDs per user (persisted in localStorage)
   const storageKey = `notx_cleared_notifs_${currentUserId || 'guest'}`;
   const [clearedIds, setClearedIds] = useState<Set<string>>(() => {
     try {
@@ -57,7 +57,6 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
     }
   });
 
-  // Keep storage in sync when current user changes
   useEffect(() => {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -68,6 +67,15 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
       setClearedIds(new Set());
     }
   }, [currentUserId]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   const saveClearedIds = (updatedSet: Set<string>) => {
     setClearedIds(updatedSet);
@@ -81,11 +89,10 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
 
   if (!isOpen) return null;
 
-  // Active notifications excluding any cleared by the user
-  const activeNotifications = notifications.filter(n => !clearedIds.has(n.id));
-  const unreadCount = activeNotifications.filter(n => !n.read).length;
+  const activeNotifications = notifications.filter((n) => !clearedIds.has(n.id));
+  const unreadCount = activeNotifications.filter((n) => !n.read).length;
 
-  const filteredNotifications = activeNotifications.filter(n => {
+  const filteredNotifications = activeNotifications.filter((n) => {
     if (filter === 'unread') return !n.read;
     if (filter === 'important') {
       return n.type === 'attendance' || n.type === 'promotion' || n.type === 'assignment';
@@ -94,35 +101,28 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
   });
 
   const handleMarkAllRead = async () => {
-    const unreadIds = activeNotifications.filter(n => !n.read).map(n => n.id);
+    const unreadIds = activeNotifications.filter((n) => !n.read).map((n) => n.id);
     if (unreadIds.length > 0) {
       await markAllNotificationsAsRead(unreadIds);
     }
   };
 
-  // Delete a single notification (clear one)
   const handleDeleteOne = async (e: React.MouseEvent, notif: AppNotification) => {
     e.stopPropagation();
-    
-    // 1. Immediately remove from current user's feed
     const nextSet = new Set(clearedIds);
     nextSet.add(notif.id);
     saveClearedIds(nextSet);
 
-    // 2. If it's a direct notification for this user, delete from Firestore
     if (notif.userId === currentUserId) {
       await deleteAppNotification(notif.id);
     }
   };
 
-  // Delete all visible notifications (clear all)
   const handleClearAll = async () => {
     if (activeNotifications.length === 0) return;
-
-    // 1. Mark all active as cleared locally
     const nextSet = new Set(clearedIds);
     const directIdsToDelete: string[] = [];
-    activeNotifications.forEach(n => {
+    activeNotifications.forEach((n) => {
       nextSet.add(n.id);
       if (n.userId === currentUserId) {
         directIdsToDelete.push(n.id);
@@ -130,7 +130,6 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
     });
     saveClearedIds(nextSet);
 
-    // 2. If any direct notifications exist, batch delete them from Firestore
     if (directIdsToDelete.length > 0) {
       await deleteMultipleNotifications(directIdsToDelete);
     }
@@ -142,7 +141,6 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
     }
     if (notif.link) {
       onClose();
-      // Handle relative vs absolute links
       if (notif.link.startsWith('/')) {
         navigate(notif.link);
       } else {
@@ -163,31 +161,31 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
   const getNotificationIcon = (type: AppNotification['type']) => {
     switch (type) {
       case 'attendance':
-        return <CheckCircle2 className="w-4 h-4 text-emerald-600" />;
+        return <CheckCircle2 className="w-4 h-4 text-[var(--status-success)]" />;
       case 'promotion':
-        return <Award className="w-4 h-4 text-amber-600" />;
+        return <Award className="w-4 h-4 text-[var(--status-warning)]" />;
       case 'assignment':
-        return <Calendar className="w-4 h-4 text-blue-600" />;
+        return <Calendar className="w-4 h-4 text-[var(--status-info)]" />;
       case 'event':
-        return <Sparkles className="w-4 h-4 text-orange-600" />;
+        return <Sparkles className="w-4 h-4 text-[var(--tenant-accent)]" />;
       case 'gallery':
-        return <Camera className="w-4 h-4 text-purple-600" />;
+        return <Camera className="w-4 h-4 text-[var(--status-info)]" />;
       case 'announcement':
-        return <Megaphone className="w-4 h-4 text-rose-600" />;
+        return <Megaphone className="w-4 h-4 text-[var(--status-danger)]" />;
       default:
-        return <Info className="w-4 h-4 text-gray-600" />;
+        return <Info className="w-4 h-4 text-[var(--text-secondary)]" />;
     }
   };
 
   const getTypeLabel = (type: AppNotification['type']) => {
     switch (type) {
-      case 'attendance': return 'ATTENDANCE';
-      case 'promotion': return 'PROMOTION';
-      case 'assignment': return 'DUTY ASSIGNED';
-      case 'event': return 'EVENT';
-      case 'gallery': return 'GALLERY';
-      case 'announcement': return 'BROADCAST';
-      default: return 'NOTX SYSTEM';
+      case 'attendance': return 'Attendance';
+      case 'promotion': return 'Promotion';
+      case 'assignment': return 'Duty Assigned';
+      case 'event': return 'Event';
+      case 'gallery': return 'Gallery';
+      case 'announcement': return 'Bulletin';
+      default: return 'System';
     }
   };
 
@@ -210,158 +208,124 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
     }
   };
 
-  const hasPushDeniedOrDefault = typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted';
+  const hasPushDeniedOrDefault =
+    typeof window !== 'undefined' && 'Notification' in window && Notification.permission !== 'granted';
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end animate-fadeIn">
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" 
-        onClick={onClose} 
+    <div className="fixed inset-0 z-[var(--z-drawer)] flex justify-end animate-fadeIn" role="dialog" aria-modal="true" aria-label="Notifications">
+      <div
+        className="fixed inset-0 bg-[var(--bg-scrim)] backdrop-blur-xs transition-opacity"
+        onClick={onClose}
       />
 
-      {/* Drawer Panel */}
-      <div 
-        className="relative w-full max-w-md bg-[var(--nb-surface)] text-[var(--nb-content)] h-full flex flex-col z-10 shadow-2xl border-l-3 border-[var(--nb-ink)] animate-slideInRight"
-        style={{ borderColor: 'var(--nb-ink)' }}
-      >
+      <div className="relative w-full max-w-md bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col z-10 shadow-[var(--shadow-lg)] border-l border-[var(--border-default)] animate-slideInRight">
         {/* Header */}
-        <div 
-          className="p-4 sm:p-5 border-b-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] flex items-center justify-between gap-3 shrink-0"
-        >
-          <div className="flex items-center gap-2.5">
-            <div 
-              className="w-9 h-9 rounded bg-amber-400 border-2 border-black flex items-center justify-center shadow-[2px_2px_0_#000]"
-            >
-              <Bell className="w-5 h-5 text-black" />
+        <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--tenant-accent-soft)] text-[var(--tenant-accent)] flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="nb-headline text-lg sm:text-xl tracking-tight leading-none">
-                  NOTIFICATIONS
-                </h2>
-                {unreadCount > 0 && (
-                  <span className="bg-rose-500 text-white font-mono font-black text-[10px] px-2 py-0.5 rounded-full border border-black shadow-[1px_1px_0_#000]">
-                    {unreadCount} NEW
-                  </span>
-                )}
+                <h2 className="text-base font-bold tracking-tight">Notifications</h2>
+                {unreadCount > 0 && <Badge variant="danger">{unreadCount} new</Badge>}
               </div>
-              <p className="text-[11px] font-mono text-[var(--nb-secondary)] mt-0.5">
-                Realtime Activity & Live Alerts
-              </p>
+              <p className="text-xs text-[var(--text-secondary)]">Realtime activity & alerts</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {unreadCount > 0 && (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="secondary"
                 onClick={handleMarkAllRead}
-                className="nb-btn text-[11px] font-mono font-bold uppercase px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer bg-white text-black hover:bg-neutral-100 shadow-[1.5px_1.5px_0_#000]"
+                leftIcon={<CheckCheck className="w-3.5 h-3.5 text-[var(--status-success)]" />}
                 title="Mark all as read"
               >
-                <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
                 <span className="hidden sm:inline">Mark Read</span>
-              </button>
+              </Button>
             )}
             {activeNotifications.length > 0 && (
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="ghost"
                 onClick={handleClearAll}
-                className="nb-btn text-[11px] font-mono font-bold uppercase px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer bg-rose-50 text-rose-700 hover:bg-rose-100 border border-black shadow-[1.5px_1.5px_0_#000]"
+                leftIcon={<Trash2 className="w-3.5 h-3.5 text-[var(--status-danger)]" />}
                 title="Clear all notifications"
               >
-                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                <span className="hidden sm:inline">Clear All</span>
-              </button>
+                <span className="hidden sm:inline">Clear</span>
+              </Button>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded border-2 border-black bg-white flex items-center justify-center hover:bg-neutral-100 transition-colors shadow-[2px_2px_0_#000] cursor-pointer"
-              title="Close drawer"
+              aria-label="Close notifications"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
-              <X className="w-4 h-4 text-black" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Web Push Permission Banner if not enabled */}
+        {/* Web Push Banner */}
         {hasPushDeniedOrDefault && (
-          <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border-b-2 border-black flex items-start gap-3 text-xs shrink-0">
-            <Volume2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="font-bold text-black dark:text-amber-200 leading-snug">
-                Enable Instant Browser Push
-              </p>
-              <p className="text-[11px] text-neutral-600 dark:text-neutral-300 mt-0.5">
-                Receive instant sound & screen alerts for attendance check-ins, event announcements, and role promotions.
-              </p>
-              <button
-                type="button"
-                onClick={handleEnableBrowserPush}
-                disabled={isRequestingPerm}
-                className="mt-2 text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-black border border-black shadow-[1.5px_1.5px_0_#000] cursor-pointer"
-              >
-                {isRequestingPerm ? 'Requesting...' : 'Turn On Live Alerts'}
-              </button>
+          <div className="p-3.5 bg-[var(--status-warning-bg)] border-b border-[var(--border-subtle)] flex items-start gap-3 text-xs shrink-0">
+            <Volume2 className="w-4 h-4 text-[var(--status-warning)] shrink-0 mt-0.5" />
+            <div className="flex-1 space-y-2">
+              <div>
+                <p className="font-semibold text-[var(--text-primary)]">Enable instant browser push</p>
+                <p className="text-[var(--text-secondary)] mt-0.5">
+                  Receive live alerts for attendance check-ins, announcements, and role updates.
+                </p>
+              </div>
+              <Button size="sm" variant="primary" loading={isRequestingPerm} onClick={handleEnableBrowserPush}>
+                Turn On Alerts
+              </Button>
             </div>
           </div>
         )}
 
         {/* Filter Pills */}
-        <div className="px-4 py-2.5 border-b-2 border-neutral-200 dark:border-neutral-800 flex items-center gap-2 shrink-0 bg-[var(--nb-surface)]">
-          <button
-            type="button"
-            onClick={() => setFilter('all')}
-            className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
-              filter === 'all'
-                ? 'bg-black text-white border-black shadow-[2px_2px_0_#666]'
-                : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
-            }`}
-          >
-            All ({activeNotifications.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('unread')}
-            className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
-              filter === 'unread'
-                ? 'bg-rose-600 text-white border-black shadow-[2px_2px_0_#000]'
-                : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
-            }`}
-          >
-            Unread ({unreadCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('important')}
-            className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
-              filter === 'important'
-                ? 'bg-amber-400 text-black border-black shadow-[2px_2px_0_#000]'
-                : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
-            }`}
-          >
-            Milestones
-          </button>
+        <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar">
+          {(
+            [
+              { id: 'all', label: `All (${activeNotifications.length})` },
+              { id: 'unread', label: `Unread (${unreadCount})` },
+              { id: 'important', label: 'Milestones' },
+            ] as const
+          ).map((item) => {
+            const active = filter === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setFilter(item.id)}
+                className={[
+                  'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
+                  active
+                    ? 'bg-[var(--tenant-accent-soft)] text-[var(--tenant-accent)]'
+                    : 'bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                ].join(' ')}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Notification List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
+        {/* Feed */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-2.5 no-scrollbar">
           {filteredNotifications.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center text-center p-6 border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg">
-              <div className="w-12 h-12 rounded-full bg-neutral-100 dark:bg-neutral-800 border-2 border-black flex items-center justify-center mb-3">
-                <Bell className="w-6 h-6 text-neutral-400" />
-              </div>
-              <h4 className="nb-headline text-base text-[var(--nb-content)]">
-                All Caught Up!
-              </h4>
-              <p className="text-xs text-[var(--nb-secondary)] max-w-xs mt-1">
-                {filter === 'unread'
-                  ? 'No unread notifications at the moment.'
-                  : 'You have no notifications in your feed. When events are published or attendance is scanned, you will see them here.'}
-              </p>
-            </div>
+            <EmptyState
+              icon={<Bell className="w-5 h-5" />}
+              title="All caught up"
+              description={
+                filter === 'unread'
+                  ? 'You have no unread notifications right now.'
+                  : 'Event updates, attendance check-ins, and circulars will appear here.'
+              }
+            />
           ) : (
             filteredNotifications.map((notif) => {
               const isUnread = !notif.read;
@@ -369,36 +333,31 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
                 <div
                   key={notif.id}
                   onClick={() => handleNotificationClick(notif)}
-                  className={`relative p-3.5 rounded-lg border-2 border-black transition-all cursor-pointer ${
+                  className={[
+                    'relative p-3.5 rounded-2xl border transition-all cursor-pointer',
                     isUnread
-                      ? 'bg-amber-50/70 dark:bg-amber-950/30 shadow-[3px_3px_0_#000]'
-                      : 'bg-[var(--nb-surface)] hover:bg-neutral-50 dark:hover:bg-neutral-900 shadow-[2px_2px_0_rgba(0,0,0,0.1)]'
-                  }`}
+                      ? 'bg-[var(--tenant-accent-soft)] border-[var(--border-strong)] shadow-[var(--shadow-xs)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-default)] hover:bg-[var(--bg-surface-subtle)]',
+                  ].join(' ')}
                 >
                   <div className="flex items-start gap-3">
-                    {/* Icon Badge */}
-                    <div 
-                      className={`w-8 h-8 rounded border-1.5 border-black shrink-0 flex items-center justify-center ${
-                        isUnread ? 'bg-white shadow-[1.5px_1.5px_0_#000]' : 'bg-neutral-100 dark:bg-neutral-800'
-                      }`}
-                    >
+                    <div className="w-9 h-9 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shrink-0 flex items-center justify-center">
                       {getNotificationIcon(notif.type)}
                     </div>
 
-                    {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="font-mono text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10 text-neutral-800 dark:text-neutral-200">
+                        <Badge variant={isUnread ? 'accent' : 'neutral'}>
                           {getTypeLabel(notif.type)}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] text-neutral-500 shrink-0">
+                        </Badge>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-[11px] text-[var(--text-tertiary)] shrink-0">
                             {formatRelativeTime(notif.createdAt)}
                           </span>
                           <button
                             type="button"
                             onClick={(e) => handleDeleteOne(e, notif)}
-                            className="p-1 rounded text-neutral-400 hover:text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] transition-colors cursor-pointer"
                             title="Delete notification"
                             aria-label="Delete notification"
                           >
@@ -407,25 +366,24 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
                         </div>
                       </div>
 
-                      <h4 className={`text-sm leading-snug ${isUnread ? 'font-black text-black dark:text-white' : 'font-bold text-neutral-800 dark:text-neutral-200'}`}>
+                      <h4 className={`text-sm leading-snug ${isUnread ? 'font-bold text-[var(--text-primary)]' : 'font-semibold text-[var(--text-primary)]'}`}>
                         {notif.title}
                       </h4>
 
-                      <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1 leading-relaxed break-words">
+                      <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed break-words">
                         {notif.message}
                       </p>
 
                       {notif.link && (
-                        <div className="mt-2.5 flex items-center gap-1 text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 group">
-                          <span>View Details</span>
-                          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                        <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--tenant-accent)]">
+                          <span>View details</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </div>
                       )}
                     </div>
 
-                    {/* Unread indicator dot */}
                     {isUnread && (
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 border border-black shrink-0 mt-1" />
+                      <span className="w-2 h-2 rounded-full bg-[var(--tenant-accent)] shrink-0 mt-1.5" aria-label="Unread" />
                     )}
                   </div>
                 </div>
@@ -434,12 +392,15 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-3 border-t-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] text-center text-[10px] font-mono text-[var(--nb-secondary)] shrink-0">
-          NOTX Live Dispatch • Multi-Tenant Feed
+        <div
+          className="px-4 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] text-center text-[11px] text-[var(--text-tertiary)] shrink-0"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+        >
+          NotX Connect • Live Multi-Tenant Dispatch
         </div>
       </div>
     </div>
   );
 };
+
 export default NotificationInboxDrawer;

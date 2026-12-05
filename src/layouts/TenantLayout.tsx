@@ -1,21 +1,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { RefreshCw, Loader2, Bell } from 'lucide-react';
+import { RefreshCw, Loader2, Bell, Menu } from 'lucide-react';
 import { useTenantContext } from '../context/TenantContext';
 import BrandLogo from '../components/BrandLogo';
 import { PWAInstallButton } from '../components/PWAInstallButton';
-import FloatingDockNav from '../components/FloatingDockNav';
 import { NotificationInboxDrawer } from '../components/NotificationInboxDrawer';
+import { DesktopSidebar } from '../components/navigation/DesktopSidebar';
+import { MobileFloatingDock } from '../components/navigation/MobileFloatingDock';
+import { MobileMoreDrawer } from '../components/navigation/MobileMoreDrawer';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { subscribeToUserNotifications } from '../firebase';
 import { SUPER_ADMIN_EMAILS, AppNotification } from '../types';
 
 export const ViewLoadingFallback = () => (
   <div className="flex-1 flex flex-col items-center justify-center p-8 min-h-[320px] gap-3 select-none">
-    <div className="w-12 h-12 bg-amber-400 border-[2.5px] border-neutral-950 flex items-center justify-center font-display font-black text-sm text-neutral-950 shadow-[3px_3px_0_#000]">
-      NOTX
+    <div className="w-11 h-11 rounded-2xl bg-[var(--tenant-accent-soft)] text-[var(--tenant-accent)] flex items-center justify-center">
+      <Loader2 className="w-5 h-5 animate-spin" />
     </div>
-    <Loader2 className="w-5 h-5 text-[var(--nb-accent)] animate-spin" />
-    <span className="nb-label font-mono font-bold tracking-widest text-xs">NOTX • LOADING...</span>
+    <span className="text-xs font-medium text-[var(--text-secondary)]">Loading workspace…</span>
   </div>
 );
 
@@ -24,6 +26,18 @@ interface TenantLayoutProps {
   isOverseeingTenant: boolean;
   setIsOverseeingTenant: (val: boolean) => void;
 }
+
+const ROUTE_TITLES: Record<string, string> = {
+  home: 'Dashboard',
+  events: 'Events & Passes',
+  gallery: 'Gallery',
+  announcements: 'Bulletins',
+  profile: 'Profile & Credentials',
+  members: 'Member Directory',
+  associates: 'Associate Badges',
+  contact: 'Help & Support',
+  admin: 'Control Desk',
+};
 
 export const TenantLayout: React.FC<TenantLayoutProps> = ({
   isOnline,
@@ -37,19 +51,23 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
     currentBranding,
     refreshAllData,
     isDataLoading,
-    setSelectedEvent
+    setSelectedEvent,
+    onLogout
   } = useTenantContext();
 
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Determine active tab from URL path
   const currentTab = useMemo(() => {
     const path = location.pathname.toLowerCase();
     if (path.includes('/events')) return 'events';
     if (path.includes('/gallery')) return 'gallery';
     if (path.includes('/announcements')) return 'announcements';
     if (path.includes('/profile')) return 'profile';
+    if (path.includes('/members')) return 'members';
+    if (path.includes('/associates')) return 'associates';
+    if (path.includes('/contact')) return 'contact';
+    if (path.includes('/admin')) return 'admin';
     return 'home';
   }, [location.pathname]);
 
@@ -63,14 +81,17 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
     }
   };
 
-  const isSuperAdmin = currentUser && (
-    currentUser.isSuperAdmin || 
-    SUPER_ADMIN_EMAILS.includes(currentUser.email.toLowerCase())
+  const isSuperAdmin = Boolean(
+    currentUser && (
+      currentUser.isSuperAdmin ||
+      SUPER_ADMIN_EMAILS.includes(currentUser.email.toLowerCase())
+    )
   );
 
   // Real-time In-App Notifications Feed
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showMoreDrawer, setShowMoreDrawer] = useState(false);
 
   useEffect(() => {
     if (!currentUser?.uid) return;
@@ -97,129 +118,163 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
     return notifications.filter(n => !n.read && !clearedIds.has(n.id)).length;
   }, [notifications, clearedIds]);
 
+  const handleReturnSuperAdmin = () => {
+    setIsOverseeingTenant(false);
+    navigate('/superadmin');
+  };
+
   return (
-    <div className="h-full w-full flex flex-col bg-[var(--nb-bg)] text-[var(--nb-content)] overflow-hidden">
-      {/* Super Admin Floating Oversight Bar */}
-      {isSuperAdmin && isOverseeingTenant && (
-        <div 
-          className="bg-[var(--nb-yellow)] text-neutral-900 border-b-2 border-[var(--nb-ink)] px-4 py-2 flex items-center justify-between text-xs font-bold z-50 sticky top-0 shadow-[0_2px_0_var(--nb-ink)] flex-shrink-0"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase px-2 py-0.5 shadow-[1.5px_1.5px_0_#000] flex-shrink-0">
-              SUPER ADMIN OVERSIGHT
+    <div className="h-full w-full flex bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden">
+      {/* Desktop Left Sidebar (>= 1024px) */}
+      <DesktopSidebar
+        user={currentUser}
+        branding={currentBranding}
+        activeTenant={activeTenant}
+        activeTenantId={activeTenantId}
+        activeTab={currentTab}
+        onNavigate={handleTabChange}
+        onLogout={onLogout}
+        isOverseeingTenant={isOverseeingTenant}
+        onReturnSuperAdmin={handleReturnSuperAdmin}
+      />
+
+      {/* Main Column */}
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        {/* Mobile Super Admin Oversight Banner */}
+        {isSuperAdmin && isOverseeingTenant && (
+          <div className="lg:hidden bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-b border-[var(--border-default)] px-4 py-2 flex items-center justify-between gap-2 text-xs font-semibold shrink-0">
+            <span className="truncate">
+              Oversight: {activeTenant?.name || activeTenantId}
             </span>
-            <span className="text-xs font-bold truncate">
-              Supervising: <strong>{activeTenant?.name || activeTenantId}</strong> ({activeTenantId})
-            </span>
+            <button
+              type="button"
+              onClick={handleReturnSuperAdmin}
+              className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] text-xs font-semibold shrink-0 cursor-pointer"
+            >
+              Exit
+            </button>
           </div>
-          <button
-            onClick={() => {
-              setIsOverseeingTenant(false);
-              navigate('/superadmin');
-            }}
-            className="nb-btn-ghost text-[10px] font-mono font-bold uppercase py-1 px-3 bg-white text-neutral-900 border border-black cursor-pointer shadow-[1.5px_1.5px_0_#000] hover:bg-neutral-100 flex-shrink-0"
-          >
-            ← Control Center
-          </button>
-        </div>
-      )}
+        )}
 
-      {/* Top Header */}
-      <header
-        className="bg-[var(--nb-surface)] border-b-2 border-[var(--nb-ink)] px-4 sm:px-6 flex justify-center items-center flex-shrink-0 z-40 select-none"
-        style={{ paddingTop: 'max(8px, env(safe-area-inset-top, 0px))', paddingBottom: '8px' }}
-      >
-        <div className="w-full max-w-6xl flex justify-between items-center gap-3 min-w-0">
-          {/* Brand wordmark */}
-          <button
-            onClick={() => handleTabChange('home')}
-            className="flex items-center gap-2.5 min-w-0 cursor-pointer"
-            title="NotX Connect"
-          >
-            <BrandLogo branding={currentBranding} size="md" />
-            <div className="min-w-0">
-              <h1 className="nb-headline text-base sm:text-lg text-[var(--nb-content)] truncate">
-                {currentBranding.appName || 'NotX'} <span className="font-medium">{currentBranding.tagline || 'Connect'}</span>
+        {/* Sticky Top Utility Bar */}
+        <header
+          className="bg-[var(--bg-surface)] border-b border-[var(--border-default)] px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-[var(--z-header)] min-h-14"
+          style={{
+            paddingTop: 'max(8px, env(safe-area-inset-top, 0px))',
+            paddingBottom: '8px',
+          }}
+        >
+          {/* Mobile Brand / Desktop Page Title */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => handleTabChange('home')}
+              className="lg:hidden flex items-center gap-2.5 min-w-0 cursor-pointer"
+              title={currentBranding.appName || 'NotX Connect'}
+            >
+              <BrandLogo branding={currentBranding} size="sm" />
+              <div className="min-w-0 text-left">
+                <span className="block text-sm font-semibold text-[var(--text-primary)] truncate">
+                  {currentBranding.appName || 'NotX'}
+                </span>
+                <span className="block text-[11px] text-[var(--text-secondary)] truncate">
+                  {ROUTE_TITLES[currentTab] || 'Dashboard'}
+                </span>
+              </div>
+            </button>
+
+            <div className="hidden lg:flex items-center gap-2 min-w-0">
+              <h1 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                {ROUTE_TITLES[currentTab] || 'Dashboard'}
               </h1>
+              {activeTenant?.shortCode && (
+                <span className="text-xs text-[var(--text-tertiary)] font-mono truncate">
+                  / {activeTenant.shortCode}
+                </span>
+              )}
             </div>
-          </button>
+          </div>
 
-          {/* Right controls */}
-          <div className="flex items-center gap-2 flex-shrink-0">
+          {/* Right Controls */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <PWAInstallButton />
 
-            {/* Notification Bell */}
+            <div className="lg:hidden">
+              <ThemeToggle variant="icon" />
+            </div>
+
             <button
+              type="button"
               onClick={() => setShowNotifications(true)}
-              className="nb-btn-icon relative cursor-pointer"
               aria-label="Notification Inbox"
-              title="Live Notifications & Activity Feed"
+              title="Notifications"
+              className="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] flex items-center justify-center relative transition-colors cursor-pointer"
             >
-              <Bell className="w-4 h-4 text-[var(--nb-content)]" />
+              <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white font-mono font-bold text-[10px] rounded-full border border-black flex items-center justify-center shadow-sm animate-pulse">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 bg-[var(--status-danger)] text-white font-mono font-bold text-[10px] rounded-full flex items-center justify-center">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
             </button>
 
-            {/* Refresh */}
             <button
+              type="button"
               onClick={() => refreshAllData()}
               disabled={isDataLoading}
-              className="nb-btn-icon disabled:opacity-40"
               aria-label="Refresh Data"
+              title="Sync workspace data"
+              className="w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] disabled:opacity-45 flex items-center justify-center transition-colors cursor-pointer"
             >
-              <RefreshCw 
-                className={`w-4 h-4 ${isDataLoading ? 'animate-spin' : ''}`} 
-                style={{ color: isDataLoading ? 'var(--nb-accent)' : undefined }} 
+              <RefreshCw
+                className={`w-4 h-4 ${isDataLoading ? 'animate-spin text-[var(--tenant-accent)]' : ''}`}
               />
             </button>
 
-            {/* Profile */}
+            {/* Mobile Menu Button */}
             <button
-              onClick={() => handleTabChange('profile')}
-              className="flex items-center gap-2 h-11 pl-2 pr-3 border-[1.5px] border-[var(--nb-ink)] rounded-md bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
+              type="button"
+              onClick={() => setShowMoreDrawer(true)}
+              aria-label="Open menu"
+              className="lg:hidden w-9 h-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
             >
-              <div className="w-7 h-7 rounded overflow-hidden bg-[var(--nb-surface-accent)] flex-shrink-0">
-                <img
-                  src={currentUser.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${currentUser.rollNumber || currentUser.uid}`}
-                  alt={currentUser.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="text-left hidden sm:block">
-                <p className="text-xs font-bold text-[var(--nb-content)] leading-tight truncate max-w-[72px]">{currentUser.name.split(' ')[0]}</p>
-                <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded leading-none uppercase inline-block mt-0.5 ${
-                  currentUser.role === 'admin' ? 'nb-pill-coral' :
-                  currentUser.role === 'president' || currentUser.role === 'associate' ? 'nb-pill-purple' :
-                  currentUser.role === 'coordinator' ? 'nb-pill-blue' : 'nb-pill-green'
-                }`}>
-                  {currentUser.role}
-                </span>
-              </div>
+              <Menu className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Core View Display */}
-      <div 
-        className="flex-1 flex flex-col min-h-0 relative w-full overflow-hidden" 
-        style={{ paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
-      >
-        <div className="flex-1 flex flex-col min-h-0 w-full max-w-6xl mx-auto">
-          <React.Suspense fallback={<ViewLoadingFallback />}>
-            <Outlet />
-          </React.Suspense>
+        {/* Core Route Outlet */}
+        <div
+          className="flex-1 flex flex-col min-h-0 relative w-full overflow-hidden pb-[calc(84px+env(safe-area-inset-bottom,0px))] lg:pb-0"
+        >
+          <div className="flex-1 flex flex-col min-h-0 w-full max-w-7xl mx-auto">
+            <React.Suspense fallback={<ViewLoadingFallback />}>
+              <Outlet />
+            </React.Suspense>
+          </div>
         </div>
       </div>
 
-      {/* Floating Dock Navigation Bar */}
-      <FloatingDockNav
+      {/* Mobile Floating Pill Dock (< 1024px) */}
+      <MobileFloatingDock
+        user={currentUser}
         activeTab={currentTab}
-        onTabChange={handleTabChange}
+        onNavigate={handleTabChange}
+        onOpenMore={() => setShowMoreDrawer(true)}
+        isMoreOpen={showMoreDrawer}
         isOffline={!isOnline}
+      />
+
+      {/* Mobile More Drawer */}
+      <MobileMoreDrawer
+        isOpen={showMoreDrawer}
+        onClose={() => setShowMoreDrawer(false)}
+        user={currentUser}
+        activeTab={currentTab}
+        onNavigate={handleTabChange}
+        onLogout={onLogout}
+        isOverseeingTenant={isOverseeingTenant}
+        onReturnSuperAdmin={handleReturnSuperAdmin}
       />
 
       {/* Notification Inbox Slide-over Drawer */}

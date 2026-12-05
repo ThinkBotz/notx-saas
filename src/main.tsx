@@ -5,16 +5,8 @@ import App from './App.tsx';
 import './index.css';
 import { initPWAAutoUpdate } from './pwaUpdateManager';
 import { GlobalErrorBoundary } from './components/GlobalErrorBoundary';
+import { ThemeProvider } from './theme/ThemeProvider';
 import { logger } from './services/logger';
-
-// Permanently remove any legacy dark-mode class or storage keys
-try {
-  localStorage.removeItem('notx_theme');
-  localStorage.removeItem('theme');
-  document.documentElement.classList.remove('dark');
-} catch (e) {
-  // Ignore in non-browser/restricted environments
-}
 
 // Global window unhandled error and promise rejection listeners
 if (typeof window !== 'undefined') {
@@ -45,9 +37,11 @@ initPWAAutoUpdate();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <GlobalErrorBoundary>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <ThemeProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </ThemeProvider>
     </GlobalErrorBoundary>
   </StrictMode>,
 );

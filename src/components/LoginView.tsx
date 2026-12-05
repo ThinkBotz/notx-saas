@@ -10,11 +10,7 @@ import {
   EyeOff,
   ChevronDown,
   Layers,
-  Sparkles,
   School,
-  Zap,
-  Award,
-  Bell,
   Calendar,
   MapPin,
   Trophy,
@@ -46,6 +42,14 @@ import {
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updatePassword } from 'firebase/auth';
 import { hashPassword, verifyPassword, recordUserActivity } from '../utils/auth';
 import { resolveTenantTheme, applyTenantTheme } from '../utils/themePresets';
+import { useTheme } from '../theme/ThemeProvider';
+import { Button } from './ui/Button';
+import { Input, Select } from './ui/Input';
+import { Card } from './ui/Card';
+import { Badge } from './ui/Badge';
+import { Dialog } from './ui/Dialog';
+import { ThemeToggle } from './ui/ThemeToggle';
+import { getCategoryBadgeVariant } from '../utils/uiHelpers';
 
 interface LoginViewProps {
   onLoginSuccess: (user: UserProfile) => void;
@@ -259,12 +263,14 @@ export default function LoginView({
     [activeTenantBranding]
   );
 
+  const { resolvedTheme } = useTheme();
+
   // Apply tenant theme to root CSS variables for dynamic live adaptation
   useEffect(() => {
     if (currentTheme) {
-      applyTenantTheme(currentTheme);
+      applyTenantTheme(currentTheme, document.documentElement, resolvedTheme === 'dark');
     }
-  }, [currentTheme]);
+  }, [currentTheme, resolvedTheme]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -937,528 +943,422 @@ export default function LoginView({
     w => cleanSelectedTid ? (w.tenantId && w.tenantId.trim().toLowerCase() === cleanSelectedTid) : true
   );
 
-  // Reusable Neo-Brutalist Login Form renderer (used inline on mobile, and in modal on desktop)
-  const renderLoginForm = (inModal: boolean = false) => (
-    <div className={`w-full ${inModal ? '' : 'max-w-md'} bg-[var(--nb-surface)] border-[2.5px] border-[var(--nb-ink)] shadow-[5px_5px_0_var(--nb-ink)] sm:shadow-[8px_8px_0_var(--nb-ink)] rounded-xl sm:rounded-2xl p-5 sm:p-7 relative transition-all`}>
-      {/* Form Header */}
-      <div className="pb-3 border-b-[2.5px] border-[var(--nb-ink)]">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="nb-headline text-2xl sm:text-3xl tracking-tight text-[var(--nb-content)]">
-            {loginMode === 'admin' ? 'ADMIN PORTAL' : 'SIGN IN'}
-          </h2>
-          <span
-            className="font-mono font-bold text-[11px] sm:text-xs uppercase px-2.5 py-1 rounded-md border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center gap-1.5 flex-shrink-0"
-            style={{
-              background: loginMode === 'admin' ? '#F59E0B' : currentTheme.accent,
-              color: loginMode === 'admin' ? '#171717' : currentTheme.accentFg
-            }}
-          >
-            <span className="w-2 h-2 rounded-full border border-[var(--nb-ink)] bg-[var(--nb-surface)]" />
-            {loginMode === 'admin' ? 'ADMIN ACCESS' : (selectedTenant?.shortCode || 'NOTX')}
-          </span>
-        </div>
-        <p className="font-mono text-[10px] sm:text-[11px] font-bold tracking-wider text-[var(--nb-secondary)] uppercase mt-1">
-          {loginMode === 'admin'
-            ? 'Dual-auth gateway for department administrators & super administrators'
-            : 'Select your department tenant and enter your credentials'}
-        </p>
-      </div>
-
-      {/* Portal Mode Toggle: Student vs Admin */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 mt-3.5 bg-[var(--nb-surface-accent)] rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
-        <button
-          type="button"
-          onClick={() => { setLoginMode('student'); setError(''); }}
-          className={`py-2 px-3 rounded-md font-mono text-xs font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${loginMode === 'student'
-            ? 'bg-[var(--nb-surface)] text-[var(--nb-ink)] border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] font-extrabold'
-            : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
-            }`}
-        >
-          <User className="w-3.5 h-3.5" />
-          Student Portal
-        </button>
-        <button
-          type="button"
-          onClick={() => { setLoginMode('admin'); setError(''); }}
-          className={`py-2 px-3 rounded-md font-mono text-xs font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${loginMode === 'admin'
-            ? 'bg-amber-400 text-neutral-900 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] font-extrabold'
-            : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
-            }`}
-        >
-          <ShieldCheck className="w-3.5 h-3.5 text-neutral-900" />
-          Admin Portal
-        </button>
-      </div>
-
-      {/* Error banner */}
-      {error && (
-        <div className="mt-4 flex items-start gap-2.5 p-3.5 border-2 border-[var(--nb-ink)] rounded-lg bg-[var(--nb-coral)] text-white font-bold shadow-[3.5px_3.5px_0_var(--nb-ink)] w-full">
-          <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
-          <span className="text-xs sm:text-sm leading-snug">{error}</span>
-        </div>
-      )}
-
-      {loginMode === 'admin' ? (
-        /* Dedicated Admin Portal Dual-Auth Form */
-        <form onSubmit={handleAdminLogin} className="space-y-4 mt-4">
-          {/* 1. Admin Email / Roll Number / Username */}
-          <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
-              <span className="flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5" />
-                EMAIL / ROLL NUMBER / USERNAME
-              </span>
-              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider">
-                ADMIN OR STUDENT ID
-              </span>
-            </label>
-            <div className="relative">
-              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
-              <input
-                type="text"
-                value={adminEmailInput}
-                onChange={(e) => setAdminEmailInput(e.target.value)}
-                placeholder="admin@college.edu or Roll Number"
-                className="w-full min-h-[46px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:font-sans placeholder:text-neutral-400"
-                autoComplete="username"
-                required
-              />
+  // Reusable Modern SaaS Login Form (inline on mobile, inside Dialog on desktop)
+  const renderLoginForm = (inModal: boolean = false) => {
+    const formContent = (
+      <div className={inModal ? 'space-y-3' : 'space-y-4'}>
+        {!inModal && (
+          <div className="pb-3 border-b border-[var(--border-subtle)] flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                {loginMode === 'admin' ? 'Admin Portal' : 'Sign In'}
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                {loginMode === 'admin'
+                  ? 'Dual-auth gateway for department & platform administrators'
+                  : 'Select your association and enter your credentials'}
+              </p>
             </div>
+            <Badge variant={loginMode === 'admin' ? 'warning' : 'accent'} dot>
+              {loginMode === 'admin' ? 'Admin Access' : (selectedTenant?.shortCode || 'NOTX')}
+            </Badge>
           </div>
+        )}
 
-          {/* 2. Admin Password */}
-          <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
-              <span className="flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5" />
-                ADMIN PORTAL PASSWORD
-              </span>
-              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider">
-                ASSIGNED PASSWORD
-              </span>
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
-              <input
-                type={showAdminPassword ? 'text' : 'password'}
-                value={adminPasswordInput}
-                onChange={(e) => setAdminPasswordInput(e.target.value)}
-                placeholder="••••••••"
-                className="w-full min-h-[46px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
-                autoComplete="current-password"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowAdminPassword(!showAdminPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 cursor-pointer text-[var(--nb-content)] hover:text-[var(--nb-ink)]"
-                aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
-              >
-                {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Admin Submit Button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-3 py-3.5 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border-[2.5px] border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] hover:shadow-[5.5px_5.5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 bg-amber-400 text-neutral-950"
-          >
-            {loading ? (
-              <span className="w-5 h-5 rounded-full border-2 border-current border-t-transparent animate-spin" />
-            ) : (
-              <>
-                <ShieldCheck className="w-4 h-4" />
-                SIGN IN AS ADMINISTRATOR
-              </>
-            )}
-          </button>
-
-          {/* Admin Info Card */}
-          <div
-            className="p-3 sm:p-3.5 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] text-xs font-semibold leading-relaxed flex items-center gap-2.5 bg-amber-500/10 text-[var(--nb-content)]"
-          >
-            <ShieldCheck className="w-4 h-4 text-amber-500 flex-shrink-0" />
-            <p className="flex-1 text-[11px] leading-snug">
-              Protected credential verification. Superadmins manage administrative access in the Super Admin Console.
-            </p>
-          </div>
-
-          {/* Neo-Brutalist Divider */}
-          <div className="flex items-center gap-3 my-4">
-            <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
-            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-1 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-              OR DUAL-AUTH WITH GOOGLE SSO
-            </span>
-            <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
-          </div>
-
-          {/* Google SSO Button for Admins */}
+        {/* Portal Mode Segmented Switch */}
+        <div
+          role="tablist"
+          aria-label="Sign in portal type"
+          className="grid grid-cols-2 gap-1 p-1 bg-[var(--bg-surface-subtle)] border border-[var(--border-default)] rounded-xl"
+        >
           <button
             type="button"
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border-[2.5px] border-[var(--nb-ink)] shadow-[3.5px_3.5px_0_var(--nb-ink)] hover:shadow-[5px_5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer"
+            role="tab"
+            aria-selected={loginMode === 'student'}
+            onClick={() => { setLoginMode('student'); setError(''); }}
+            className={[
+              'min-h-10 py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer',
+              loginMode === 'student'
+                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+            ].join(' ')}
           >
-            <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-            </svg>
-            <span>CONTINUE WITH GOOGLE (ADMIN SSO)</span>
+            <User className="w-3.5 h-3.5" />
+            <span>Student Portal</span>
           </button>
-        </form>
-      ) : (
-        /* Student Login form */
-        <form onSubmit={handleLogin} className="space-y-4 mt-4">
-          {/* 1. Tenant Selector */}
-          <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
-              <span className="flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5" />
-                SELECT ASSOCIATION / TENANT
-              </span>
-            </label>
-            <div className="relative">
-              <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
-              <select
-                value={selectedTenantId}
-                onChange={(e) => handleTenantChange(e.target.value)}
-                className="w-full min-h-[46px] pl-10 pr-10 font-bold font-sans text-xs sm:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all cursor-pointer appearance-none"
-              >
-                {tenants.filter(t => t.status === 'active').length === 0 ? (
-                  <option value="">NOTX</option>
-                ) : (
-                  tenants.filter(t => t.status === 'active').map(t => (
-                    <option key={t.tenantId} value={t.tenantId}>
-                      {t.name} ({t.shortCode || t.tenantId})
-                    </option>
-                  ))
-                )}
-              </select>
-              <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none text-[var(--nb-content)]" />
-            </div>
-          </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={loginMode === 'admin'}
+            onClick={() => { setLoginMode('admin'); setError(''); }}
+            className={[
+              'min-h-10 py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer',
+              loginMode === 'admin'
+                ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+            ].join(' ')}
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-warning)]" />
+            <span>Admin Portal</span>
+          </button>
+        </div>
 
-          {/* 2. Roll Number / Email / Username */}
-          <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
-              <span>ROLL NUMBER / USERNAME / EMAIL</span>
-              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider">
-                E.G. 23HM1A3354
-              </span>
-            </label>
-            <div className="relative">
-              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
-              <input
-                type="text"
-                value={rollNumberInput}
-                onChange={(e) => setRollNumberInput(e.target.value)}
-                placeholder="e.g. 23HM1A3354 or Student Email"
-                className="w-full min-h-[46px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:normal-case placeholder:font-sans placeholder:text-neutral-400"
-                autoComplete="username"
-              />
-            </div>
+        {/* Error banner */}
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[var(--status-danger-bg)] text-[var(--status-danger)] text-xs sm:text-sm font-medium"
+          >
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            <span className="leading-snug">{error}</span>
           </div>
+        )}
 
-          {/* 3. Password */}
-          <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
-              <span>PASSWORD</span>
-              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider">
-                DEFAULT = ROLL OR TEMP PASS
+        {loginMode === 'admin' ? (
+          <form onSubmit={handleAdminLogin} className={inModal ? 'space-y-3' : 'space-y-4'}>
+            <Input
+              name="adminUsername"
+              label="Email / Roll Number / Username"
+              description="Admin or student identifier"
+              type="text"
+              value={adminEmailInput}
+              onChange={(e) => setAdminEmailInput(e.target.value)}
+              placeholder="admin@college.edu or Roll Number"
+              leftIcon={<User className="w-4 h-4" />}
+              autoComplete="username"
+              required
+            />
+
+            <Input
+              name="adminPassword"
+              label="Admin Portal Password"
+              type={showAdminPassword ? 'text' : 'password'}
+              value={adminPasswordInput}
+              onChange={(e) => setAdminPasswordInput(e.target.value)}
+              placeholder="••••••••"
+              leftIcon={<Lock className="w-4 h-4" />}
+              rightElement={
+                <button
+                  type="button"
+                  onClick={() => setShowAdminPassword(!showAdminPassword)}
+                  aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
+                  className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              }
+              autoComplete="current-password"
+              required
+            />
+
+            <Button
+              type="submit"
+              fullWidth
+              size="lg"
+              loading={loading}
+              leftIcon={<ShieldCheck className="w-4 h-4" />}
+            >
+              Sign In as Administrator
+            </Button>
+
+            <div className="p-3 rounded-xl bg-[var(--status-warning-bg)] text-[var(--status-warning)] text-xs flex items-center gap-2.5">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <p className="leading-snug">
+                Protected credential verification. Super Admins manage department access in the Control Center.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 py-1">
+              <div className="flex-1 h-px bg-[var(--border-default)]" />
+              <span className="text-[11px] font-medium text-[var(--text-tertiary)]">
+                Or dual-auth with Google
               </span>
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
-              <input
+              <div className="flex-1 h-px bg-[var(--border-default)]" />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              fullWidth
+              size="lg"
+              disabled={loading}
+              onClick={handleGoogleLogin}
+              leftIcon={
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+                </svg>
+              }
+            >
+              Continue with Google (Admin SSO)
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={handleLogin} className={inModal ? 'space-y-3' : 'space-y-4'}>
+            <Select
+              name="tenantId"
+              label="Association / Department"
+              value={selectedTenantId}
+              onChange={(e) => handleTenantChange(e.target.value)}
+            >
+              {tenants.filter(t => t.status === 'active').length === 0 ? (
+                <option value="">NOTX</option>
+              ) : (
+                tenants.filter(t => t.status === 'active').map(t => (
+                  <option key={t.tenantId} value={t.tenantId}>
+                    {t.name} ({t.shortCode || t.tenantId})
+                  </option>
+                ))
+              )}
+            </Select>
+
+            <Input
+              name="username"
+              label="Roll Number / Username / Email"
+              type="text"
+              value={rollNumberInput}
+              onChange={(e) => setRollNumberInput(e.target.value)}
+              placeholder="e.g. 23HM1A3354 or student email"
+              leftIcon={<User className="w-4 h-4" />}
+              className="font-mono"
+              autoComplete="username"
+            />
+
+            <div className="space-y-1.5">
+              <Input
+                name="password"
+                label="Password"
+                description="Default on first login is your Roll Number or Welcome@123"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[46px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
-                autoComplete="current-password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 cursor-pointer text-[var(--nb-content)] hover:text-[var(--nb-ink)]"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            <div className="flex justify-end mt-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setForgotRoll(rollNumberInput);
-                  setForgotMsg('');
-                  setForgotErr('');
-                  setShowForgotModal(true);
-                }}
-                className="text-[11px] font-mono font-bold text-[var(--nb-secondary)] hover:text-[var(--nb-content)] hover:underline cursor-pointer"
-              >
-                Forgot / Reset Password?
-              </button>
-            </div>
-          </div>
-
-          {/* Primary Submit Button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-3 py-3.5 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border-[2.5px] border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] hover:shadow-[5.5px_5.5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-            style={{
-              background: currentTheme.accent,
-              color: currentTheme.accentFg
-            }}
-          >
-            {loading ? (
-              <span className="w-5 h-5 rounded-full border-2 border-current border-t-transparent animate-spin" />
-            ) : (
-              <>
-                <KeyRound className="w-4 h-4" />
-                SIGN IN TO {selectedTenant?.shortCode || 'PORTAL'}
-              </>
-            )}
-          </button>
-
-          {/* Info Sticker Note */}
-          <div
-            className="p-3 sm:p-3.5 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] text-xs font-semibold leading-relaxed flex items-center gap-2.5"
-            style={{
-              background: currentTheme.subtleBg,
-              color: 'var(--nb-content)'
-            }}
-          >
-            <div className="w-2.5 h-2.5 rounded-full border border-[var(--nb-ink)] bg-amber-400 flex-shrink-0" />
-            <p className="flex-1">
-              Default password is your <strong>Roll Number</strong> or temporary password <strong>notx@123</strong>.
-            </p>
-          </div>
-
-          {/* Neo-Brutalist Divider */}
-          <div className="flex items-center gap-3 my-4">
-            <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
-            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-1 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-              LINKED GOOGLE SIGN-IN
-            </span>
-            <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
-          </div>
-
-          {/* Google Sign-in */}
-          <button
-            type="button"
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border-[2.5px] border-[var(--nb-ink)] shadow-[3.5px_3.5px_0_var(--nb-ink)] hover:shadow-[5px_5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer"
-          >
-            <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-            </svg>
-            <span>CONTINUE WITH GOOGLE</span>
-          </button>
-
-          <p className="text-[10px] text-center font-mono font-medium text-[var(--nb-secondary)] leading-relaxed pt-1">
-            Students must link Google in Profile settings before using Google SSO.
-          </p>
-        </form>
-      )}
-
-      {/* Forgot / Reset Password Modal */}
-      {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div
-            className="w-full max-w-md bg-[var(--nb-surface)] rounded-xl p-5 sm:p-6 relative text-[var(--nb-content)]"
-            style={{ border: '2.5px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-lg)' }}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                setShowForgotModal(false);
-                setForgotMsg('');
-                setForgotErr('');
-              }}
-              className="absolute top-4 right-4 p-1.5 rounded-lg border border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] hover:bg-[var(--nb-ink)] hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-2.5 mb-3">
-              <div className="p-2 rounded-lg bg-amber-400 text-neutral-900 border border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
-                <KeyRound className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="nb-headline text-base">Reset Account Password</h3>
-                <p className="text-[11px] font-mono text-[var(--nb-secondary)] font-bold">
-                  {selectedTenant?.name || 'Department Portal'}
-                </p>
-              </div>
-            </div>
-
-            {forgotMsg ? (
-              <div className="space-y-3 pt-2">
-                <div className="p-3 bg-emerald-500/10 border-2 border-emerald-600 rounded-lg text-xs font-bold text-emerald-700 leading-relaxed">
-                  {forgotMsg}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowForgotModal(false)}
-                  className="w-full py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-ink)] text-[var(--nb-surface)] border border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] cursor-pointer"
-                >
-                  Return to Login
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSelfServiceReset} className="space-y-3 pt-1">
-                {forgotErr && (
-                  <div className="p-2.5 bg-rose-500/10 border-2 border-rose-600 rounded-lg text-xs font-bold text-rose-600 leading-snug">
-                    {forgotErr}
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-[11px] font-mono font-bold uppercase mb-1">
-                    Student Roll Number *
-                  </label>
-                  <input
-                    type="text"
-                    value={forgotRoll}
-                    onChange={(e) => setForgotRoll(e.target.value.toUpperCase())}
-                    placeholder="e.g. 23HM1A3354"
-                    className="w-full py-2 px-3 text-xs font-mono font-bold rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)] focus:outline-none uppercase"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-mono font-bold uppercase mb-1">
-                    Registered Phone (Last 4+ digits) or Email *
-                  </label>
-                  <input
-                    type="text"
-                    value={forgotIdentifier}
-                    onChange={(e) => setForgotIdentifier(e.target.value)}
-                    placeholder="e.g. 9876 or student@email.com"
-                    className="w-full py-2 px-3 text-xs font-mono rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)] focus:outline-none"
-                    required
-                  />
-                  <p className="text-[10px] text-[var(--nb-secondary)] mt-1 font-mono">
-                    Verifies ownership to prevent unauthorized password resets.
-                  </p>
-                </div>
-
-                <div className="pt-2 flex gap-2">
+                leftIcon={<Lock className="w-4 h-4" />}
+                rightElement={
                   <button
                     type="button"
-                    onClick={() => setShowForgotModal(false)}
-                    className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-surface-accent)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] cursor-pointer"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
-                    Cancel
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
-                  <button
-                    type="submit"
-                    disabled={forgotLoading}
-                    className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-amber-400 text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] hover:bg-amber-300 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    {forgotLoading ? (
-                      <span className="w-4 h-4 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      'Reset to Default'
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
+                }
+                autoComplete="current-password"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotRoll(rollNumberInput);
+                    setForgotMsg('');
+                    setForgotErr('');
+                    setShowForgotModal(true);
+                  }}
+                  className="text-xs font-medium text-[var(--tenant-accent)] hover:underline cursor-pointer"
+                >
+                  Forgot / Reset Password?
+                </button>
+              </div>
+            </div>
 
-  // Reusable Neo-Brutalist Footer for Mobile & Desktop
+            <Button
+              type="submit"
+              fullWidth
+              size="lg"
+              loading={loading}
+              leftIcon={<KeyRound className="w-4 h-4" />}
+            >
+              Sign In to {selectedTenant?.shortCode || 'Portal'}
+            </Button>
+
+            <p className={inModal ? 'text-[11px] text-[var(--text-secondary)] px-0.5' : 'text-xs text-[var(--text-secondary)]'}>
+              First-time students: sign in with your <strong className="text-[var(--text-primary)] font-semibold">Roll Number</strong> or <strong className="text-[var(--text-primary)] font-semibold">notx@123</strong>.
+            </p>
+
+            <div className={inModal ? 'flex items-center gap-3' : 'flex items-center gap-3 py-1'}>
+              <div className="flex-1 h-px bg-[var(--border-default)]" />
+              <span className="text-[11px] font-medium text-[var(--text-tertiary)]">
+                Linked Google Sign-In
+              </span>
+              <div className="flex-1 h-px bg-[var(--border-default)]" />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              fullWidth
+              size={inModal ? 'md' : 'lg'}
+              disabled={loading}
+              onClick={handleGoogleLogin}
+              leftIcon={
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+                </svg>
+              }
+            >
+              Continue with Google
+            </Button>
+
+            <p className="text-[11px] text-center text-[var(--text-tertiary)]">
+              Students must link Google in Profile Settings before using Google SSO.
+            </p>
+          </form>
+        )}
+
+        {/* Forgot / Reset Password Modal */}
+        <Dialog
+          isOpen={showForgotModal}
+          onClose={() => {
+            setShowForgotModal(false);
+            setForgotMsg('');
+            setForgotErr('');
+          }}
+          title="Reset Account Password"
+          description={selectedTenant?.name || 'Department Portal'}
+          size="sm"
+        >
+          {forgotMsg ? (
+            <div className="space-y-4">
+              <div className="p-3.5 bg-[var(--status-success-bg)] text-[var(--status-success)] rounded-xl text-xs sm:text-sm font-medium leading-relaxed">
+                {forgotMsg}
+              </div>
+              <Button fullWidth onClick={() => setShowForgotModal(false)}>
+                Return to Login
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleSelfServiceReset} className="space-y-4">
+              {forgotErr && (
+                <div role="alert" className="p-3 bg-[var(--status-danger-bg)] text-[var(--status-danger)] rounded-xl text-xs font-medium">
+                  {forgotErr}
+                </div>
+              )}
+
+              <Input
+                name="forgotRoll"
+                label="Student Roll Number"
+                type="text"
+                value={forgotRoll}
+                onChange={(e) => setForgotRoll(e.target.value.toUpperCase())}
+                placeholder="e.g. 23HM1A3354"
+                className="font-mono uppercase"
+                required
+              />
+
+              <Input
+                name="forgotIdentifier"
+                label="Registered Phone (Last 4+ digits) or Email"
+                description="Verifies ownership to prevent unauthorized resets."
+                type="text"
+                value={forgotIdentifier}
+                onChange={(e) => setForgotIdentifier(e.target.value)}
+                placeholder="e.g. 9876 or student@email.com"
+                required
+              />
+
+              <div className="flex gap-2.5 pt-1">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="flex-1"
+                  onClick={() => setShowForgotModal(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="flex-1"
+                  loading={forgotLoading}
+                >
+                  Reset to Default
+                </Button>
+              </div>
+            </form>
+          )}
+        </Dialog>
+      </div>
+    );
+
+    if (inModal) return formContent;
+
+    return (
+      <Card padding="lg" className="w-full max-w-md shadow-[var(--shadow-md)]">
+        {formContent}
+      </Card>
+    );
+  };
+
+  // Modern Minimalist Footer for Mobile & Desktop
   const renderFooter = () => (
-    <footer className="w-full border-t-[2.5px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] mt-auto flex-shrink-0 transition-colors">
+    <footer className="w-full border-t border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] mt-auto shrink-0 transition-colors">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
-          {/* Column 1: About NOTX (5 cols) */}
           <div className="lg:col-span-5 flex flex-col gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[var(--nb-ink)] text-[var(--nb-surface)] flex items-center justify-center font-display font-black text-sm border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+              <div className="w-8 h-8 rounded-xl bg-[var(--tenant-accent)] text-[var(--tenant-accent-fg)] flex items-center justify-center font-bold text-xs">
                 NX
               </div>
-              <span className="font-display font-black text-lg tracking-wider text-[var(--nb-content)]">
-                ABOUT NOTX CONNECT
+              <span className="font-bold text-base tracking-tight text-[var(--text-primary)]">
+                About NotX Connect
               </span>
             </div>
-            <p className="font-sans text-xs sm:text-sm text-[var(--nb-secondary)] leading-relaxed">
-              NotX Connect is a multi-tenant academic and association management platform. Designed for colleges, student associations, hackathons, and technical departments, it delivers instant isolated workspaces, real-time leaderboard statistics, automated event certificate issuance, and streamlined member administration.
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+              NotX Connect is a multi-tenant academic and association management platform. Designed for colleges, student associations, hackathons, and technical departments, it delivers isolated workspaces, real-time leaderboards, verified QR passes, and automated e-certificates.
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[10px] font-bold text-[var(--nb-secondary)] uppercase">
-              <span className="px-2 py-0.5 rounded border border-[var(--nb-ink)] bg-[var(--nb-surface-accent)]">
-                Multi-Tenant Isolation
-              </span>
-              <span className="px-2 py-0.5 rounded border border-[var(--nb-ink)] bg-[var(--nb-surface-accent)]">
-                Role-Based Access
-              </span>
-              <span className="px-2 py-0.5 rounded border border-[var(--nb-ink)] bg-[var(--nb-surface-accent)]">
-                Enterprise Cloud Security
-              </span>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Badge variant="neutral">Multi-Tenant Isolation</Badge>
+              <Badge variant="neutral">Role-Based Access</Badge>
+              <Badge variant="neutral">Cloud Security</Badge>
             </div>
           </div>
 
-          {/* Column 2: Active Workspace / System Identity (3 cols) */}
           <div className="lg:col-span-3 flex flex-col gap-3">
-            <h4 className="font-mono text-xs font-black uppercase tracking-wider text-[var(--nb-content)] flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 border border-[var(--nb-ink)]" />
+            <h4 className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[var(--status-success)]" />
               Platform Instance
             </h4>
-            <div className="space-y-2 font-sans text-xs text-[var(--nb-secondary)]">
-              <p className="flex items-center gap-1.5 font-bold text-[var(--nb-content)]">
-                <School className="w-3.5 h-3.5 shrink-0 text-[var(--nb-secondary)]" />
-                {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NOTX Platform'}
+            <div className="space-y-2 text-xs text-[var(--text-secondary)]">
+              <p className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+                <School className="w-3.5 h-3.5 shrink-0 text-[var(--text-secondary)]" />
+                <span>{selectedTenant?.institution || selectedTenant?.branding?.institution || 'NOTX Platform'}</span>
               </p>
-              <p className="font-mono text-[11px] text-[var(--nb-content)]">
-                {selectedTenant ? `Current Tenant: ${selectedTenant.name} (${selectedTenant.shortCode})` : 'NOTX Platform'}
+              <p className="font-mono text-[11px] text-[var(--text-secondary)]">
+                {selectedTenant ? `Tenant: ${selectedTenant.name} (${selectedTenant.shortCode})` : 'NOTX Platform'}
               </p>
-              <p className="font-mono text-[10px] text-[var(--nb-secondary)] leading-normal pt-1">
+              <p className="text-xs text-[var(--text-tertiary)] leading-normal pt-1">
                 Unified single-page portal with tenant auto-routing and authenticated sessions.
               </p>
             </div>
           </div>
 
-          {/* Column 3: Contact & Direct Support (4 cols) */}
           <div className="lg:col-span-4 flex flex-col gap-3">
-            <h4 className="font-mono text-xs font-black uppercase tracking-wider text-[var(--nb-content)] flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-amber-500 border border-[var(--nb-ink)]" />
+            <h4 className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[var(--tenant-accent)]" />
               Contact & Support
             </h4>
-            <p className="font-sans text-xs text-[var(--nb-secondary)]">
-              Questions, onboarding assistance, or department tenant inquiries? Connect with platform administration directly:
+            <p className="text-xs text-[var(--text-secondary)]">
+              Questions, onboarding assistance, or department tenant inquiries? Connect with platform administration:
             </p>
-
-            <div className="flex flex-col gap-2.5 pt-1">
-              {/* Mail Link */}
-              <a
-                href="mailto:syedsame2244@gmail.com"
-                className="inline-flex items-center justify-start gap-2.5 px-3.5 py-2 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer truncate"
-                title="Send Email to NOTX Support"
-              >
-                <Mail className="w-4 h-4 shrink-0 text-red-500" />
-                <span className="truncate">syedsame2244@gmail.com</span>
-              </a>
-            </div>
+            <a
+              href="mailto:syedsame2244@gmail.com"
+              className="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] font-mono text-xs font-medium transition-colors truncate"
+              title="Send Email to NOTX Support"
+            >
+              <Mail className="w-4 h-4 shrink-0 text-[var(--tenant-accent)]" />
+              <span className="truncate">syedsame2244@gmail.com</span>
+            </a>
           </div>
         </div>
 
         {/* Bottom Bar: Copyright & Attribution */}
-        <div className="mt-8 pt-5 border-t border-[var(--nb-divider)] flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[11px] text-[var(--nb-secondary)]">
+        <div className="mt-8 pt-5 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[11px] text-[var(--text-secondary)]">
           <p>© {new Date().getFullYear()} NotX Connect • Powered by ThinkBotz and Galat family</p>
           <p className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -1471,149 +1371,56 @@ export default function LoginView({
 
   return (
     <>
-      {/* ─────────────────────────────────────────────────────────────
-          1. MOBILE VIEW (< 1024px)
-          Preserved 100% identically with unified continuous scroll
-         ───────────────────────────────────────────────────────────── */}
-      <div className="lg:hidden h-full min-h-[100dvh] w-full flex flex-col overflow-y-auto overscroll-y-contain bg-[var(--nb-bg)] text-[var(--nb-content)] select-none [-webkit-overflow-scrolling:touch]">
-
-        {/* ── MOBILE TOP HERO STRIP ── */}
+      {/* 1. MOBILE VIEW (< 1024px) */}
+      <div className="lg:hidden h-full min-h-[100dvh] w-full flex flex-col overflow-y-auto overscroll-y-contain bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none [-webkit-overflow-scrolling:touch]">
+        {/* Mobile Bold Brand Hero Strip */}
         <div
-          className="flex-shrink-0 flex flex-col items-start justify-between p-5 transition-colors duration-300 relative border-b-[2.5px] border-[var(--nb-ink)]"
+          className="shrink-0 flex flex-col justify-between px-5 pt-4 pb-0 relative border-b border-[var(--border-default)] overflow-hidden"
           style={{
-            background: currentTheme.heroBg,
-            color: currentTheme.heroFg
+            backgroundColor: 'var(--tenant-hero-bg)',
+            color: 'var(--tenant-hero-fg)',
           }}
         >
-          {/* Subtle Neo-Brutalist Grid Pattern in background */}
-          <div
-            className="absolute inset-0 pointer-events-none opacity-10"
-            style={{
-              backgroundImage: 'radial-gradient(circle, currentColor 1.5px, transparent 1.5px)',
-              backgroundSize: '20px 20px'
-            }}
-          />
-
-          {/* Logo + Brand Title + Status */}
+          {/* Logo + Brand Title + Theme Toggle */}
           <div className="relative z-10 flex items-center justify-between gap-3 w-full">
-            <div className="flex items-center gap-3">
-              <div className="p-1.5 rounded-lg bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] flex-shrink-0">
-                <BrandLogo branding={activeTenantBranding} size="md" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] shrink-0">
+                <BrandLogo branding={activeTenantBranding} size="sm" />
               </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase inline-block">
-                    {hasActiveTenant ? (selectedTenant?.shortCode || 'PORTAL') : 'PLATFORM'}
-                  </span>
-                  {selectedTenant?.status === 'active' ? (
-                    <span className="nb-pill-green text-[9px] font-mono font-bold text-black shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 animate-pulse" />
-                      LIVE
-                    </span>
-                  ) : (
-                    <span className="nb-pill-coral text-[9px] font-mono font-bold text-white shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                      OFFLINE
-                    </span>
-                  )}
-                </div>
-                <p
-                  className="font-display text-xl tracking-wider font-black mt-0.5"
-                  style={{ color: currentTheme.heroFg }}
-                >
+              <div className="min-w-0">
+                <p className="text-sm font-bold tracking-tight truncate">
                   {activeTenantBranding.appName || 'NOTX'}
+                </p>
+                <p className="text-[11px] opacity-80 truncate">
+                  {hasActiveTenant ? (selectedTenant?.shortCode || 'PORTAL') : 'PLATFORM'} · {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NotX Connect'}
                 </p>
               </div>
             </div>
+
+            <ThemeToggle variant="icon" />
           </div>
 
-          {/* Center Info on Mobile */}
-          <div className="relative z-10 my-4 space-y-3 w-full">
-            <span className="nb-pill-purple text-[10px] font-mono font-bold text-white shadow-[2px_2px_0_var(--nb-ink)] inline-flex items-center gap-1 px-2.5 py-1">
-              🏛 {selectedTenant?.shortCode || 'NOTX'} ASSOCIATION
-            </span>
-
-            <h1
-              className="nb-headline leading-none tracking-tight drop-shadow-sm break-words text-3xl"
-              style={{ color: currentTheme.heroFg }}
-            >
-              {selectedTenant?.name || 'NOTX'}
+          {/* Clean Editorial Headline & Inline Metrics */}
+          <div className="relative z-10 mt-5 mb-3 space-y-2 w-full">
+            <h1 className="text-3xl font-extrabold tracking-tight leading-none break-words">
+              {selectedTenant?.name || 'NOTX Connect'}
             </h1>
-            <p className="text-xs font-semibold opacity-90 max-w-md leading-relaxed">
-              {selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Portal` : 'NOTX Official Portal'}
+            <p className="text-xs sm:text-sm opacity-85 max-w-md leading-snug">
+              {selectedTenant?.branding?.subtitle
+                ? `${selectedTenant.branding.subtitle} Official Student & Faculty Portal`
+                : 'Official Student & Faculty Association Portal'}
             </p>
-
-            {/* Feature Highlight Pills */}
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              <span className="nb-pill-pink text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1 px-2 py-0.5">
-                <Zap className="w-3 h-3" /> DIGITAL PASSES
-              </span>
-              <span className="nb-pill-cyan text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1 px-2 py-0.5">
-                <Bell className="w-3 h-3" /> LIVE NOTICES
-              </span>
-              <span className="nb-pill-yellow text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1 px-2 py-0.5 text-black">
-                <Award className="w-3 h-3" /> WALL OF FAME
-              </span>
-            </div>
-
-            {/* Notice Card on Mobile */}
-            <div className="p-3 rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] w-full bg-[var(--nb-surface)] text-[var(--nb-content)]">
-              <div className="flex items-center justify-between mb-1 pb-1 border-b border-[var(--nb-divider)]">
-                <div className="flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-[var(--nb-secondary)]">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Association Notice</span>
-                </div>
-                <span className="text-[9px] font-mono font-bold px-1 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
-                  LATEST
-                </span>
-              </div>
-              <p className="text-xs font-semibold leading-relaxed break-words">
-                {selectedTenant?.branding?.loginHeroText || 'Universal department pass verification, live notifications, and digital credentials.'}
-              </p>
-            </div>
-
-            {/* 3 Department Stat Badges on Mobile */}
-            <div className="grid grid-cols-3 gap-2 w-full pt-1">
-              <div className="p-2.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2px_2px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center">
-                <span className="font-display text-lg font-black">{tenantMembersCount}</span>
-                <span className="font-mono text-[8px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider">MEMBERS</span>
-              </div>
-              <div className="p-2.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2px_2px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center">
-                <span className="font-display text-lg font-black">{tenantEvents.length}</span>
-                <span className="font-mono text-[8px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider">EVENTS</span>
-              </div>
-              <div className="p-2.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2px_2px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center">
-                <span className="font-display text-lg font-black">{tenantWinners.length}</span>
-                <span className="font-mono text-[8px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider">HONOREES</span>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs font-semibold tabular-nums opacity-90">
+              <span>{tenantMembersCount} Members</span>
+              <span aria-hidden="true">·</span>
+              <span>{tenantEvents.length} Events</span>
+              <span aria-hidden="true">·</span>
+              <span>{tenantWinners.length} Honorees</span>
             </div>
           </div>
 
-          {/* Full College Name on Mobile */}
-          <div className="relative z-10 pt-2 w-full">
-            <div className="flex flex-col items-stretch gap-2.5 w-full">
-              <div
-                className="p-3 rounded-xl border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] flex items-start gap-2.5 bg-[var(--nb-surface)] text-[var(--nb-content)]"
-              >
-                <div
-                  className="p-2 rounded-lg border-2 border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] flex-shrink-0 mt-0.5"
-                  style={{ background: currentTheme.accent, color: currentTheme.accentFg }}
-                >
-                  <School className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="block font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--nb-secondary)]">
-                    AFFILIATED INSTITUTION
-                  </span>
-                  <p className="font-sans font-extrabold text-xs leading-tight text-[var(--nb-content)] mt-0.5 break-words">
-                    {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NotX Connect'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Seamless Mobile Animated Crowd Canvas (Unboxed, transparent, natural flow) */}
-          <div className="relative w-[calc(100%+2.5rem)] -mx-5 -mb-5 mt-4 h-[180px] pointer-events-none overflow-hidden translate-y-[2px]">
+          {/* Mobile CrowdCanvas Strip */}
+          <div className="relative w-[calc(100%+2.5rem)] -mx-5 h-[145px] pointer-events-none overflow-hidden">
             {!isDesktop && (
               <CrowdCanvas
                 src="/images/peeps/all-peeps.png"
@@ -1625,494 +1432,357 @@ export default function LoginView({
           </div>
         </div>
 
-        {/* ── MOBILE FORM CONTAINER ── */}
+        {/* Mobile Form Container */}
         <div
           id="login-form-card"
-          className="flex-1 flex flex-col justify-start items-center p-4 py-6 overflow-visible pb-6 [-webkit-overflow-scrolling:touch]"
+          className="flex-1 flex flex-col justify-start items-center p-4 py-6"
         >
           {renderLoginForm(false)}
         </div>
 
-        {/* ── MOBILE FOOTER ── */}
         {renderFooter()}
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────
-          2. DESKTOP VIEW (≥ 1024px)
-          High-Octane Department Showcase: Events, Wall of Fame, Live Stats
-         ───────────────────────────────────────────────────────────── */}
-      <div className="hidden lg:flex flex-col h-full min-h-0 flex-1 w-full bg-[var(--nb-bg)] text-[var(--nb-content)] select-none overflow-y-auto overflow-x-hidden">
-
-        {/* ── DESKTOP STICKY TOP NAVBAR ── */}
-        <header className="sticky top-0 z-40 bg-[var(--nb-surface)] border-b-[2.5px] border-[var(--nb-ink)] shadow-[0_3px_0_var(--nb-divider)] px-8 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
-
-          {/* Left: Brand + Tenant Identity */}
-          <div className="flex items-center gap-3.5">
-            <div className="p-1.5 rounded-lg bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex-shrink-0">
+      {/* 2. DESKTOP VIEW (>= 1024px) */}
+      <div className="hidden lg:flex flex-col h-full min-h-0 flex-1 w-full bg-[var(--bg-canvas)] text-[var(--text-primary)] select-none overflow-y-auto overflow-x-hidden">
+        {/* Clean Solid Notion/Stripe Top Bar */}
+        <header className="sticky top-0 z-40 bg-[var(--bg-surface)] border-b border-[var(--border-default)] px-6 lg:px-8 h-14 flex items-center justify-between gap-4 shrink-0">
+          {/* Left: Active Tenant or Platform Identity */}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] shrink-0">
               <BrandLogo branding={activeTenantBranding} size="sm" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-display text-lg tracking-wider font-black text-[var(--nb-content)]">
-                  {activeTenantBranding.appName || 'NOTX'}
-                </span>
-
-              </div>
-              <p className="font-mono text-[10px] text-[var(--nb-secondary)] font-bold uppercase truncate max-w-xs">
+            <div className="min-w-0">
+              <span className="block text-sm font-bold tracking-tight text-[var(--text-primary)] truncate">
+                {activeTenantBranding.appName || 'NOTX'}
+              </span>
+              <p className="text-[11px] text-[var(--text-secondary)] truncate max-w-xs">
                 {activeTenantBranding.institution || 'NotX Connect'}
               </p>
             </div>
           </div>
 
-          {/* Center: Department Switcher Dropdown */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)]">
-              <Building2 className="w-3.5 h-3.5 text-[var(--nb-secondary)]" />
-              <span className="font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)]">DEPT:</span>
-              <select
-                value={selectedTenantId}
-                onChange={(e) => handleTenantChange(e.target.value)}
-                className="bg-transparent font-sans font-bold text-xs text-[var(--nb-content)] cursor-pointer focus:outline-none pr-1"
-              >
-                {tenants.filter(t => t.status === 'active').length === 0 ? (
-                  <option value="">NOTX</option>
-                ) : (
-                  tenants.filter(t => t.status === 'active').map(t => (
-                    <option key={t.tenantId} value={t.tenantId}>
-                      {t.name}{t.shortCode && t.shortCode !== t.name ? ` (${t.shortCode})` : ''}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
+          {/* Center: Department Switcher */}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)]">
+            <Building2 className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
+            <span className="text-xs text-[var(--text-secondary)]">Department</span>
+            <select
+              id="desktop-department-select"
+              name="department"
+              value={selectedTenantId}
+              onChange={(e) => handleTenantChange(e.target.value)}
+              aria-label="Select department tenant"
+              className="bg-transparent font-semibold text-xs text-[var(--text-primary)] cursor-pointer focus:outline-none pr-1"
+            >
+              {tenants.filter(t => t.status === 'active').length === 0 ? (
+                <option value="">NOTX</option>
+              ) : (
+                tenants.filter(t => t.status === 'active').map(t => (
+                  <option key={t.tenantId} value={t.tenantId}>
+                    {t.name}{t.shortCode && t.shortCode !== t.name ? ` (${t.shortCode})` : ''}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
 
-          {/* Right: Access & Admin Portal Buttons on Desktop */}
-          <div className="flex items-center gap-2.5">
-            {/* <button
-              type="button"
-              onClick={() => { setLoginMode('admin'); setIsLoginModalOpen(true); }}
-              className="px-3.5 py-2.5 rounded-lg font-mono font-bold text-xs uppercase tracking-wider border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] hover:shadow-[4px_4px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-1.5 cursor-pointer bg-amber-400 text-neutral-950"
-              title="Dedicated Administrator Portal"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin Portal</span>
-            </button> */}
-
-            <button
-              type="button"
+          {/* Right: Theme + Sign In */}
+          <div className="flex items-center gap-2">
+            <ThemeToggle variant="icon" />
+            <Button
+              size="sm"
               onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
-              className="px-5 py-2.5 rounded-lg font-mono font-extrabold text-xs uppercase tracking-wider border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] hover:shadow-[4.5px_4.5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 cursor-pointer"
-              style={{
-                background: currentTheme.accent,
-                color: currentTheme.accentFg
-              }}
+              leftIcon={<KeyRound className="w-3.5 h-3.5" />}
             >
-              <KeyRound className="w-4 h-4" />
-              <span>Access / Sign In</span>
-            </button>
+              Sign In
+            </Button>
           </div>
         </header>
 
-        {/* ── DESKTOP HERO BANNER & LIVE STATS STRIP ── */}
+        {/* Desktop Bold Brand Hero Banner with CrowdCanvas */}
         <section
-          className="relative px-8 lg:px-14 pt-16 lg:pt-24 pb-36 lg:pb-44 min-h-[580px] lg:min-h-[640px] xl:min-h-[680px] border-b-[2.5px] border-[var(--nb-ink)] flex-shrink-0 overflow-hidden flex items-start"
-          style={{ background: currentTheme.heroBg, color: currentTheme.heroFg }}
+          className="relative px-8 lg:px-14 pt-12 lg:pt-16 pb-40 lg:pb-48 min-h-[500px] lg:min-h-[540px] border-b border-[var(--border-default)] shrink-0 overflow-hidden flex items-start"
+          style={{ backgroundColor: 'var(--tenant-hero-bg)', color: 'var(--tenant-hero-fg)' }}
         >
-          {/* Dot Matrix Pattern (Placed behind crowd so dots do not speckle through characters) */}
-          <div
-            className="absolute inset-0 pointer-events-none opacity-10 z-0"
-            style={{
-              backgroundImage: 'radial-gradient(circle, currentColor 1.5px, transparent 1.5px)',
-              backgroundSize: '22px 22px'
-            }}
-          />
-
-          {/* Animated Skiper-UI Crowd Canvas (Full opacity, crisp black-and-white characters) */}
-          <div className="absolute bottom-0 left-0 right-0 h-[230px] lg:h-[280px] xl:h-[320px] pointer-events-none z-10 overflow-hidden">
+          <div className="absolute bottom-0 left-0 right-0 h-[230px] lg:h-[275px] xl:h-[300px] pointer-events-none z-10 overflow-hidden">
             {isDesktop && (
               <CrowdCanvas
                 src="/images/peeps/all-peeps.png"
                 rows={15}
                 cols={7}
-                className="w-full h-full opacity-100"
+                className="w-full h-full"
               />
             )}
           </div>
 
-          {/* Subtle Ground Baseline */}
-          <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[var(--nb-ink)]/25 pointer-events-none z-10" />
-
-          <div className="relative z-20 max-w-7xl w-full mx-auto flex flex-col md:flex-row items-center justify-between gap-8 pt-4 pb-12 lg:pb-16">
-
-            {/* Left: Department Titles & Highlights */}
+          <div className="relative z-20 max-w-7xl w-full mx-auto flex flex-col md:flex-row md:items-end justify-between gap-8 pt-2">
             <div className="flex-1 space-y-3">
-
-
-              <h1
-                className="nb-headline leading-tight tracking-tight drop-shadow-sm text-4xl lg:text-5xl"
-                style={{ color: currentTheme.heroFg }}
-              >
-                {selectedTenant?.name || 'NOTX'}
+              <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] opacity-75">
+                {selectedTenant?.shortCode || 'NOTX'} · {selectedTenant?.status === 'active' ? 'Live Workspace' : 'Platform'}
+              </p>
+              <h1 className="text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.04]">
+                {selectedTenant?.name || 'NOTX Connect'}
               </h1>
-
-              <p className="text-sm font-semibold opacity-90 max-w-xl leading-relaxed">
-                {selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Student & Faculty Ecosystem` : 'NOTX Official Student & Faculty Ecosystem'}
+              <p className="text-sm sm:text-base opacity-85 max-w-xl leading-relaxed">
+                {selectedTenant?.branding?.subtitle
+                  ? `${selectedTenant.branding.subtitle} Official Student & Faculty Ecosystem`
+                  : 'Official Multi-Tenant Student & Faculty Ecosystem'}
               </p>
 
-              {/* Full Affiliated College Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2px_2px_0_var(--nb-ink)] mt-2">
-                <School className="w-4 h-4 flex-shrink-0" />
-                <span className="font-sans font-extrabold text-xs tracking-tight">
-                  {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NOTX Platform'}
-                </span>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-default)] text-xs font-semibold">
+                  <School className="w-3.5 h-3.5 shrink-0 text-[var(--tenant-accent)]" />
+                  <span>
+                    {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NOTX Platform'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-4 text-xs font-semibold tabular-nums px-1 opacity-90">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 opacity-80" />
+                    {tenantMembersCount} {tenantMembersCount === 1 ? 'Member' : 'Members'}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 opacity-80" />
+                    {tenantEvents.length} {tenantEvents.length === 1 ? 'Event' : 'Events'}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5 opacity-80" />
+                    {tenantWinners.length} {tenantWinners.length === 1 ? 'Honoree' : 'Honorees'}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Right: 3 Neo-Brutalist Department Stat Cards */}
-            <div className="grid grid-cols-3 gap-3.5 w-full md:w-auto flex-shrink-0">
-
-              {/* Stat 1: Members */}
-              <div className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[3.5px_3.5px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-blue-100 dark:bg-blue-950 flex items-center justify-center mb-1.5 shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                  <Users className="w-4 h-4 text-blue-700 dark:text-blue-300" />
-                </div>
-                <span className="font-display text-2xl font-black">{tenantMembersCount}</span>
-                <span className="font-mono text-[9px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider mt-0.5">MEMBERS</span>
-              </div>
-
-              {/* Stat 2: Events */}
-              <div className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[3.5px_3.5px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-purple-100 dark:bg-purple-950 flex items-center justify-center mb-1.5 shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                  <Calendar className="w-4 h-4 text-purple-700 dark:text-purple-300" />
-                </div>
-                <span className="font-display text-2xl font-black">{tenantEvents.length}</span>
-                <span className="font-mono text-[9px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider mt-0.5">EVENTS</span>
-              </div>
-
-              {/* Stat 3: Wall of Fame */}
-              <div className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[3.5px_3.5px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-amber-100 dark:bg-amber-950 flex items-center justify-center mb-1.5 shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                  <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                </div>
-                <span className="font-display text-2xl font-black">{tenantWinners.length}</span>
-                <span className="font-mono text-[9px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider mt-0.5">HONOREES</span>
-              </div>
+            <div className="shrink-0">
+              <Button
+                size="lg"
+                onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+              >
+                Open Portal
+              </Button>
             </div>
           </div>
         </section>
 
-        {/* ── DESKTOP MAIN CONTENT CONTAINER ── */}
-        <main className="max-w-7xl mx-auto w-full px-8 lg:px-12 py-10 space-y-12 flex-shrink-0">
-
-          {/* 1. UPCOMING & ACTIVE EVENTS SHOWCASE (READ-ONLY) */}
-          <section className="space-y-5">
-            <div className="border-b-[2.5px] border-[var(--nb-ink)] pb-3">
-              <div className="flex items-center gap-2">
-                <h2 className="nb-headline text-2xl text-[var(--nb-content)]">
-                  DEPARTMENT EVENTS SHOWCASE
-                </h2>
-
-              </div>
-              <p className="font-mono text-xs font-semibold text-[var(--nb-secondary)] mt-0.5">
-                Explore active hackathons, workshops, and symposiums for {selectedTenant?.shortCode || 'this department'}
-              </p>
-            </div>
-
-            {/* Event Cards Grid */}
-            {tenantEvents.length === 0 ? (
-              <div className="p-8 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[4px_4px_0_var(--nb-ink)] text-center space-y-2">
-                <Calendar className="w-8 h-8 text-[var(--nb-secondary)] mx-auto" />
-                <h4 className="nb-headline text-lg">No Active Events Announced</h4>
-                <p className="text-xs text-[var(--nb-secondary)] max-w-md mx-auto">
-                  New workshops and hackathons will be published here. Use the Access / Sign In button above to sign in.
+        {/* Desktop Clean Content Below Hero */}
+        <main className="max-w-7xl mx-auto w-full px-8 lg:px-12 py-10 space-y-10 shrink-0">
+          {tenantEvents.length === 0 && tenantWinners.length === 0 ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4 px-5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]">
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  Department Workspace Ready
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Published events and merit honorees for {selectedTenant?.shortCode || 'this tenant'} appear here automatically.
                 </p>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {tenantEvents.slice(0, 6).map((ev) => (
-                  <div
-                    key={ev.eventId}
-                    className="flex flex-col bg-[var(--nb-surface)] border-[2.5px] border-[var(--nb-ink)] shadow-[4.5px_4.5px_0_var(--nb-ink)] rounded-xl overflow-hidden group hover:-translate-y-1 hover:shadow-[6px_6px_0_var(--nb-ink)] transition-all"
-                  >
-                    {/* Poster thumbnail */}
-                    <div className="w-full h-44 bg-neutral-200 relative overflow-hidden border-b-2 border-[var(--nb-ink)]">
-                      {ev.posterImage ? (
-                        <img
-                          src={ev.posterImage}
-                          alt={ev.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-[var(--nb-surface-accent)]">
-                          <Calendar className="w-8 h-8 text-[var(--nb-secondary)]" />
-                        </div>
-                      )}
-                      <div className="absolute top-2.5 left-2.5">
-                        <span className="nb-pill-pink text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                          {ev.category}
-                        </span>
-                      </div>
-                    </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
+              >
+                Sign in to view all activity
+              </Button>
+            </div>
+          ) : (
+            <>
+              {tenantEvents.length > 0 && (
+                <section className="space-y-4">
+                  <div className="flex items-baseline justify-between border-b border-[var(--border-default)] pb-2.5">
+                    <h2 className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
+                      Department Events
+                    </h2>
+                    <span className="text-xs text-[var(--text-secondary)] tabular-nums">
+                      {tenantEvents.length} scheduled
+                    </span>
+                  </div>
 
-                    {/* Content */}
-                    <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                      <div>
-                        <h3 className="font-sans font-extrabold text-base leading-snug line-clamp-2 text-[var(--nb-content)]">
-                          {ev.title}
-                        </h3>
-                        <div className="mt-2.5 space-y-1 text-xs font-semibold text-[var(--nb-secondary)] font-mono">
-                          <div className="flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-neutral-500" />
-                            <span>{ev.date} {ev.startTime ? `· ${ev.startTime}` : ''}</span>
-                          </div>
-                          {ev.venue && (
-                            <div className="flex items-center gap-1.5 truncate">
-                              <MapPin className="w-3.5 h-3.5 text-neutral-500 flex-shrink-0" />
-                              <span className="truncate">{ev.venue}</span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {tenantEvents.slice(0, 6).map((ev) => (
+                      <Card key={ev.eventId} padding="none" className="overflow-hidden flex flex-col group hover:border-[var(--border-strong)] transition-colors">
+                        <div className="w-full h-40 bg-[var(--bg-surface-subtle)] relative overflow-hidden border-b border-[var(--border-subtle)]">
+                          {ev.posterImage ? (
+                            <img
+                              src={ev.posterImage}
+                              alt={ev.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Calendar className="w-7 h-7 text-[var(--text-tertiary)]" />
                             </div>
                           )}
+                          <div className="absolute top-2.5 left-2.5">
+                            <Badge variant={getCategoryBadgeVariant(ev.category)}>{ev.category}</Badge>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Clean Read-Only Status Bar (No redundant button) */}
-                      <div className="pt-2.5 border-t border-[var(--nb-divider)] flex items-center justify-between text-[10px] font-mono font-bold">
-                        <span className="text-[var(--nb-secondary)] uppercase">
-                          Department Event
-                        </span>
-                        <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                          ● Official Pass
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* 2. WALL OF FAME & HONOREES SHOWCASE (READ-ONLY) */}
-          <section className="space-y-5">
-            <div className="flex items-center justify-between border-b-[2.5px] border-[var(--nb-ink)] pb-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="nb-headline text-2xl text-[var(--nb-content)]">
-                    WALL OF FAME & MERIT HONOREES
-                  </h2>
-
-                </div>
-                <p className="font-mono text-xs font-semibold text-[var(--nb-secondary)] mt-0.5">
-                  Celebrating students who excelled in hackathons, academic competitions, and departmental tech-fests
-                </p>
-              </div>
-            </div>
-
-            {/* Winner Cards Grid */}
-            {tenantWinners.length === 0 ? (
-              <div className="p-8 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[4px_4px_0_var(--nb-ink)] text-center space-y-2">
-                <Trophy className="w-8 h-8 text-amber-500 mx-auto" />
-                <h4 className="nb-headline text-lg">Achievers Being Verified</h4>
-                <p className="text-xs text-[var(--nb-secondary)] max-w-md mx-auto">
-                  Winners and recognized students from recent departmental hackathons will be showcased on this Wall of Fame.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-                {tenantWinners.slice(0, 8).map((w) => (
-                  <div
-                    key={w.winnerId}
-                    className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[3.5px_3.5px_0_var(--nb-ink)] flex flex-col items-center text-center space-y-2.5 relative group hover:-translate-y-1 transition-transform"
-                  >
-                    {/* Position Ribbon */}
-                    <div className="absolute -top-2.5">
-                      <span className="nb-pill-yellow text-[9px] font-mono font-black text-black shadow-[1.5px_1.5px_0_var(--nb-ink)] px-2 py-0.5 uppercase">
-                        {w.position || 'Honoree'}
-                      </span>
-                    </div>
-
-                    {/* Student Photo */}
-                    <div className="w-16 h-16 rounded-full border-2 border-[var(--nb-ink)] overflow-hidden bg-[var(--nb-surface-accent)] shadow-[2px_2px_0_var(--nb-ink)] flex-shrink-0 mt-1">
-                      {w.studentPhoto ? (
-                        <img src={w.studentPhoto} alt={w.studentName} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center font-display text-xl font-bold bg-amber-200 text-black">
-                          {w.studentName?.charAt(0) || 'U'}
+                        <div className="p-4 flex-1 flex flex-col justify-between gap-2.5">
+                          <h3 className="font-semibold text-sm leading-snug line-clamp-2 text-[var(--text-primary)]">
+                            {ev.title}
+                          </h3>
+                          <div className="space-y-1 text-xs text-[var(--text-secondary)] tabular-nums">
+                            <div className="flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
+                              <span>{ev.date}{ev.startTime ? ` · ${ev.startTime}` : ''}</span>
+                            </div>
+                            {ev.venue && (
+                              <div className="flex items-center gap-1.5 truncate">
+                                <MapPin className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
+                                <span className="truncate">{ev.venue}</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </div>
-
-                    {/* Details */}
-                    <div>
-                      <h4 className="font-sans font-black text-sm text-[var(--nb-content)] leading-tight">
-                        {w.studentName}
-                      </h4>
-                      <p className="font-mono text-[10px] font-bold text-[var(--nb-secondary)] mt-0.5">
-                        {w.rollNumber}
-                      </p>
-                    </div>
-
-                    {/* Prize & Event */}
-                    <div className="w-full pt-2 border-t border-[var(--nb-divider)] text-left">
-                      <p className="font-sans font-bold text-xs text-amber-700 dark:text-amber-400 line-clamp-1">
-                        {w.prizeTitle || 'Certificate of Merit'}
-                      </p>
-                      <p className="font-mono text-[9px] text-[var(--nb-secondary)] line-clamp-1 mt-0.5">
-                        {w.eventTitle}
-                      </p>
-                    </div>
+                      </Card>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
+                </section>
+              )}
+
+              {tenantWinners.length > 0 && (
+                <section className="space-y-4">
+                  <div className="flex items-baseline justify-between border-b border-[var(--border-default)] pb-2.5">
+                    <h2 className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
+                      Wall of Fame
+                    </h2>
+                    <span className="text-xs text-[var(--text-secondary)] tabular-nums">
+                      {tenantWinners.length} {tenantWinners.length === 1 ? 'honoree' : 'honorees'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {tenantWinners.slice(0, 8).map((w) => (
+                      <Card key={w.winnerId} className="flex flex-col gap-3 hover:border-[var(--border-strong)] transition-colors">
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-full border border-[var(--border-default)] overflow-hidden bg-[var(--bg-surface-subtle)] shrink-0">
+                            {w.studentPhoto ? (
+                              <img src={w.studentPhoto} alt={w.studentName} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-sm font-bold text-[var(--text-secondary)]">
+                                {w.studentName?.charAt(0) || 'U'}
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <h4 className="font-semibold text-sm text-[var(--text-primary)] truncate">
+                              {w.studentName}
+                            </h4>
+                            <p className="font-mono text-[11px] text-[var(--text-secondary)] truncate">
+                              {w.rollNumber}
+                            </p>
+                          </div>
+                          <Badge variant="warning">{w.position || 'Honoree'}</Badge>
+                        </div>
+                        <div className="pt-2 border-t border-[var(--border-subtle)] text-xs">
+                          <p className="font-medium text-[var(--text-primary)] truncate">
+                            {w.prizeTitle || 'Certificate of Merit'}
+                          </p>
+                          <p className="text-[var(--text-secondary)] truncate mt-0.5">
+                            {w.eventTitle}
+                          </p>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
         </main>
 
-        {/* ── DESKTOP FOOTER ── */}
         {renderFooter()}
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────
-          3. DESKTOP SIGN-IN MODAL (Triggered when user clicks Sign In)
-         ───────────────────────────────────────────────────────────── */}
-      {isLoginModalOpen && (
-        <div
-          className="hidden lg:flex fixed inset-0 z-50 items-center justify-center p-6 bg-black/65 backdrop-blur-xs"
-          onClick={() => setIsLoginModalOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-md bg-[var(--nb-surface)] border-[2.5px] border-[var(--nb-ink)] shadow-[10px_10px_0_var(--nb-ink)] rounded-2xl p-7 max-h-[92vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Close button */}
-            <button
-              type="button"
-              onClick={() => setIsLoginModalOpen(false)}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all absolute top-4 right-4 z-20 shrink-0"
-              title="Close"
-              aria-label="Close login dialog"
-            >
-              <X className="w-4 h-4 stroke-[2.5]" />
-            </button>
+      {/* 3. DESKTOP SIGN-IN DIALOG (Single clean container — no double card wrapping) */}
+      <Dialog
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        title={loginMode === 'admin' ? 'Admin Portal' : 'Sign In'}
+        description={
+          loginMode === 'admin'
+            ? 'Dual-auth gateway for department & platform administrators'
+            : `Sign in to ${selectedTenant?.name || 'NotX Connect'}`
+        }
+        size="sm"
+        mode="dialog"
+      >
+        {renderLoginForm(true)}
+      </Dialog>
 
-            {renderLoginForm(true)}
+      {/* 4. TENANT ADMIN GOOGLE SSO PASSWORD VERIFICATION */}
+      <Dialog
+        isOpen={Boolean(pendingGoogleAdmin)}
+        onClose={() => {
+          if (!googleAdminPasswordLoading) setPendingGoogleAdmin(null);
+        }}
+        title="Admin Verification"
+        description={`${pendingGoogleAdmin?.tenant?.name || 'Department Admin'} • Security Gate`}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div className="p-3.5 bg-[var(--status-warning-bg)] text-[var(--status-warning)] rounded-xl space-y-1">
+            <p className="font-mono text-xs font-semibold">
+              Signed in via Google: <span className="underline">{pendingGoogleAdmin?.googleEmail}</span>
+            </p>
+            <p className="text-xs leading-snug opacity-90">
+              Enter your Tenant Administrator password to confirm administrative privileges.
+            </p>
           </div>
-        </div>
-      )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          4. TENANT ADMIN GOOGLE SSO: ADMIN PASSWORD VERIFICATION PROMPT
-         ───────────────────────────────────────────────────────────── */}
-      {pendingGoogleAdmin && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/70 backdrop-blur-xs"
-          onClick={() => {
-            if (!googleAdminPasswordLoading) setPendingGoogleAdmin(null);
-          }}
-        >
-          <div
-            className="relative w-full max-w-md bg-[var(--nb-surface)] border-[2.5px] border-[var(--nb-ink)] shadow-[10px_10px_0_var(--nb-ink)] rounded-2xl p-6 sm:p-7 space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Close button */}
-            <button
-              type="button"
-              disabled={googleAdminPasswordLoading}
-              onClick={() => setPendingGoogleAdmin(null)}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all absolute top-4 right-4 z-20 shrink-0"
-              title="Cancel"
-            >
-              <X className="w-4 h-4 stroke-[2.5]" />
-            </button>
-
-            {/* Header */}
-            <div className="pb-3 border-b-2 border-[var(--nb-ink)]">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-400 border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-center text-black">
-                  <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
-                </div>
-                <div>
-                  <h3 className="nb-headline text-lg sm:text-xl text-[var(--nb-content)]">
-                    Admin Verification
-                  </h3>
-                  <p className="font-mono text-[10px] sm:text-[11px] text-[var(--nb-secondary)] font-bold uppercase">
-                    {pendingGoogleAdmin.tenant?.name || 'Department Admin'} • Security Gate
-                  </p>
-                </div>
-              </div>
+          {googleAdminPasswordError && (
+            <div role="alert" className="p-3 bg-[var(--status-danger-bg)] text-[var(--status-danger)] rounded-xl text-xs font-medium flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{googleAdminPasswordError}</span>
             </div>
+          )}
 
-            {/* Explanatory banner */}
-            <div className="p-3 bg-amber-500/10 border-2 border-amber-500/50 rounded-xl space-y-1">
-              <p className="font-mono text-xs font-bold text-[var(--nb-content)]">
-                Logged in via Google: <span className="underline">{pendingGoogleAdmin.googleEmail}</span>
-              </p>
-              <p className="text-[11px] text-[var(--nb-secondary)] leading-snug">
-                To protect association administrative privileges, please enter your Tenant Administrator password to complete sign-in.
-              </p>
-            </div>
-
-            {/* Error message */}
-            {googleAdminPasswordError && (
-              <div className="p-3 bg-rose-500/10 border-2 border-rose-600 rounded-lg text-xs font-bold text-rose-600 flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{googleAdminPasswordError}</span>
-              </div>
-            )}
-
-            {/* Form */}
-            <form onSubmit={handleVerifyGoogleAdminPassword} className="space-y-4">
-              <div>
-                <label className="block text-[11px] font-mono font-bold uppercase mb-1.5 text-[var(--nb-content)]">
-                  Tenant Admin Password *
-                </label>
-                <div className="relative">
-                  <input
-                    type={showGoogleAdminPassword ? 'text' : 'password'}
-                    value={googleAdminPasswordInput}
-                    onChange={(e) => setGoogleAdminPasswordInput(e.target.value)}
-                    placeholder="Enter your administrator password"
-                    className="w-full py-2.5 pl-3 pr-10 text-xs sm:text-sm font-mono rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)] focus:outline-none"
-                    autoFocus
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowGoogleAdminPassword(!showGoogleAdminPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--nb-secondary)] hover:text-[var(--nb-content)] cursor-pointer"
-                  >
-                    {showGoogleAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex gap-2 pt-1">
+          <form onSubmit={handleVerifyGoogleAdminPassword} className="space-y-4">
+            <Input
+              label="Tenant Admin Password"
+              type={showGoogleAdminPassword ? 'text' : 'password'}
+              value={googleAdminPasswordInput}
+              onChange={(e) => setGoogleAdminPasswordInput(e.target.value)}
+              placeholder="Enter your administrator password"
+              rightElement={
                 <button
                   type="button"
-                  disabled={googleAdminPasswordLoading}
-                  onClick={() => setPendingGoogleAdmin(null)}
-                  className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-surface-accent)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] cursor-pointer hover:bg-[var(--nb-surface)]"
+                  onClick={() => setShowGoogleAdminPassword(!showGoogleAdminPassword)}
+                  aria-label={showGoogleAdminPassword ? 'Hide password' : 'Show password'}
+                  className="p-1.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
-                  Cancel
+                  {showGoogleAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
-                <button
-                  type="submit"
-                  disabled={googleAdminPasswordLoading}
-                  className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-amber-400 text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] hover:bg-amber-300 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  {googleAdminPasswordLoading ? (
-                    <span className="w-4 h-4 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <>
-                      <span>Verify & Enter</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
+              }
+              autoFocus
+              required
+            />
+
+            <div className="flex gap-2.5 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                className="flex-1"
+                disabled={googleAdminPasswordLoading}
+                onClick={() => setPendingGoogleAdmin(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                className="flex-1"
+                loading={googleAdminPasswordLoading}
+                rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+              >
+                Verify & Enter
+              </Button>
+            </div>
+          </form>
         </div>
-      )}
+      </Dialog>
     </>
   );
 }
