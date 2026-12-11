@@ -85,14 +85,16 @@ export default defineConfig(() => {
               if (id.includes('firebase')) {
                 return 'vendor-firebase';
               }
-              if (id.includes('react') || id.includes('scheduler')) {
+              if (
+                id.includes('react') ||
+                id.includes('scheduler') ||
+                id.includes('framer-motion') ||
+                id.includes('motion')
+              ) {
                 return 'vendor-react';
               }
               if (id.includes('lucide-react')) {
                 return 'vendor-icons';
-              }
-              if (id.includes('motion')) {
-                return 'vendor-motion';
               }
               if (id.includes('html5-qrcode')) {
                 return 'vendor-scanner';

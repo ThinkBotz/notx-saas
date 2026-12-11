@@ -1415,9 +1415,9 @@ export default function LoginView({
          ───────────────────────────────────────────────────────────── */}
       <div className="lg:hidden h-full min-h-[100dvh] w-full flex flex-col overflow-y-auto overflow-x-hidden no-scrollbar overscroll-y-contain bg-[var(--nb-bg)] text-[var(--nb-content)] select-none [-webkit-overflow-scrolling:touch]">
 
-        {/* ── MOBILE TOP HERO STRIP (CultVibe Curved Editorial Hero) ── */}
+        {/* ── MOBILE FULL-VIEW EDITORIAL HERO (CultVibe × Hyperactive) ── */}
         <div
-          className="flex-shrink-0 flex flex-col justify-between min-h-[440px] sm:min-h-[480px] px-5 pt-7 pb-0 transition-colors duration-300 relative rounded-b-[36px] shadow-[0_18px_40px_-10px_rgba(11,11,13,0.22)] overflow-hidden"
+          className="flex-shrink-0 flex flex-col justify-between min-h-[100dvh] px-5 pt-6 pb-0 transition-colors duration-300 relative rounded-b-[38px] shadow-[0_20px_44px_-10px_rgba(11,11,13,0.25)] overflow-hidden"
           style={{
             background: currentTheme.heroBg,
             color: currentTheme.heroFg
@@ -1432,8 +1432,8 @@ export default function LoginView({
             }}
           />
 
-          {/* Hero Editorial Content */}
-          <div className="relative z-10 space-y-4 w-full">
+          {/* Evenly Distributed Full-Viewport Hero Content */}
+          <div className="relative z-10 flex-1 flex flex-col justify-evenly gap-3 py-2 w-full">
             {/* Top Row: Selected Department Logo + Status + Primary Sign In Button */}
             <div className="flex items-center justify-between gap-3 w-full">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1452,11 +1452,9 @@ export default function LoginView({
                       </span>
                     )}
                   </div>
-                  {(selectedTenant?.institution || selectedTenant?.branding?.institution) && (
-                    <p className="text-[10.5px] font-semibold opacity-75 truncate mt-0.5">
-                      {selectedTenant?.institution || selectedTenant?.branding?.institution}
-                    </p>
-                  )}
+                  <p className="text-[10.5px] font-semibold opacity-75 truncate mt-0.5">
+                    {selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Portal` : 'Official Association Portal'}
+                  </p>
                 </div>
               </div>
 
@@ -1470,40 +1468,86 @@ export default function LoginView({
               </button>
             </div>
 
-            <div className="space-y-1.5 pt-1">
+            {/* Title & Feature Pills */}
+            <div className="space-y-2.5">
               <h1
-                className="mx-display leading-[0.96] tracking-tight break-words text-4xl xs:text-[42px]"
+                className="mx-display leading-[0.95] tracking-tight break-words text-4xl xs:text-[44px]"
                 style={{ color: currentTheme.heroFg }}
               >
                 {selectedTenant?.name || 'NOTX'}
               </h1>
-              <p className="text-xs sm:text-sm font-medium opacity-80 max-w-sm leading-relaxed">
-                {selectedTenant?.branding?.loginHeroText || (selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Portal` : 'Universal department pass verification, live notifications, and digital credentials.')}
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="px-2.5 py-1 rounded-full bg-[#F472B6] text-[#0B0B0D] font-mono text-[8.5px] font-black uppercase inline-flex items-center gap-1">
+                  <Zap className="w-2.5 h-2.5" />
+                  Digital Passes
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-[#0047FF] text-white font-mono text-[8.5px] font-black uppercase inline-flex items-center gap-1">
+                  <Bell className="w-2.5 h-2.5" />
+                  Live Notices
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[8.5px] font-black uppercase inline-flex items-center gap-1">
+                  <Award className="w-2.5 h-2.5" />
+                  Wall of Fame
+                </span>
+              </div>
+            </div>
+
+            {/* Association Notice Card */}
+            <div className="rounded-[24px] bg-white/95 text-[#0B0B0D] p-4 shadow-md space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#52525B] inline-flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-[#0047FF]" />
+                  Association Notice
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[8.5px] font-black uppercase">
+                  Latest
+                </span>
+              </div>
+              <p className="font-sans text-xs font-semibold text-[#0B0B0D] leading-relaxed">
+                {selectedTenant?.branding?.loginHeroText || 'Universal department pass verification, live notifications, and digital credentials.'}
               </p>
             </div>
 
             {/* Expressive 3 Department Stat Cards */}
-            <div className="grid grid-cols-3 gap-2.5 w-full pt-2">
-              <div className="py-3 px-2 rounded-[22px] bg-white/95 text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
+            <div className="grid grid-cols-3 gap-2.5 w-full">
+              <div className="py-3.5 px-2 rounded-[22px] bg-white/95 text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
                 <span className="w-2 h-2 rounded-full bg-[#0047FF] mb-1" />
                 <span className="mx-metric text-xl font-black leading-none">{tenantMembersCount}</span>
                 <span className="font-mono text-[8.5px] font-bold text-[#52525B] uppercase tracking-wider mt-1">Members</span>
               </div>
-              <div className="py-3 px-2 rounded-[22px] bg-[#DAFB71] text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
+              <div className="py-3.5 px-2 rounded-[22px] bg-[#DAFB71] text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
                 <span className="w-2 h-2 rounded-full bg-[#0B0B0D] mb-1" />
                 <span className="mx-metric text-xl font-black leading-none">{tenantEvents.length}</span>
                 <span className="font-mono text-[8.5px] font-bold text-[#0B0B0D]/80 uppercase tracking-wider mt-1">Events</span>
               </div>
-              <div className="py-3 px-2 rounded-[22px] bg-white/95 text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
+              <div className="py-3.5 px-2 rounded-[22px] bg-white/95 text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
                 <span className="w-2 h-2 rounded-full bg-[#F472B6] mb-1" />
                 <span className="mx-metric text-xl font-black leading-none">{tenantWinners.length}</span>
                 <span className="font-mono text-[8.5px] font-bold text-[#52525B] uppercase tracking-wider mt-1">Honorees</span>
               </div>
             </div>
+
+            {/* Affiliated Institution Card */}
+            {(selectedTenant?.institution || selectedTenant?.branding?.institution) && (
+              <div className="rounded-[22px] bg-white/95 text-[#0B0B0D] p-3.5 shadow-md flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#0047FF] text-white flex items-center justify-center shrink-0">
+                  <School className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="font-mono text-[8.5px] font-bold uppercase tracking-wider text-[#52525B] block">
+                    Affiliated Institution
+                  </span>
+                  <p className="font-sans font-extrabold text-xs text-[#0B0B0D] truncate">
+                    {selectedTenant?.institution || selectedTenant?.branding?.institution}
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Spacious Mobile Animated Crowd Canvas */}
-          <div className="relative w-[calc(100%+2.5rem)] -mx-5 mt-5 h-[155px] sm:h-[180px] pointer-events-none overflow-hidden">
+          {/* Zone 3: Mobile Animated Crowd Canvas */}
+          <div className="relative w-[calc(100%+2.5rem)] -mx-5 mt-2 h-[185px] sm:h-[215px] pointer-events-none overflow-hidden">
             <CrowdCanvas
               src="/images/peeps/all-peeps.png"
               rows={15}
