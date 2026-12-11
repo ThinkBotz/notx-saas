@@ -1493,6 +1493,37 @@ export default function LoginView({
               </div>
             </div>
 
+            {/* Department Selector Card (Placed in Hero for Instant Access) */}
+            <button
+              type="button"
+              onClick={() => setIsDeptPickerOpen(true)}
+              className="w-full text-left rounded-[22px] bg-white/95 text-[#0B0B0D] p-3 shadow-md flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#0047FF] text-white flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-[8.5px] font-bold uppercase tracking-wider text-[#52525B]">
+                      Switch Department
+                    </span>
+                    {selectedTenant?.shortCode && (
+                      <span className="px-1.5 py-0.2 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[8px] font-black uppercase">
+                        {selectedTenant.shortCode}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-sans font-extrabold text-xs sm:text-sm text-[#0B0B0D] truncate mt-0.5">
+                    {selectedTenant?.name || 'NOTX'}
+                  </p>
+                </div>
+              </div>
+              <span className="w-8 h-8 rounded-full bg-[#0B0B0D]/10 text-[#0B0B0D] flex items-center justify-center shrink-0">
+                <ChevronDown className="w-4 h-4" />
+              </span>
+            </button>
+
             {/* Association Notice Card */}
             <div className="rounded-[24px] bg-white/95 text-[#0B0B0D] p-4 shadow-md space-y-1.5">
               <div className="flex items-center justify-between gap-2">
@@ -1547,7 +1578,7 @@ export default function LoginView({
           </div>
 
           {/* Zone 3: Mobile Animated Crowd Canvas */}
-          <div className="relative w-[calc(100%+2.5rem)] -mx-5 mt-2 h-[185px] sm:h-[215px] pointer-events-none overflow-hidden">
+          <div className="relative w-[calc(100%+2.5rem)] -mx-5 mt-2 h-[165px] sm:h-[190px] pointer-events-none overflow-hidden">
             <CrowdCanvas
               src="/images/peeps/all-peeps.png"
               rows={15}
@@ -1557,39 +1588,8 @@ export default function LoginView({
           </div>
         </div>
 
-        {/* ── MOBILE SHOWCASE (Events, Dept Switcher & Wall of Fame; Sign-In opens from top-right button) ── */}
-        <div className="relative z-20 flex-1 flex flex-col px-4 pt-4 pb-8 space-y-5">
-
-          {/* Department Selector Card (Custom Picker Trigger) */}
-          <button
-            type="button"
-            onClick={() => setIsDeptPickerOpen(true)}
-            className="w-full text-left bg-[var(--nb-surface)] rounded-[24px] p-3.5 border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-[#0047FF] text-white flex items-center justify-center shrink-0 shadow-sm">
-                <Building2 className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--nb-secondary)]">
-                    Department
-                  </span>
-                  {selectedTenant?.shortCode && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[8.5px] font-black uppercase">
-                      {selectedTenant.shortCode}
-                    </span>
-                  )}
-                </div>
-                <p className="font-sans font-extrabold text-sm text-[var(--nb-content)] truncate mt-0.5">
-                  {selectedTenant?.name || 'NOTX'}
-                </p>
-              </div>
-            </div>
-            <span className="w-9 h-9 rounded-full bg-[var(--nb-surface-accent)] text-[var(--nb-content)] flex items-center justify-center shrink-0">
-              <ChevronDown className="w-4 h-4" />
-            </span>
-          </button>
+        {/* ── MOBILE SHOWCASE (Events & Wall of Fame; Dept Switcher & Sign-In in Hero) ── */}
+        <div className="relative z-20 flex-1 flex flex-col px-4 pt-5 pb-8 space-y-5">
 
           {/* Mobile Events Showcase Carousel */}
           <section className="space-y-2.5">
