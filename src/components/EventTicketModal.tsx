@@ -6,7 +6,8 @@ import {
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { fireConfetti } from '../utils/confetti';
-import { downloadElementAsPng } from '../utils/exportElement';
+import { downloadElementAsPng, downloadElementAsPdf } from '../utils/exportElement';
+import { notifyUser } from '../utils/notify';
 import { DepartmentEvent, EventRegistration, UserProfile, AppBranding, DEFAULT_BRANDING } from '../types';
 
 interface EventTicketModalProps {
@@ -26,6 +27,7 @@ export default function EventTicketModal({
 }: EventTicketModalProps) {
   const [copied, setCopied] = useState(false);
   const [savingImage, setSavingImage] = useState(false);
+  const [savingPdf, setSavingPdf] = useState(false);
   const passRef = useRef<HTMLDivElement>(null);
 
   const handleSaveImage = async () => {
@@ -36,8 +38,23 @@ export default function EventTicketModal({
       await downloadElementAsPng(passRef.current, `${safeName}-pass-${ticketNumber}.png`);
     } catch (err) {
       console.error('Failed to export pass image:', err);
+      void notifyUser({ title: 'Export Failed', message: 'Could not save pass image. Please try again.', tone: 'rose' });
     } finally {
       setSavingImage(false);
+    }
+  };
+
+  const handleSavePdf = async () => {
+    if (!passRef.current || savingPdf) return;
+    setSavingPdf(true);
+    try {
+      const safeName = (event.title || 'event-pass').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      await downloadElementAsPdf(passRef.current, `${safeName}-pass-${ticketNumber}.pdf`);
+    } catch (err) {
+      console.error('Failed to export pass PDF:', err);
+      window.print();
+    } finally {
+      setSavingPdf(false);
     }
   };
 
@@ -184,6 +201,7 @@ export default function EventTicketModal({
                 <img 
                   src={event.posterImage || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80'} 
                   alt={event.title} 
+                  crossOrigin="anonymous"
                   className="w-full h-full object-cover" 
                 />
               </div>
@@ -285,6 +303,7 @@ export default function EventTicketModal({
               <img 
                 src={qrUrl} 
                 alt="Entry QR Pass" 
+                crossOrigin="anonymous"
                 className="w-full h-full object-contain select-none pointer-events-none" 
                 referrerPolicy="no-referrer"
               />
@@ -351,11 +370,12 @@ export default function EventTicketModal({
 
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/10 text-white hover:bg-white/20 font-mono text-[10px] font-bold uppercase flex items-center gap-1.5 border border-white/20 transition-colors cursor-pointer"
+                onClick={handleSavePdf}
+                disabled={savingPdf}
+                className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/10 text-white hover:bg-white/20 font-mono text-[10px] font-bold uppercase flex items-center gap-1.5 border border-white/20 transition-colors cursor-pointer disabled:opacity-60"
               >
                 <Printer className="w-3.5 h-3.5" />
-                PDF
+                {savingPdf ? 'Saving...' : 'PDF'}
               </button>
             </div>
           </div>

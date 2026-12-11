@@ -24,6 +24,7 @@
     "html-to-image": "^1.11.13",
     "html5-qrcode": "^2.3.8",
     "js-sha256": "^1.0.0",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",

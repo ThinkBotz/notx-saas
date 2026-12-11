@@ -24,7 +24,7 @@ import CertificateRecipientsModal from './CertificateRecipientsModal';
 import CertificateVerificationModal from './CertificateVerificationModal';
 import EventTicketModal from './EventTicketModal';
 import { hashPassword } from '../utils/auth';
-import { downloadElementAsPng } from '../utils/exportElement';
+import { downloadElementAsPng, downloadElementAsPdf } from '../utils/exportElement';
 import { notifyUser } from '../utils/notify';
 
 interface ProfileViewProps {
@@ -1472,7 +1472,12 @@ export default function ProfileView({
                         onClick={async () => {
                           const el = document.getElementById('digital-certificate-card');
                           const safeTitle = (activeCertEvent.title || 'certificate').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-                          await downloadElementAsPng(el, `${safeTitle}-certificate-${certId}.png`).catch((e) => console.error('Cert PNG export error:', e));
+                          try {
+                            await downloadElementAsPng(el, `${safeTitle}-certificate-${certId}.png`);
+                          } catch (e) {
+                            console.error('Cert PNG export error:', e);
+                            void notifyUser({ title: 'Export Failed', message: 'Could not save certificate image.', tone: 'rose' });
+                          }
                         }}
                         className="w-full nb-btn-ghost py-2.5 px-3 text-xs font-bold uppercase tracking-wider justify-center cursor-pointer"
                         style={{ border: '1.5px solid var(--nb-ink)' }}
@@ -1481,10 +1486,19 @@ export default function ProfileView({
                       </button>
                       <button 
                         type="button"
-                        onClick={() => window.print()}
+                        onClick={async () => {
+                          const el = document.getElementById('digital-certificate-card');
+                          const safeTitle = (activeCertEvent.title || 'certificate').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                          try {
+                            await downloadElementAsPdf(el, `${safeTitle}-certificate-${certId}.pdf`);
+                          } catch (e) {
+                            console.error('Cert PDF export error:', e);
+                            window.print();
+                          }
+                        }}
                         className="w-full nb-btn py-2.5 px-3 text-xs font-bold uppercase tracking-wider justify-center cursor-pointer"
                       >
-                        Save PDF / Print
+                        Save as PDF
                       </button>
                     </div>
                   </div>

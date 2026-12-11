@@ -306,26 +306,6 @@ export default function MembersView({
 
   return (
     <div className="flex-1 overflow-y-auto px-4 py-4 pb-36 sm:pb-32 space-y-6 bg-transparent text-[var(--nb-content)]">
-      
-      {/* Title (Compact Hyperactive Cobalt Hero) */}
-      <div 
-        className="p-4 rounded-[24px] bg-[#0047FF] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_14px_30px_-8px_rgba(0,71,255,0.35)]"
-      >
-        <div>
-          <h3 className="mx-display text-xl sm:text-2xl leading-none text-white">Association Directory</h3>
-          <p className="text-xs font-medium mt-1 text-white/80">
-            Meet the thinkers and creators powering {branding.appName || activeTenant?.name || 'NOTX'} {branding.tagline || 'Connect'}
-          </p>
-        </div>
-        <a
-          href="/associates"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-xs font-black active:scale-95 transition-transform self-start sm:self-auto cursor-pointer"
-        >
-          <span>LANYARD ID BADGES</span>
-          <span>&rarr;</span>
-        </a>
-      </div>
-
       {/* 0. Platform Builders & Engineering Team (Globally Managed by Super Admin) */}
       {(() => {
         const devConfig = propDevConfig || internalDevConfig || DEFAULT_PLATFORM_DEV_CONFIG;
