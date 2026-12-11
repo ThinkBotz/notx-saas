@@ -45,6 +45,8 @@ import {
 import { isSessionExpired, recordUserActivity, clearUserSession } from './utils/auth';
 
 import { PWAUpdateToast } from './components/PWAUpdateToast';
+import { GlobalNotificationToast } from './components/GlobalNotificationToast';
+import { notifyUser } from './utils/notify';
 import { TenantContext, TenantContextType } from './context/TenantContext';
 import { TenantLayout, ViewLoadingFallback } from './layouts/TenantLayout';
 
@@ -468,16 +470,17 @@ export default function App() {
     }
   }, [currentUser?.uid, currentUser?.rollNumber, currentUser?.role, currentUser?.isSuperAdmin, activeTenantId]);
 
-  const refreshAllData = async (tenantIdToFetch?: string) => {
+  const refreshAllData = async (tenantIdToFetch?: string, userOverride?: UserProfile) => {
     setIsDataLoading(true);
     try {
       const tId = tenantIdToFetch !== undefined ? tenantIdToFetch : activeTenantId;
+      const effectiveUser = userOverride || currentUser;
       const canViewAllTenantUsers = Boolean(
-        currentUser?.isSuperAdmin || 
-        currentUser?.role === 'admin' || 
-        currentUser?.role === 'associate' || 
-        currentUser?.role === 'coordinator' || 
-        currentUser?.role === 'president'
+        effectiveUser?.isSuperAdmin || 
+        effectiveUser?.role === 'admin' || 
+        effectiveUser?.role === 'associate' || 
+        effectiveUser?.role === 'coordinator' || 
+        effectiveUser?.role === 'president'
       );
 
       const [u, e, r, g, a, config, tenantData] = await Promise.all([
@@ -485,7 +488,7 @@ export default function App() {
         fetchEvents(tId),
         canViewAllTenantUsers 
           ? fetchRegistrations(tId) 
-          : (currentUser ? fetchRegistrationsByStudent(currentUser.uid) : Promise.resolve([])),
+          : (effectiveUser ? fetchRegistrationsByStudent(effectiveUser.uid, effectiveUser.rollNumber) : Promise.resolve([])),
         fetchAlbums(tId),
         fetchAnnouncements(tId),
         getAppConfig(tId),
@@ -541,14 +544,26 @@ export default function App() {
       localStorage.setItem('notx_active_tenant', user.tenantId);
     }
     const isSuper = user.isSuperAdmin || SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase());
+    const targetRoute = isSuper ? '/superadmin' : (targetTenant ? `/${targetTenant}` : '/');
     if (isSuper) {
       setIsOverseeingTenant(false);
       navigate('/superadmin');
     } else {
-      const target = targetTenant ? `/${targetTenant}` : '/';
-      navigate(target);
+      navigate(targetRoute);
     }
-    refreshAllData(targetTenant);
+    refreshAllData(targetTenant, user);
+
+    void notifyUser({
+      title: `Welcome back, ${user.name || user.rollNumber || 'Member'}`,
+      message: `Signed in to ${(targetTenant || 'NOTX').toUpperCase()} portal.`,
+      tone: 'lime',
+      persist: true,
+      userId: user.uid,
+      tenantId: targetTenant || 'cse-aiml',
+      type: 'system',
+      link: targetRoute,
+      actionLabel: 'Home',
+    });
   };
 
   const handleLogout = async () => {
@@ -562,7 +577,148 @@ export default function App() {
     clearUserSession();
     localStorage.removeItem('notx_is_overseeing');
     navigate('/');
+
+    void notifyUser({
+      title: 'Signed Out Safely',
+      message: 'Your session has been cleared on this device.',
+      tone: 'obsidian',
+      browserPush: true,
+    });
   };
+
+  // Installed App (PWA) & Network Connectivity Notifications
+  useEffect(() => {
+    const onAppInstalled = () => {
+      void notifyUser({
+        title: 'NOTX App Installed!',
+        message: 'Ready on your home screen for offline passes & instant alerts.',
+        tone: 'lime',
+        browserPush: true,
+        persist: Boolean(currentUser?.uid),
+        userId: currentUser?.uid,
+        tenantId: activeTenantId || currentUser?.tenantId || 'cse-aiml',
+        type: 'system',
+        link: activeTenantId ? `/${activeTenantId}` : '/',
+      });
+    };
+
+    const onOnline = () => {
+      void notifyUser({
+        title: 'Back Online',
+        message: 'Connection restored — syncing latest events & passes.',
+        tone: 'emerald',
+        durationMs: 3200,
+      });
+    };
+
+    const onOffline = () => {
+      void notifyUser({
+        title: 'Offline Mode Active',
+        message: 'You are offline. Cached passes and views remain available.',
+        tone: 'rose',
+        durationMs: 4500,
+      });
+    };
+
+    window.addEventListener('appinstalled', onAppInstalled);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('appinstalled', onAppInstalled);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [currentUser?.uid, currentUser?.tenantId, activeTenantId]);
+
+  // Automatic Event Start & Registration Deadline Reminder Engine (once per event per day)
+  useEffect(() => {
+    if (!currentUser?.uid || events.length === 0) return;
+
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayKey = todayStart.toISOString().split('T')[0];
+    const storageKey = `notx_reminders_${currentUser.uid}_${todayKey}`;
+
+    let sentKeys: Record<string, boolean> = {};
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw) sentKeys = JSON.parse(raw);
+    } catch {
+      sentKeys = {};
+    }
+
+    const registeredIds = new Set(
+      registrations
+        .filter((r) => r.studentId === currentUser.uid && r.status === 'Registered')
+        .map((r) => r.eventId)
+    );
+    const tid = activeTenantId || currentUser.tenantId || 'cse-aiml';
+    let changed = false;
+
+    const getDayDiff = (dateStr?: string): number | null => {
+      if (!dateStr) return null;
+      const parsed = new Date(dateStr);
+      if (Number.isNaN(parsed.getTime())) return null;
+      const targetDay = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      return Math.round((targetDay.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
+    };
+
+    events.forEach((ev) => {
+      if (ev.tenantId && tid && ev.tenantId.toLowerCase() !== tid.toLowerCase()) return;
+
+      // 1. Reminder before Event Start (Today or Tomorrow for registered students)
+      const startDiff = getDayDiff(ev.date);
+      const startKey = `start_${ev.eventId}`;
+      if (registeredIds.has(ev.eventId) && startDiff !== null && (startDiff === 0 || startDiff === 1) && !sentKeys[startKey]) {
+        sentKeys[startKey] = true;
+        changed = true;
+        void notifyUser({
+          title: `⏰ Event Reminder: ${ev.title}`,
+          message: `Starts ${startDiff === 0 ? 'today' : 'tomorrow'}${ev.startTime ? ` at ${ev.startTime}` : ''} • Have your QR pass ready!`,
+          tone: 'cobalt',
+          persist: true,
+          userId: currentUser.uid,
+          tenantId: tid,
+          type: 'event',
+          link: `/${tid}/events`,
+          actionLabel: 'Pass',
+        });
+      }
+
+      // 2. Registration Deadline Alert (Today or Tomorrow for unregistered students)
+      const deadlineDiff = getDayDiff(ev.registrationDeadline);
+      const deadlineKey = `deadline_${ev.eventId}`;
+      if (
+        !ev.isRegistrationClosed &&
+        !registeredIds.has(ev.eventId) &&
+        deadlineDiff !== null &&
+        (deadlineDiff === 0 || deadlineDiff === 1) &&
+        !sentKeys[deadlineKey]
+      ) {
+        sentKeys[deadlineKey] = true;
+        changed = true;
+        void notifyUser({
+          title: `⏳ Deadline Soon: ${ev.title}`,
+          message: `Registration closes ${deadlineDiff === 0 ? 'today' : 'tomorrow'}! Claim your spot before it locks.`,
+          tone: 'rose',
+          persist: true,
+          userId: currentUser.uid,
+          tenantId: tid,
+          type: 'event',
+          link: `/${tid}/events`,
+          actionLabel: 'Join',
+        });
+      }
+    });
+
+    if (changed) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(sentKeys));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  }, [currentUser?.uid, currentUser?.tenantId, activeTenantId, events, registrations]);
 
   // Provide unified tenant context
   const contextValue: TenantContextType = {
@@ -590,17 +746,24 @@ export default function App() {
     const brandTag = currentBranding.tagline || 'Connect';
     return (
       <div className="h-full w-full bg-[var(--nb-bg)] flex flex-col items-center justify-center p-6 text-center select-none">
-        <BrandLogo branding={currentBranding} size="xl" className="mb-6" />
-        <h2 className="nb-headline text-3xl text-[var(--nb-content)]">
-          {brandName} <span style={{ fontWeight: 500 }}>{brandTag}</span>
+        <div className="relative mb-6">
+          <div className="w-20 h-20 rounded-[28px] bg-[#0B0B0D] flex items-center justify-center shadow-[0_16px_36px_-8px_rgba(11,11,13,0.3)] p-2">
+            <BrandLogo branding={currentBranding} size="lg" />
+          </div>
+          <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white flex items-center justify-center shadow-md">
+            <Loader2 className="w-4 h-4 text-[#0047FF] animate-spin" />
+          </div>
+        </div>
+        <h2 className="mx-display text-3xl text-[var(--nb-content)]">
+          {brandName} <span className="font-semibold opacity-75">{brandTag}</span>
         </h2>
-        <p className="nb-label mt-1" style={{ color: 'var(--nb-tertiary)' }}>
+        <p className="text-xs font-medium mt-1.5 text-[var(--nb-secondary)] max-w-xs">
           {currentBranding.subtitle || 'Multi-Tenant Academic Association Platform'}
         </p>
-        <div className="mt-8 flex items-center gap-2 px-4 py-2 border border-[var(--nb-divider)] rounded-md bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)]">
-          <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--nb-accent)' }} />
-          <span className="nb-label font-mono font-bold text-xs" style={{ color: 'var(--nb-secondary)' }}>
-            {brandName.toUpperCase()} • LOADING...
+        <div className="mt-7 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0B0B0D] text-[#DAFB71] shadow-md">
+          <span className="w-2 h-2 rounded-full bg-[#DAFB71] animate-pulse" />
+          <span className="font-mono font-bold text-[11px] uppercase tracking-wider">
+            {brandName} • Loading
           </span>
         </div>
       </div>
@@ -643,6 +806,7 @@ export default function App() {
     return (
       <>
         <PWAUpdateToast />
+        <GlobalNotificationToast />
         <React.Suspense fallback={<ViewLoadingFallback />}>
           <LoginView 
             branding={currentBranding}
@@ -665,6 +829,7 @@ export default function App() {
     return (
       <>
         <PWAUpdateToast />
+        <GlobalNotificationToast />
         <React.Suspense fallback={<ViewLoadingFallback />}>
           <FirstTimeSetupView 
             user={currentUser} 
@@ -686,6 +851,7 @@ export default function App() {
     return (
       <>
         <PWAUpdateToast />
+        <GlobalNotificationToast />
         <React.Suspense fallback={<ViewLoadingFallback />}>
           <SuperAdminDashboard
             currentUser={currentUser}
@@ -705,6 +871,7 @@ export default function App() {
   return (
     <>
       <PWAUpdateToast />
+      <GlobalNotificationToast />
       <TenantContext.Provider value={contextValue}>
         <Routes>
           {/* Superadmin route */}

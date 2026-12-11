@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   X, Calendar, Clock, MapPin, Users, Check, Copy, 
-  Sparkles, CheckCircle2, ShieldCheck, Download, Share2
+  Sparkles, CheckCircle2, ShieldCheck, Download, Image as ImageIcon, Printer
 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
 import { fireConfetti } from '../utils/confetti';
+import { downloadElementAsPng } from '../utils/exportElement';
 import { DepartmentEvent, EventRegistration, UserProfile, AppBranding, DEFAULT_BRANDING } from '../types';
 
 interface EventTicketModalProps {
@@ -24,6 +25,21 @@ export default function EventTicketModal({
   branding = DEFAULT_BRANDING,
 }: EventTicketModalProps) {
   const [copied, setCopied] = useState(false);
+  const [savingImage, setSavingImage] = useState(false);
+  const passRef = useRef<HTMLDivElement>(null);
+
+  const handleSaveImage = async () => {
+    if (!passRef.current || savingImage) return;
+    setSavingImage(true);
+    try {
+      const safeName = (event.title || 'event-pass').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      await downloadElementAsPng(passRef.current, `${safeName}-pass-${ticketNumber}.png`);
+    } catch (err) {
+      console.error('Failed to export pass image:', err);
+    } finally {
+      setSavingImage(false);
+    }
+  };
 
   // Generate standardized ticket number
   const roll = user?.rollNumber || registration?.rollNumber || 'STU';
@@ -112,6 +128,7 @@ export default function EventTicketModal({
       <div className="relative w-full max-w-[360px] my-auto">
         {/* Pass Ticket Container (Hyperactive Cobalt + White Perforated Pass) */}
         <div 
+          ref={passRef}
           className="print-pass-only w-full flex flex-col bg-white text-[#0B0B0D] rounded-[28px] overflow-hidden relative shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)]"
         >
           {/* Header Strip (Hyperactive Cobalt) */}
@@ -309,7 +326,7 @@ export default function EventTicketModal({
           
           {/* Footer Action Strip (Hyperactive Obsidian + Chartreuse) */}
           <div 
-            className="print-hide print:hidden bg-[#0B0B0D] text-white px-4 py-3 flex justify-between items-center gap-2 border-t-2 border-[var(--nb-ink)]"
+            className="print-hide print:hidden bg-[#0B0B0D] text-white px-3 py-3 flex flex-wrap justify-between items-center gap-2 border-t-2 border-[var(--nb-ink)]"
           >
             <a
               href={getGoogleCalendarUrl()}
@@ -318,16 +335,29 @@ export default function EventTicketModal({
               className="min-h-[40px] px-3 py-1.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black uppercase flex items-center gap-1.5 border border-[#0B0B0D] hover:brightness-95 transition-all cursor-pointer"
             >
               <Calendar className="w-3.5 h-3.5" />
-              Add to Cal
+              Cal
             </a>
 
-            <button
-              onClick={() => window.print()}
-              className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/10 text-white hover:bg-white/20 font-mono text-[10px] font-bold uppercase flex items-center gap-1.5 border border-white/20 transition-colors cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Print / Save
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleSaveImage}
+                disabled={savingImage}
+                className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/15 text-white hover:bg-white/25 font-mono text-[10px] font-bold uppercase flex items-center gap-1.5 border border-white/20 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-[#DAFB71]" />
+                {savingImage ? 'Saving...' : 'Image'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/10 text-white hover:bg-white/20 font-mono text-[10px] font-bold uppercase flex items-center gap-1.5 border border-white/20 transition-colors cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                PDF
+              </button>
+            </div>
           </div>
         </div>
       </div>

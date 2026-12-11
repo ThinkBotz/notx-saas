@@ -346,14 +346,18 @@ export default function AssociatesPage() {
       <main className="max-w-6xl mx-auto w-full px-4 sm:px-8 py-8 sm:py-12 flex-1">
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center text-center select-none">
-            <div className="w-12 h-12 bg-amber-400 border-[2.5px] border-neutral-950 flex items-center justify-center font-display font-black text-sm text-neutral-950 shadow-[var(--shadow-hard)] mb-3">
-              NOTX
+            <div className="relative mb-5">
+              <div className="w-16 h-16 rounded-3xl bg-[#0B0B0D] flex items-center justify-center font-display font-extrabold text-lg text-[#DAFB71] shadow-[0_12px_28px_-6px_rgba(11,11,13,0.28)]">
+                NOTX
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white flex items-center justify-center shadow-md">
+                <Loader2 className="w-3.5 h-3.5 text-[#0047FF] animate-spin" />
+              </div>
             </div>
-            <Loader2 className="w-6 h-6 text-neutral-950 animate-spin mb-2 stroke-[2.5]" />
-            <div className="font-display font-black text-xl text-neutral-950 tracking-wide uppercase">
-              NOTX • LOADING BADGES...
+            <div className="mx-display text-xl text-[var(--nb-content)]">
+              Loading Badges...
             </div>
-            <p className="font-mono text-xs text-neutral-600 mt-1">
+            <p className="font-mono text-xs text-[var(--nb-secondary)] mt-1">
               Synchronizing verified associate registry for {associationName}
             </p>
           </div>

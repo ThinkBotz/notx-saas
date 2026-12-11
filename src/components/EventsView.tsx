@@ -5,9 +5,10 @@ import FlipCard from './FlipCard';
 import HoldButton from './HoldButton';
 import EventTicketModal from './EventTicketModal';
 import { fireConfetti } from '../utils/confetti';
+import { notifyUser } from '../utils/notify';
 import { UserProfile, DepartmentEvent, EventRegistration, IssuedCertificate, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS } from '../types';
 
-import { createEvent, createRegistration, updateRegistrationStatus, updateRegistrationTeamMembers, deleteRegistration, deleteCertificate, deleteEvent, updateEvent, subscribeToCertificates, generateBatchCertificatesForEvent, findUserForLogin } from '../firebase';
+import { createEvent, createRegistration, updateRegistrationStatus, updateRegistrationTeamMembers, deleteRegistration, deleteCertificate, deleteEvent, updateEvent, subscribeToCertificates, generateBatchCertificatesForEvent, findUserForLogin, sendAppNotification } from '../firebase';
 
 interface EventsViewProps {
   user: UserProfile;
@@ -609,13 +610,51 @@ export default function EventsView({
       }
 
       await createRegistration(newReg);
+      const evtTenant = selectedEvent.tenantId || resolvedTenantId || 'cse-aiml';
+      void notifyUser({
+        title: `Pass Ready: ${selectedEvent.title}`,
+        message: selectedEvent.isTeamBased
+          ? `Team "${teamName || 'Unnamed Team'}" registered successfully.`
+          : 'Your digital QR event pass is ready.',
+        tone: 'lime',
+        persist: true,
+        userId: user.uid,
+        tenantId: evtTenant,
+        type: 'registration',
+        link: `/${evtTenant}/events`,
+        actionLabel: 'Pass',
+      });
+
+      if (selectedEvent.isTeamBased && teamMembersInput.length > 0) {
+        teamMembersInput.forEach((member) => {
+          const matched = allUsers.find(
+            (u) => u.rollNumber && member.rollNumber && u.rollNumber.toUpperCase() === member.rollNumber.toUpperCase()
+          );
+          if (matched && matched.uid !== user.uid) {
+            void sendAppNotification({
+              tenantId: evtTenant,
+              userId: matched.uid,
+              title: `Team Invite: ${selectedEvent.title}`,
+              message: `${user.name} added you to team "${teamName || 'Team'}".`,
+              type: 'registration',
+              link: `/${evtTenant}/events`,
+            });
+          }
+        });
+      }
+
       setTeamName('');
       setTeamMembersInput([]);
       refreshRegistrations();
       fireConfetti(3000);
       setShowTicketModal(true);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      void notifyUser({
+        title: 'Registration Failed',
+        message: err?.message || 'Could not save your registration. Please try again.',
+        tone: 'rose',
+      });
     } finally {
       setIsRegistering(false);
     }
@@ -633,6 +672,24 @@ export default function EventsView({
     try {
       await updateRegistrationStatus(regId, newStatus, user.email);
       refreshRegistrations();
+      const targetReg = registrations.find((r) => r.registrationId === regId);
+      if (newStatus === 'Attended' && targetReg) {
+        const evtTenant = selectedEvent?.tenantId || targetReg.tenantId || resolvedTenantId || 'cse-aiml';
+        void sendAppNotification({
+          tenantId: evtTenant,
+          userId: targetReg.studentId,
+          title: `Entry Admitted: ${selectedEvent?.title || 'Event'}`,
+          message: 'Your attendance has been verified and marked Present.',
+          type: 'attendance',
+          link: `/${evtTenant}/events`,
+        });
+        void notifyUser({
+          title: 'Attendance Marked Present',
+          message: `${targetReg.studentName} checked in successfully.`,
+          tone: 'emerald',
+          durationMs: 3000,
+        });
+      }
     } catch (err) {
       console.error(err);
     }
@@ -1108,8 +1165,8 @@ export default function EventsView({
                 : Math.max(1.25, Math.min(1.78, rawAspect));
 
               const cardAspect = clampedAspect.toFixed(3);
-              const cardMaxHeight = isPortrait ? 415 : 265;
-              const cardMinHeight = isPortrait ? 310 : 210;
+              const cardMaxHeight = isPortrait ? 430 : 300;
+              const cardMinHeight = isPortrait ? 320 : 255;
 
               return (
                 <div key={event.eventId} className="w-full">
@@ -1177,86 +1234,78 @@ export default function EventsView({
                       </div>
                     }
                     back={
-                      <div style={{ padding: isPortrait ? 13 : 10 }} className="h-full flex flex-col justify-between overflow-y-auto select-text text-neutral-100">
-                        <div className="space-y-1.5">
-                          {/* Header with category and flip back hint */}
-                          <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
-                            <span className={`text-[9.5px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] uppercase ${event.category === 'Workshops' ? 'nb-pill-blue' :
-                                event.category === 'Hackathons' ? 'nb-pill-purple' :
-                                  event.category === 'Seminars' ? 'nb-pill-green' :
-                                    event.category === 'Cultural Events' ? 'nb-pill-pink' :
-                                      event.category === 'Club Meetings' ? 'nb-pill-coral' : 'nb-pill-yellow'
-                              }`}>
+                      <div className="h-full p-4 bg-gradient-to-br from-[#0047FF] to-[#0035C9] flex flex-col justify-between overflow-y-auto no-scrollbar select-text text-white">
+                        <div className="space-y-3">
+                          {/* Header with category pill and flip-back hint */}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[9.5px] font-mono font-black px-2.5 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] uppercase">
                               {event.category}
                             </span>
-                            <span className="text-[8px] font-mono text-neutral-300 flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded border border-white/20">
-                              <RotateCw className="w-2.5 h-2.5 text-[var(--nb-yellow)]" />
+                            <span className="text-[9.5px] font-mono font-bold text-white flex items-center gap-1 bg-white/15 px-2.5 py-1 rounded-full">
+                              <RotateCw className="w-2.5 h-2.5 text-[#DAFB71]" />
                               Poster
                             </span>
                           </div>
 
+                          {/* Title & Description */}
                           <div>
-                            <h3 className="text-sm sm:text-base font-sans font-extrabold text-white tracking-tight leading-snug line-clamp-2">
+                            <h3 className="mx-display text-lg sm:text-xl text-white tracking-tight leading-tight line-clamp-2">
                               {event.title}
                             </h3>
-                            <p className="text-[9.5px] text-neutral-300 mt-1 line-clamp-2 leading-relaxed">
+                            <p className="text-[11px] text-white/80 mt-1 line-clamp-2 leading-relaxed">
                               {event.description}
                             </p>
                           </div>
 
-                          {/* Quick metadata grid */}
-                          <div className="grid grid-cols-2 gap-1.5 pt-0.5 text-[8.5px]">
-                            <div className="bg-neutral-800/80 border border-white/10 rounded-lg p-1.5">
-                              <span className="text-[7.5px] font-mono text-neutral-400 uppercase flex items-center gap-1">
-                                <Calendar className="w-2.5 h-2.5 text-indigo-400" /> Date & Time
+                          {/* Metadata Bento Grid */}
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="bg-white/15 rounded-[16px] p-2.5">
+                              <span className="text-[8.5px] font-mono text-white/70 uppercase flex items-center gap-1">
+                                <Calendar className="w-2.5 h-2.5 text-[#DAFB71]" /> Date &amp; Time
                               </span>
-                              <span className="font-bold text-white mt-0.5 block truncate">{event.date}</span>
-                              <span className="text-[7.5px] text-neutral-400 font-mono block truncate">{event.startTime}</span>
+                              <span className="font-bold text-[11.5px] text-white mt-1 block truncate">{event.date}</span>
+                              <span className="text-[9.5px] text-white/75 font-mono block truncate">{event.startTime}</span>
                             </div>
 
-                            <div className="bg-neutral-800/80 border border-white/10 rounded-lg p-1.5">
-                              <span className="text-[7.5px] font-mono text-neutral-400 uppercase flex items-center gap-1">
-                                <MapPin className="w-2.5 h-2.5 text-indigo-400" /> Venue
+                            <div className="bg-white/15 rounded-[16px] p-2.5">
+                              <span className="text-[8.5px] font-mono text-white/70 uppercase flex items-center gap-1">
+                                <MapPin className="w-2.5 h-2.5 text-[#DAFB71]" /> Venue
                               </span>
-                              <span className="font-bold text-white mt-0.5 block truncate">{event.venue.split(',')[0]}</span>
-                              <span className="text-[7.5px] text-neutral-400 font-mono block">Campus</span>
+                              <span className="font-bold text-[11.5px] text-white mt-1 block truncate">{event.venue.split(',')[0]}</span>
+                              <span className="text-[9.5px] text-white/75 font-mono block">Campus</span>
                             </div>
                           </div>
 
-                          {/* Extra metadata if vertical room exists (portrait) */}
-                          {isPortrait && (
-                            <div className="space-y-1 text-[8.5px] bg-neutral-900/90 border border-white/10 p-1.5 rounded-lg font-mono">
-                              <div className="flex justify-between items-center text-neutral-400">
-                                <span>Deadline:</span>
-                                <span className="font-bold text-amber-400">{event.registrationDeadline}</span>
-                              </div>
-                              <div className="flex justify-between items-center text-neutral-400">
-                                <span>Student Lead:</span>
-                                <span className="font-medium text-neutral-200 truncate max-w-[120px]">{event.studentCoordinators}</span>
-                              </div>
-                              <div className="flex justify-between items-center text-neutral-400">
-                                <span>Capacity:</span>
-                                <span className="text-violet-400 font-bold">{regCount} / {event.maxParticipants}</span>
-                              </div>
+                          {/* Compact Capacity & Deadline Strip */}
+                          <div className="bg-black/20 rounded-[14px] px-3 py-2 flex items-center justify-between gap-2 text-[9.5px] font-mono">
+                            <span className="text-white/80 truncate">
+                              Due: <strong className="text-[#DAFB71]">{event.registrationDeadline || 'Open'}</strong>
+                            </span>
+                            <span className="text-white/80 shrink-0">
+                              Slots: <strong className="text-white">{regCount}/{event.maxParticipants}</strong>
+                            </span>
+                          </div>
+
+                          {/* Extra Coordinator Info on Portrait Cards */}
+                          {isPortrait && (event.studentCoordinators || eventCoordinators.length > 0) && (
+                            <div className="bg-black/20 rounded-[14px] px-3 py-2 flex items-center justify-between gap-2 text-[9.5px] font-mono text-white/80">
+                              <span className="truncate">Lead: <strong className="text-white">{event.studentCoordinators || 'Assigned'}</strong></span>
                               {eventCoordinators.length > 0 && (
-                                <div className="flex justify-between items-center text-neutral-400 pt-0.5 border-t border-white/5">
-                                  <span>Coordinators:</span>
-                                  <span className="text-indigo-300">{eventCoordinators.length} Assigned</span>
-                                </div>
+                                <span className="text-[#DAFB71] shrink-0">{eventCoordinators.length} Coords</span>
                               )}
                             </div>
                           )}
                         </div>
 
-                        {/* Bottom Actions on back face */}
-                        <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-1.5 mt-1 flex-shrink-0">
-                          {myReg ? (
-                            <div className="flex items-center gap-1">
-                              <span className={`text-[8.5px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 border ${isPendingInvite
-                                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                        {/* Bottom Actions on Back Face */}
+                        <div className="pt-2.5 flex flex-col gap-2 mt-2 flex-shrink-0">
+                          {myReg && (
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className={`text-[9px] font-mono font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${isPendingInvite
+                                  ? 'bg-amber-400 text-[#0B0B0D]'
                                   : myReg.status === 'Attended'
-                                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                                    : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
+                                    ? 'bg-[#DAFB71] text-[#0B0B0D]'
+                                    : 'bg-white text-[#0047FF]'
                                 }`}>
                                 <Check className="w-2.5 h-2.5" />
                                 {isPendingInvite ? 'Invited' : myReg.status}
@@ -1266,9 +1315,9 @@ export default function EventsView({
                                 const myCert = dbCertificates.find(c => c.eventId === event.eventId && (c.studentId === user.uid || (user.rollNumber && c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase())));
                                 const isCertUnlocked = Boolean(myCert && myCert.status !== 'Revoked');
                                 return (
-                                  <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1 border ${isCertUnlocked
-                                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                                      : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                                  <span className={`text-[9px] font-mono font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${isCertUnlocked
+                                      ? 'bg-emerald-400 text-[#0B0B0D]'
+                                      : 'bg-white/20 text-white'
                                     }`} title={isCertUnlocked ? "Official Certificate Generated" : "Certificate Locked - Pending Admin Batch Generation"}>
                                     {isCertUnlocked ? <Award className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
                                     <span>{isCertUnlocked ? 'Cert Issued' : 'Cert Locked'}</span>
@@ -1276,9 +1325,9 @@ export default function EventsView({
                                 );
                               })()}
                             </div>
-                          ) : null}
+                          )}
 
-                          <div className="flex items-center gap-1.5 w-full">
+                          <div className="flex items-center gap-2 w-full">
                             <button
                               data-no-flip="true"
                               onClick={(e) => {
@@ -1286,24 +1335,24 @@ export default function EventsView({
                                 setSelectedEvent(event);
                                 setEventImageIdx(0);
                               }}
-                              className={`flex-1 py-1.5 px-2.5 rounded border border-black/10 text-[10px] font-mono font-bold tracking-tight shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                              className={`flex-1 min-h-[42px] py-2 px-4 rounded-full text-xs font-sans font-extrabold tracking-tight active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
                                 event.isRegistrationClosed
-                                  ? 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
-                                  : 'bg-[var(--nb-yellow)] hover:bg-[#FFE600] text-black'
+                                  ? 'bg-white/20 text-white hover:bg-white/25'
+                                  : 'bg-[#DAFB71] hover:brightness-95 text-[#0B0B0D]'
                               }`}
                             >
-                              {event.isRegistrationClosed ? <Lock className="w-3.5 h-3.5 text-rose-400" /> : <FileText className="w-3.5 h-3.5" />}
-                              <span>{event.isRegistrationClosed ? 'View (Reg Closed)' : 'View Event & Register'}</span>
+                              {event.isRegistrationClosed ? <Lock className="w-3.5 h-3.5 text-rose-200" /> : <FileText className="w-3.5 h-3.5" />}
+                              <span>{event.isRegistrationClosed ? 'View (Closed)' : 'View & Register'}</span>
                             </button>
                             {canToggleRegistration(event) && (
                               <button
                                 data-no-flip="true"
                                 title={event.isRegistrationClosed ? "Re-open Registration" : "Close Registration"}
                                 onClick={(e) => handleToggleRegistrationStatus(event, e)}
-                                className={`px-2 py-1.5 rounded border border-black/10 text-[10px] font-mono font-bold tracking-tight shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                                className={`min-h-[42px] px-3.5 py-2 rounded-full text-xs font-sans font-extrabold tracking-tight active:scale-[0.98] transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0 shadow-sm ${
                                   event.isRegistrationClosed
-                                    ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
-                                    : 'bg-rose-500 hover:bg-rose-400 text-white'
+                                    ? 'bg-emerald-400 hover:bg-emerald-300 text-[#0B0B0D]'
+                                    : 'bg-[#0B0B0D] hover:bg-black text-white'
                                 }`}
                               >
                                 {event.isRegistrationClosed ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
@@ -1331,12 +1380,12 @@ export default function EventsView({
                     maxHeight={cardMaxHeight}
                     minHeight={cardMinHeight}
                     maxWidth="100%"
-                    radius={16}
-                    background="#18181b"
-                    color="#f5f5f5"
+                    radius={26}
+                    background="#0047FF"
+                    color="#ffffff"
                     shadow={true}
-                    shadowColor="#000000"
-                    shadowOpacity={0.3}
+                    shadowColor="#0047FF"
+                    shadowOpacity={0.22}
                     onFlipChange={flipped => console.log('Event card flipped:', event.title, flipped)}
                   />
                 </div>

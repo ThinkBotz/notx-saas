@@ -43,7 +43,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
   onClearedIdsChange
 }) => {
   const navigate = useNavigate();
-  const [filter, setFilter] = useState<'all' | 'unread' | 'important'>('all');
+  const [filter, setFilter] = useState<'all' | 'unread' | 'events' | 'system' | 'important'>('all');
   const [isRequestingPerm, setIsRequestingPerm] = useState(false);
 
   // Cleared/Dismissed notification IDs per user (persisted in localStorage)
@@ -87,8 +87,10 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
 
   const filteredNotifications = activeNotifications.filter(n => {
     if (filter === 'unread') return !n.read;
+    if (filter === 'events') return n.type === 'event' || n.type === 'registration' || n.type === 'attendance';
+    if (filter === 'system') return n.type === 'system' || n.type === 'announcement';
     if (filter === 'important') {
-      return n.type === 'attendance' || n.type === 'promotion' || n.type === 'assignment';
+      return n.type === 'attendance' || n.type === 'promotion' || n.type === 'assignment' || n.type === 'registration';
     }
     return true;
   });
@@ -168,12 +170,16 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
         return <Award className="w-4 h-4 text-amber-600" />;
       case 'assignment':
         return <Calendar className="w-4 h-4 text-blue-600" />;
+      case 'registration':
+        return <Sparkles className="w-4 h-4 text-[#0047FF]" />;
       case 'event':
         return <Sparkles className="w-4 h-4 text-orange-600" />;
       case 'gallery':
         return <Camera className="w-4 h-4 text-purple-600" />;
       case 'announcement':
         return <Megaphone className="w-4 h-4 text-rose-600" />;
+      case 'system':
+        return <ShieldAlert className="w-4 h-4 text-[#0B0B0D]" />;
       default:
         return <Info className="w-4 h-4 text-gray-600" />;
     }
@@ -184,9 +190,11 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
       case 'attendance': return 'ATTENDANCE';
       case 'promotion': return 'PROMOTION';
       case 'assignment': return 'DUTY ASSIGNED';
+      case 'registration': return 'PASS & REG';
       case 'event': return 'EVENT';
       case 'gallery': return 'GALLERY';
       case 'announcement': return 'BROADCAST';
+      case 'system': return 'SYSTEM & AUTH';
       default: return 'NOTX SYSTEM';
     }
   };
@@ -222,63 +230,62 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
 
       {/* Drawer Panel */}
       <div 
-        className="relative w-full max-w-md bg-[var(--nb-surface)] text-[var(--nb-content)] h-full flex flex-col z-10 shadow-2xl border-l-3 border-[var(--nb-ink)] animate-slideInRight"
-        style={{ borderColor: 'var(--nb-ink)' }}
+        className="relative w-full max-w-md bg-[var(--nb-surface)] text-[var(--nb-content)] h-full flex flex-col z-10 shadow-2xl border-l border-[var(--nb-divider)] animate-slideInRight"
       >
-        {/* Header */}
+        {/* Header (Hyperactive Obsidian + Lime) */}
         <div 
-          className="p-4 sm:p-5 border-b border-black/10 bg-[var(--nb-surface-accent)] flex items-center justify-between gap-3 shrink-0"
+          className="p-4 sm:p-5 bg-[#0B0B0D] text-white flex items-center justify-between gap-3 shrink-0"
         >
           <div className="flex items-center gap-2.5">
             <div 
-              className="w-9 h-9 rounded bg-amber-400 border border-black/15 flex items-center justify-center shadow-[var(--shadow-hard-sm)]"
+              className="w-9 h-9 rounded-2xl bg-[#DAFB71] flex items-center justify-center shrink-0"
             >
-              <Bell className="w-5 h-5 text-black" />
+              <Bell className="w-5 h-5 text-[#0B0B0D]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="nb-headline text-lg sm:text-xl tracking-tight leading-none">
-                  NOTIFICATIONS
+                <h2 className="mx-display text-lg sm:text-xl tracking-tight leading-none text-white">
+                  Notifications
                 </h2>
                 {unreadCount > 0 && (
-                  <span className="bg-rose-500 text-white font-mono font-black text-[10px] px-2 py-0.5 rounded-full border border-black shadow-[var(--shadow-hard-sm)]">
+                  <span className="bg-[#DAFB71] text-[#0B0B0D] font-mono font-black text-[10px] px-2 py-0.5 rounded-full">
                     {unreadCount} NEW
                   </span>
                 )}
               </div>
-              <p className="text-[11px] font-mono text-[var(--nb-secondary)] mt-0.5">
-                Realtime Activity & Live Alerts
+              <p className="text-[11px] font-mono text-white/65 mt-0.5">
+                Auth, Passes, Attendance &amp; PWA Alerts
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="nb-btn text-[11px] font-mono font-bold uppercase px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer bg-white text-black hover:bg-neutral-100 shadow-[var(--shadow-hard-sm)]"
+                className="min-h-[36px] rounded-full text-[10px] font-mono font-bold uppercase px-2.5 py-1 flex items-center gap-1 cursor-pointer bg-white/15 text-white hover:bg-white/25 transition-colors"
                 title="Mark all as read"
               >
-                <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="hidden sm:inline">Mark Read</span>
+                <CheckCheck className="w-3.5 h-3.5 text-[#DAFB71]" />
+                <span className="hidden sm:inline">Read</span>
               </button>
             )}
             {activeNotifications.length > 0 && (
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="nb-btn text-[11px] font-mono font-bold uppercase px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer bg-rose-50 text-rose-700 hover:bg-rose-100 border border-black shadow-[var(--shadow-hard-sm)]"
+                className="min-h-[36px] rounded-full text-[10px] font-mono font-bold uppercase px-2.5 py-1 flex items-center gap-1 cursor-pointer bg-rose-500/20 text-rose-200 hover:bg-rose-500/30 transition-colors"
                 title="Clear all notifications"
               >
-                <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                <span className="hidden sm:inline">Clear All</span>
+                <Trash2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Clear</span>
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="nb-btn-close"
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
               title="Close drawer"
               aria-label="Close notifications drawer"
             >
@@ -287,22 +294,22 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
           </div>
         </div>
 
-        {/* Web Push Permission Banner if not enabled */}
+        {/* Web Push / Installed PWA Permission Banner if not enabled */}
         {hasPushDeniedOrDefault && (
-          <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border-b-2 border-black flex items-start gap-3 text-xs shrink-0">
-            <Volume2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 bg-[#0047FF] text-white flex items-start gap-3 text-xs shrink-0">
+            <Volume2 className="w-4 h-4 text-[#DAFB71] shrink-0 mt-0.5" />
             <div className="flex-1">
-              <p className="font-bold text-black dark:text-amber-200 leading-snug">
-                Enable Instant Browser Push
+              <p className="font-bold text-white leading-snug">
+                Enable Instant Device &amp; PWA Alerts
               </p>
-              <p className="text-[11px] text-neutral-600 dark:text-neutral-300 mt-0.5">
-                Receive instant sound & screen alerts for attendance check-ins, event announcements, and role promotions.
+              <p className="text-[11px] text-white/80 mt-0.5">
+                Get live notifications for sign-ins, event passes, attendance check-ins, and app updates.
               </p>
               <button
                 type="button"
                 onClick={handleEnableBrowserPush}
                 disabled={isRequestingPerm}
-                className="mt-2 text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-black border border-black shadow-[var(--shadow-hard-sm)] cursor-pointer"
+                className="mt-2 min-h-[34px] text-[10px] font-mono font-black uppercase px-3 py-1 rounded-full bg-[#DAFB71] hover:brightness-95 text-[#0B0B0D] cursor-pointer"
               >
                 {isRequestingPerm ? 'Requesting...' : 'Turn On Live Alerts'}
               </button>
@@ -310,41 +317,28 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
           </div>
         )}
 
-        {/* Filter Pills */}
-        <div className="px-4 py-2.5 border-b-2 border-neutral-200 dark:border-neutral-800 flex items-center gap-2 shrink-0 bg-[var(--nb-surface)]">
-          <button
-            type="button"
-            onClick={() => setFilter('all')}
-            className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
-              filter === 'all'
-                ? 'bg-black text-white border-black shadow-[var(--shadow-hard-sm)]'
-                : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
-            }`}
-          >
-            All ({activeNotifications.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('unread')}
-            className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
-              filter === 'unread'
-                ? 'bg-rose-600 text-white border-black shadow-[var(--shadow-hard-sm)]'
-                : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
-            }`}
-          >
-            Unread ({unreadCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter('important')}
-            className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
-              filter === 'important'
-                ? 'bg-amber-400 text-black border-black shadow-[var(--shadow-hard-sm)]'
-                : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
-            }`}
-          >
-            Milestones
-          </button>
+        {/* Scrollable Filter Pills */}
+        <div className="px-4 py-2.5 border-b border-[var(--nb-divider)] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 bg-[var(--nb-surface)]">
+          {[
+            { id: 'all', label: `All (${activeNotifications.length})` },
+            { id: 'unread', label: `Unread (${unreadCount})` },
+            { id: 'events', label: 'Passes & Events' },
+            { id: 'system', label: 'Auth & System' },
+            { id: 'important', label: 'Milestones' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id as typeof filter)}
+              className={`shrink-0 text-[11px] font-mono font-bold px-3 py-1.5 rounded-full transition-all cursor-pointer ${
+                filter === tab.id
+                  ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-sm'
+                  : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {/* Notification List */}

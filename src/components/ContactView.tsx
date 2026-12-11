@@ -23,6 +23,7 @@ import {
 import { UserProfile, SupportInfo, DEFAULT_SUPPORT_INFO, SupportTicket, TicketCategory, TicketStatus } from '../types';
 import EditSupportBoxModal from './EditSupportBoxModal';
 import { createSupportTicket, subscribeToUserTickets, addTicketReply, markTicketRead } from '../firebase';
+import { notifyUser } from '../utils/notify';
 
 interface ContactViewProps {
   user: UserProfile;
@@ -104,6 +105,17 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
       setCreatedTicket(ticket);
       setSubject('');
       setMessage('');
+      void notifyUser({
+        title: `Ticket #${ticket.readableId || ticket.id} Raised`,
+        message: 'Your query has been logged with the department support desk.',
+        tone: 'cobalt',
+        persist: true,
+        userId: user.uid,
+        tenantId: user.tenantId || 'cse-aiml',
+        type: 'system',
+        link: `/${user.tenantId || 'cse-aiml'}/contact`,
+        actionLabel: 'View',
+      });
     } catch (err: any) {
       console.error('Failed to create support ticket:', err);
       setErrorMessage(err.message || 'Failed to submit ticket. Please check connection and try again.');

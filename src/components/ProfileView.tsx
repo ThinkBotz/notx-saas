@@ -24,6 +24,8 @@ import CertificateRecipientsModal from './CertificateRecipientsModal';
 import CertificateVerificationModal from './CertificateVerificationModal';
 import EventTicketModal from './EventTicketModal';
 import { hashPassword } from '../utils/auth';
+import { downloadElementAsPng } from '../utils/exportElement';
+import { notifyUser } from '../utils/notify';
 
 interface ProfileViewProps {
   user: UserProfile;
@@ -283,6 +285,17 @@ export default function ProfileView({
       setNewPassword('');
       setIsEditing(false);
       refreshUsers();
+      void notifyUser({
+        title: newPassword.trim() ? 'Password & Profile Updated' : 'Profile Updated',
+        message: newPassword.trim()
+          ? 'Your login password and account details were updated securely.'
+          : 'Your account details and avatar have been saved.',
+        tone: newPassword.trim() ? 'cobalt' : 'emerald',
+        persist: Boolean(newPassword.trim()),
+        userId: user.uid,
+        tenantId: user.tenantId || 'cse-aiml',
+        type: 'system',
+      });
     } catch (err) {
       console.error(err);
     }
@@ -1453,12 +1466,27 @@ export default function ProfileView({
                       </button>
                     </div>
 
-                    <button 
-                      onClick={() => window.print()}
-                      className="print-hide print:hidden w-full nb-btn py-2.5 px-4 text-xs font-bold uppercase tracking-wider cursor-pointer"
-                    >
-                      Download / Print PDF Certificate
-                    </button>
+                    <div className="print-hide print:hidden grid grid-cols-2 gap-2">
+                      <button 
+                        type="button"
+                        onClick={async () => {
+                          const el = document.getElementById('digital-certificate-card');
+                          const safeTitle = (activeCertEvent.title || 'certificate').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                          await downloadElementAsPng(el, `${safeTitle}-certificate-${certId}.png`).catch((e) => console.error('Cert PNG export error:', e));
+                        }}
+                        className="w-full nb-btn-ghost py-2.5 px-3 text-xs font-bold uppercase tracking-wider justify-center cursor-pointer"
+                        style={{ border: '1.5px solid var(--nb-ink)' }}
+                      >
+                        Save as Image
+                      </button>
+                      <button 
+                        type="button"
+                        onClick={() => window.print()}
+                        className="w-full nb-btn py-2.5 px-3 text-xs font-bold uppercase tracking-wider justify-center cursor-pointer"
+                      >
+                        Save PDF / Print
+                      </button>
+                    </div>
                   </div>
                 );
               })()}

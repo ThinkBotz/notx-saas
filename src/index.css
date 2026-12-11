@@ -1333,7 +1333,7 @@ select option {
    ========================================================= */
 @media print {
   @page {
-    margin: 10mm;
+    margin: 0;
   }
 
   * {
@@ -1342,61 +1342,70 @@ select option {
   }
 
   html,
-  body {
-    background: #ffffff !important;
+  body,
+  #root {
+    background: transparent !important;
     height: auto !important;
     min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
     overflow: visible !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  body:has(.print-pass-only) *,
-  body:has(.print-cert-only) * {
-    visibility: hidden !important;
-  }
-
-  body:has(.print-pass-only) .floating-dock-container,
-  body:has(.print-cert-only) .floating-dock-container,
-  .print-hide {
+  body:has(.print-pass-only) *:not(script):not(style):not(:has(.print-pass-only)):not(.print-pass-only):not(.print-pass-only *),
+  body:has(.print-cert-only) *:not(script):not(style):not(:has(.print-cert-only)):not(.print-cert-only):not(.print-cert-only *) {
     display: none !important;
   }
 
-  .print-pass-only,
-  .print-pass-only * {
-    visibility: visible !important;
+  body:has(.print-pass-only) *:has(> .print-pass-only),
+  body:has(.print-pass-only) *:has(.print-pass-only):not(html):not(body),
+  body:has(.print-cert-only) *:has(> .print-cert-only),
+  body:has(.print-cert-only) *:has(.print-cert-only):not(html):not(body) {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    display: block !important;
+    transform: none !important;
+  }
+
+  body .print-hide,
+  body .floating-dock-container {
+    display: none !important;
   }
 
   .print-pass-only {
-    position: fixed !important;
-    top: 8mm !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    position: relative !important;
     width: 360px !important;
-    max-width: 94vw !important;
-    margin: 0 !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
     box-shadow: none !important;
-    border: 1.5px solid #0B0B0D !important;
-    z-index: 99999 !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
-  .print-cert-only,
-  .print-cert-only * {
-    visibility: visible !important;
-  }
-
   .print-cert-only {
-    position: fixed !important;
-    top: 8mm !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    position: relative !important;
     width: 100% !important;
     max-width: 680px !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
     box-shadow: none !important;
-    z-index: 99999 !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }

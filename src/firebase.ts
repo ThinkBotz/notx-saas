@@ -1737,7 +1737,7 @@ export async function createEvent(event: DepartmentEvent): Promise<void> {
       title: '⚡ New Event Announced!',
       message: `"${finalEvent.title}" (${finalEvent.category}) is now open for registration! Check guidelines and claim your pass.`,
       type: 'event',
-      link: `/events/${finalEvent.eventId}`
+      link: `/${finalEvent.tenantId}/events`
     }).catch(e => console.warn('Event broadcast notification note:', e));
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -1764,15 +1764,31 @@ export async function fetchRegistrations(tenantId?: string): Promise<EventRegist
   }
 }
 
-export async function fetchRegistrationsByStudent(studentId: string): Promise<EventRegistration[]> {
+export async function fetchRegistrationsByStudent(
+  studentId: string,
+  rollNumber?: string
+): Promise<EventRegistration[]> {
   try {
-    const q = query(collection(db, 'registrations'), where('studentId', '==', studentId));
-    const querySnapshot = await getDocs(q);
-    const registrations: EventRegistration[] = [];
-    querySnapshot.forEach((doc) => {
-      registrations.push(doc.data() as EventRegistration);
+    const cleanId = (studentId || '').trim();
+    const cleanRoll = (rollNumber || '').trim().toUpperCase();
+    const byIdPromise = cleanId
+      ? getDocs(query(collection(db, 'registrations'), where('studentId', '==', cleanId)))
+      : Promise.resolve(null);
+    const byRollPromise = cleanRoll
+      ? getDocs(query(collection(db, 'registrations'), where('rollNumber', '==', cleanRoll)))
+      : Promise.resolve(null);
+
+    const [idSnap, rollSnap] = await Promise.all([byIdPromise, byRollPromise]);
+    const regMap = new Map<string, EventRegistration>();
+    idSnap?.forEach((d) => {
+      const item = d.data() as EventRegistration;
+      regMap.set(item.registrationId || d.id, item);
     });
-    return registrations;
+    rollSnap?.forEach((d) => {
+      const item = d.data() as EventRegistration;
+      regMap.set(item.registrationId || d.id, item);
+    });
+    return Array.from(regMap.values());
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'registrations');
     return [];
@@ -1930,22 +1946,70 @@ export function subscribeToStudentRegistrations(
 ): () => void {
   try {
     const cleanId = (studentId || '').trim();
-    if (!cleanId) {
+    const cleanRoll = (rollNumber || '').trim().toUpperCase();
+    if (!cleanId && !cleanRoll) {
       callback?.([]);
       return () => {};
     }
-    const q = query(collection(db, 'registrations'), where('studentId', '==', cleanId));
-    return onSnapshot(q, (snapshot: any) => {
-      const registrations: EventRegistration[] = [];
-      snapshot.forEach((d: any) => {
-        registrations.push(d.data() as EventRegistration);
-      });
-      registrations.sort((a, b) => new Date(b.appliedAt || 0).getTime() - new Date(a.appliedAt || 0).getTime());
-      callback?.(registrations);
-    }, (error: any) => {
-      console.warn('subscribeToStudentRegistrations error:', error);
-      callback?.([]);
-    });
+
+    const byIdMap = new Map<string, EventRegistration>();
+    const byRollMap = new Map<string, EventRegistration>();
+
+    const emitMerged = () => {
+      const merged = new Map<string, EventRegistration>();
+      byIdMap.forEach((v, k) => merged.set(k, v));
+      byRollMap.forEach((v, k) => merged.set(k, v));
+      const list = Array.from(merged.values()).sort(
+        (a, b) => new Date(b.appliedAt || 0).getTime() - new Date(a.appliedAt || 0).getTime()
+      );
+      callback?.(list);
+    };
+
+    const unsubs: Array<() => void> = [];
+
+    if (cleanId) {
+      const qId = query(collection(db, 'registrations'), where('studentId', '==', cleanId));
+      unsubs.push(
+        onSnapshot(
+          qId,
+          (snapshot: any) => {
+            byIdMap.clear();
+            snapshot.forEach((d: any) => {
+              const item = d.data() as EventRegistration;
+              byIdMap.set(item.registrationId || d.id, item);
+            });
+            emitMerged();
+          },
+          (error: any) => {
+            console.warn('subscribeToStudentRegistrations (studentId) error:', error);
+          }
+        )
+      );
+    }
+
+    if (cleanRoll) {
+      const qRoll = query(collection(db, 'registrations'), where('rollNumber', '==', cleanRoll));
+      unsubs.push(
+        onSnapshot(
+          qRoll,
+          (snapshot: any) => {
+            byRollMap.clear();
+            snapshot.forEach((d: any) => {
+              const item = d.data() as EventRegistration;
+              byRollMap.set(item.registrationId || d.id, item);
+            });
+            emitMerged();
+          },
+          (error: any) => {
+            console.warn('subscribeToStudentRegistrations (rollNumber) error:', error);
+          }
+        )
+      );
+    }
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
   } catch (err) {
     console.warn('Failed to subscribe to student registrations:', err);
     return () => {};
@@ -2154,7 +2218,7 @@ export async function createAnnouncement(announce: Announcement): Promise<void> 
       title: `📢 Announcement: ${finalAnnounce.title}`,
       message: finalAnnounce.content.substring(0, 100) + (finalAnnounce.content.length > 100 ? '...' : ''),
       type: 'announcement',
-      link: '/announcements'
+      link: `/${finalAnnounce.tenantId}/announcements`
     }).catch(e => console.warn('Announcement notification note:', e));
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -3032,6 +3096,17 @@ export async function generateBatchCertificatesForEvent(
 
     await issueCertificate(newCert);
     newlyIssued++;
+
+    if (newCert.studentId) {
+      void sendAppNotification({
+        tenantId: tid,
+        userId: newCert.studentId,
+        title: `🏆 Certificate Issued: ${matchedEvent.title}`,
+        message: `Your verified digital certificate (${certId}) is now unlocked in your Profile.`,
+        type: 'promotion',
+        link: `/${tid}/profile`,
+      }).catch(() => {});
+    }
   }
 
   return { newlyIssued, totalAttended: eventAttendedRegs.length, alreadyIssued };

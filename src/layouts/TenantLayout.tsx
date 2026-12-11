@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { RefreshCw, Loader2, Bell } from 'lucide-react';
 import { useTenantContext } from '../context/TenantContext';
@@ -6,7 +6,8 @@ import BrandLogo from '../components/BrandLogo';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import FloatingDockNav from '../components/FloatingDockNav';
 import { NotificationInboxDrawer } from '../components/NotificationInboxDrawer';
-import { subscribeToUserNotifications } from '../firebase';
+import { subscribeToUserNotifications, sendBrowserNotification } from '../firebase';
+import { emitToast } from '../utils/notify';
 import { SUPER_ADMIN_EMAILS, AppNotification } from '../types';
 
 export const ViewLoadingFallback = () => (
@@ -77,14 +78,43 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
   // Real-time In-App Notifications Feed
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
+  const seenNotifIdsRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     if (!currentUser?.uid) return;
+    seenNotifIdsRef.current = null;
     const unsub = subscribeToUserNotifications(
       currentUser.uid,
       activeTenantId || '',
       (notifs) => {
         setNotifications(notifs);
+        if (seenNotifIdsRef.current === null) {
+          seenNotifIdsRef.current = new Set(notifs.map((n) => n.id));
+          return;
+        }
+        const newlyArrived = notifs.filter(
+          (n) => !n.read && !seenNotifIdsRef.current!.has(n.id)
+        );
+        notifs.forEach((n) => seenNotifIdsRef.current!.add(n.id));
+        if (newlyArrived.length > 0) {
+          const latest = newlyArrived[0];
+          const tone =
+            latest.type === 'announcement'
+              ? 'rose'
+              : latest.type === 'event' || latest.type === 'registration'
+                ? 'cobalt'
+                : latest.type === 'attendance' || latest.type === 'promotion'
+                  ? 'lime'
+                  : 'obsidian';
+          emitToast({
+            title: latest.title,
+            message: latest.message,
+            tone,
+            link: latest.link,
+            actionLabel: 'View',
+          });
+          void sendBrowserNotification(latest.title, latest.message, latest.link);
+        }
       }
     );
     return () => unsub();

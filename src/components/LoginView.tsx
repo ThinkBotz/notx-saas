@@ -23,7 +23,8 @@ import {
   ArrowRight,
   ExternalLink,
   Mail,
-  ShieldCheck
+  ShieldCheck,
+  Check
 } from 'lucide-react';
 import { UserProfile, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS, DepartmentEvent, EventWinner } from '../types';
 import BrandLogo from './BrandLogo';
@@ -45,6 +46,7 @@ import {
 } from '../firebase';
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updatePassword } from 'firebase/auth';
 import { hashPassword, verifyPassword, recordUserActivity } from '../utils/auth';
+import { notifyUser } from '../utils/notify';
 import { resolveTenantTheme, applyTenantTheme } from '../utils/themePresets';
 
 interface LoginViewProps {
@@ -111,6 +113,8 @@ export default function LoginView({
   const [events, setEvents] = useState<DepartmentEvent[]>([]);
   const [winners, setWinners] = useState<EventWinner[]>([]);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [selectedShowcaseEvent, setSelectedShowcaseEvent] = useState<DepartmentEvent | null>(null);
+  const [isDeptPickerOpen, setIsDeptPickerOpen] = useState(false);
 
   // Forgot password modal state
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -840,6 +844,12 @@ export default function LoginView({
       });
 
       setForgotMsg(`Password reset successfully! Your new temporary password is your Roll Number: ${cleanR}. You will be prompted to choose a new password upon login.`);
+      void notifyUser({
+        title: 'Password Reset Complete',
+        message: `Temporary password set to ${cleanR}. Sign in to choose a new password.`,
+        tone: 'emerald',
+        browserPush: true,
+      });
       setForgotRoll('');
       setForgotIdentifier('');
     } catch (err: any) {
@@ -1316,37 +1326,11 @@ export default function LoginView({
 
   // Reusable Neo-Brutalist Footer for Mobile & Desktop
   const renderFooter = () => (
-    <footer className="w-full border-t-[2.5px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] mt-auto flex-shrink-0 transition-colors">
+    <footer className="w-full border-t border-[var(--nb-divider)] bg-[var(--nb-surface)] text-[var(--nb-content)] mt-auto flex-shrink-0 transition-colors">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10">
-          {/* Column 1: About NOTX (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[var(--nb-ink)] text-[var(--nb-surface)] flex items-center justify-center font-display font-black text-sm border border-black/10 shadow-[var(--shadow-hard-sm)]">
-                NX
-              </div>
-              <span className="font-display font-black text-lg tracking-wider text-[var(--nb-content)]">
-                ABOUT NOTX CONNECT
-              </span>
-            </div>
-            <p className="font-sans text-xs sm:text-sm text-[var(--nb-secondary)] leading-relaxed">
-              NotX Connect is a multi-tenant academic and association management platform. Designed for colleges, student associations, hackathons, and technical departments, it delivers instant isolated workspaces, real-time leaderboard statistics, automated event certificate issuance, and streamlined member administration.
-            </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[10px] font-bold text-[var(--nb-secondary)] uppercase">
-              <span className="px-2 py-0.5 rounded border border-[var(--nb-ink)] bg-[var(--nb-surface-accent)]">
-                Multi-Tenant Isolation
-              </span>
-              <span className="px-2 py-0.5 rounded border border-[var(--nb-ink)] bg-[var(--nb-surface-accent)]">
-                Role-Based Access
-              </span>
-              <span className="px-2 py-0.5 rounded border border-[var(--nb-ink)] bg-[var(--nb-surface-accent)]">
-                Enterprise Cloud Security
-              </span>
-            </div>
-          </div>
-
-          {/* Column 2: Active Workspace / System Identity (3 cols) */}
-          <div className="lg:col-span-3 flex flex-col gap-3">
+          {/* Column 1: Active Workspace / System Identity (6 cols) */}
+          <div className="lg:col-span-6 flex flex-col gap-3">
             <h4 className="font-mono text-xs font-black uppercase tracking-wider text-[var(--nb-content)] flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 border border-[var(--nb-ink)]" />
               Platform Instance
@@ -1365,8 +1349,8 @@ export default function LoginView({
             </div>
           </div>
 
-          {/* Column 3: Contact & Direct Support (4 cols) */}
-          <div className="lg:col-span-4 flex flex-col gap-3">
+          {/* Column 2: Contact & Direct Support (6 cols) */}
+          <div className="lg:col-span-6 flex flex-col gap-3">
             <h4 className="font-mono text-xs font-black uppercase tracking-wider text-[var(--nb-content)] flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-amber-500 border border-[var(--nb-ink)]" />
               Contact & Support
@@ -1376,26 +1360,48 @@ export default function LoginView({
             </p>
 
             <div className="flex flex-col gap-2.5 pt-1">
-              {/* Mail Link */}
+              {/* Tenant Contact Email */}
+              {(selectedTenant?.supportInfo?.email || selectedTenant?.adminEmail) && (
+                <a
+                  href={`mailto:${selectedTenant.supportInfo?.email || selectedTenant.adminEmail}`}
+                  className="inline-flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-[var(--nb-divider)] bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[var(--shadow-hard-sm)] transition-all cursor-pointer"
+                  title={`Email ${selectedTenant.name}`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Mail className="w-4 h-4 shrink-0 text-[#0047FF]" />
+                    <span className="truncate">{selectedTenant.supportInfo?.email || selectedTenant.adminEmail}</span>
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] text-[9px] font-black uppercase text-[var(--nb-secondary)] shrink-0">
+                    {selectedTenant.shortCode || 'TENANT'}
+                  </span>
+                </a>
+              )}
+
+              {/* Platform Support Mail Link */}
               <a
                 href="mailto:syedsame2244@gmail.com"
-                className="inline-flex items-center justify-start gap-2.5 px-3.5 py-2 rounded-lg border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer truncate"
+                className="inline-flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-[var(--nb-divider)] bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[var(--shadow-hard-sm)] transition-all cursor-pointer"
                 title="Send Email to NOTX Support"
               >
-                <Mail className="w-4 h-4 shrink-0 text-red-500" />
-                <span className="truncate">syedsame2244@gmail.com</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Mail className="w-4 h-4 shrink-0 text-red-500" />
+                  <span className="truncate">syedsame2244@gmail.com</span>
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] text-[9px] font-black uppercase text-[var(--nb-secondary)] shrink-0">
+                  SUPPORT
+                </span>
               </a>
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar: Copyright & Attribution */}
-        <div className="mt-8 pt-5 border-t border-[var(--nb-divider)] flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[11px] text-[var(--nb-secondary)]">
-          <p>© {new Date().getFullYear()} NotX Connect • Powered by ThinkBotz</p>
-          <p className="flex items-center gap-1.5">
+        {/* Bottom Bar: Unified Association Management & Attribution */}
+        <div className="mt-8 pt-5 border-t border-[var(--nb-divider)] flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-[var(--nb-secondary)] text-center sm:text-left">
+          <p className="flex items-center gap-1.5 font-semibold text-[var(--nb-content)]">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Unified Academic & Association Management
+            Unified Association Management
           </p>
+          <p>Powered by ThinkBotz &amp; Galat Family</p>
         </div>
       </div>
     </footer>
@@ -1407,17 +1413,17 @@ export default function LoginView({
           1. MOBILE VIEW (< 1024px)
           Preserved 100% identically with unified continuous scroll
          ───────────────────────────────────────────────────────────── */}
-      <div className="lg:hidden h-full min-h-[100dvh] w-full flex flex-col overflow-y-auto overscroll-y-contain bg-[var(--nb-bg)] text-[var(--nb-content)] select-none [-webkit-overflow-scrolling:touch]">
+      <div className="lg:hidden h-full min-h-[100dvh] w-full flex flex-col overflow-y-auto overflow-x-hidden no-scrollbar overscroll-y-contain bg-[var(--nb-bg)] text-[var(--nb-content)] select-none [-webkit-overflow-scrolling:touch]">
 
-        {/* ── MOBILE TOP HERO STRIP (CultVibe Curved Header) ── */}
+        {/* ── MOBILE TOP HERO STRIP (CultVibe Curved Editorial Hero) ── */}
         <div
-          className="flex-shrink-0 flex flex-col items-start justify-between p-5 transition-colors duration-300 relative rounded-b-[32px] shadow-[0_14px_32px_-8px_rgba(11,11,13,0.12)]"
+          className="flex-shrink-0 flex flex-col justify-between min-h-[440px] sm:min-h-[480px] px-5 pt-7 pb-0 transition-colors duration-300 relative rounded-b-[36px] shadow-[0_18px_40px_-10px_rgba(11,11,13,0.22)] overflow-hidden"
           style={{
             background: currentTheme.heroBg,
             color: currentTheme.heroFg
           }}
         >
-          {/* Subtle Neo-Brutalist Grid Pattern in background */}
+          {/* Subtle Dot Matrix Texture */}
           <div
             className="absolute inset-0 pointer-events-none opacity-10"
             style={{
@@ -1426,90 +1432,78 @@ export default function LoginView({
             }}
           />
 
-          {/* Logo + Brand Title + Status */}
-          <div className="relative z-10 flex items-center justify-between gap-2 w-full">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="p-1.5 rounded-xl bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] flex-shrink-0">
-                <BrandLogo branding={platformBranding} size="md" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase inline-block">
-                    PLATFORM
-                  </span>
-                  {selectedTenant?.status === 'active' ? (
-                    <span className="nb-pill-green text-[9px] font-mono font-bold text-black shadow-[var(--shadow-hard-sm)] inline-flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 animate-pulse" />
-                      LIVE
+          {/* Hero Editorial Content */}
+          <div className="relative z-10 space-y-4 w-full">
+            {/* Top Row: Selected Department Logo + Status + Primary Sign In Button */}
+            <div className="flex items-center justify-between gap-3 w-full">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-1.5 rounded-2xl bg-white shadow-md flex-shrink-0">
+                  <BrandLogo branding={activeTenantBranding} size="md" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-xs font-mono text-[9px] font-bold uppercase tracking-wider">
+                      {selectedTenant?.shortCode || 'NOTX'}
                     </span>
-                  ) : (
-                    <span className="nb-pill-coral text-[9px] font-mono font-bold text-white shadow-[var(--shadow-hard-sm)]">
-                      OFFLINE
-                    </span>
+                    {selectedTenant?.status === 'active' && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-400/20 text-[#DAFB71] font-mono text-[8.5px] font-bold uppercase inline-flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#DAFB71] animate-pulse" />
+                        LIVE
+                      </span>
+                    )}
+                  </div>
+                  {(selectedTenant?.institution || selectedTenant?.branding?.institution) && (
+                    <p className="text-[10.5px] font-semibold opacity-75 truncate mt-0.5">
+                      {selectedTenant?.institution || selectedTenant?.branding?.institution}
+                    </p>
                   )}
                 </div>
-                <p
-                  className="mx-display text-xl tracking-wider font-black mt-0.5 truncate"
-                  style={{ color: currentTheme.heroFg }}
-                >
-                  {platformBranding.appName || 'NOTX'}
-                </p>
               </div>
+
+              <button
+                type="button"
+                onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
+                className="min-h-[42px] px-4 py-2 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-sans text-xs font-extrabold flex items-center gap-1.5 flex-shrink-0 shadow-md active:scale-95 transition-transform cursor-pointer"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Sign In</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setLoginMode('student');
-                setIsLoginModalOpen(true);
-              }}
-              className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-sans text-xs font-bold flex items-center gap-1.5 flex-shrink-0 shadow-md active:scale-95 transition-transform cursor-pointer"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>Sign In</span>
-            </button>
-          </div>
-
-          {/* Center Info on Mobile (Compact Above-the-Fold Hero) */}
-          <div className="relative z-10 mt-3 mb-2 space-y-2 w-full">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[9px] font-bold uppercase tracking-wider">
-                {selectedTenant?.shortCode || 'NOTX'} ASSOCIATION
-              </span>
-              <span className="text-[10px] font-semibold opacity-80 truncate">
-                {selectedTenant?.institution || selectedTenant?.branding?.institution || ''}
-              </span>
+            <div className="space-y-1.5 pt-1">
+              <h1
+                className="mx-display leading-[0.96] tracking-tight break-words text-4xl xs:text-[42px]"
+                style={{ color: currentTheme.heroFg }}
+              >
+                {selectedTenant?.name || 'NOTX'}
+              </h1>
+              <p className="text-xs sm:text-sm font-medium opacity-80 max-w-sm leading-relaxed">
+                {selectedTenant?.branding?.loginHeroText || (selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Portal` : 'Universal department pass verification, live notifications, and digital credentials.')}
+              </p>
             </div>
 
-            <h1
-              className="mx-display leading-[1.02] tracking-tight break-words text-2xl xs:text-3xl"
-              style={{ color: currentTheme.heroFg }}
-            >
-              {selectedTenant?.name || 'NOTX'}
-            </h1>
-            <p className="text-xs font-medium opacity-85 max-w-md leading-snug line-clamp-2">
-              {selectedTenant?.branding?.loginHeroText || (selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Portal` : 'Universal department pass verification & digital credentials.')}
-            </p>
-
-            {/* Compact 3 Department Stat Pills on Mobile */}
-            <div className="grid grid-cols-3 gap-2 w-full pt-1">
-              <div className="py-2 px-2 rounded-2xl bg-white/90 text-[#0B0B0D] shadow-sm flex flex-col items-center justify-center text-center">
-                <span className="mx-metric text-base font-extrabold">{tenantMembersCount}</span>
-                <span className="font-mono text-[8px] font-bold text-[#52525B] uppercase tracking-wider">Members</span>
+            {/* Expressive 3 Department Stat Cards */}
+            <div className="grid grid-cols-3 gap-2.5 w-full pt-2">
+              <div className="py-3 px-2 rounded-[22px] bg-white/95 text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
+                <span className="w-2 h-2 rounded-full bg-[#0047FF] mb-1" />
+                <span className="mx-metric text-xl font-black leading-none">{tenantMembersCount}</span>
+                <span className="font-mono text-[8.5px] font-bold text-[#52525B] uppercase tracking-wider mt-1">Members</span>
               </div>
-              <div className="py-2 px-2 rounded-2xl bg-white/90 text-[#0B0B0D] shadow-sm flex flex-col items-center justify-center text-center">
-                <span className="mx-metric text-base font-extrabold">{tenantEvents.length}</span>
-                <span className="font-mono text-[8px] font-bold text-[#52525B] uppercase tracking-wider">Events</span>
+              <div className="py-3 px-2 rounded-[22px] bg-[#DAFB71] text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
+                <span className="w-2 h-2 rounded-full bg-[#0B0B0D] mb-1" />
+                <span className="mx-metric text-xl font-black leading-none">{tenantEvents.length}</span>
+                <span className="font-mono text-[8.5px] font-bold text-[#0B0B0D]/80 uppercase tracking-wider mt-1">Events</span>
               </div>
-              <div className="py-2 px-2 rounded-2xl bg-white/90 text-[#0B0B0D] shadow-sm flex flex-col items-center justify-center text-center">
-                <span className="mx-metric text-base font-extrabold">{tenantWinners.length}</span>
-                <span className="font-mono text-[8px] font-bold text-[#52525B] uppercase tracking-wider">Honorees</span>
+              <div className="py-3 px-2 rounded-[22px] bg-white/95 text-[#0B0B0D] shadow-md flex flex-col items-center justify-center text-center">
+                <span className="w-2 h-2 rounded-full bg-[#F472B6] mb-1" />
+                <span className="mx-metric text-xl font-black leading-none">{tenantWinners.length}</span>
+                <span className="font-mono text-[8.5px] font-bold text-[#52525B] uppercase tracking-wider mt-1">Honorees</span>
               </div>
             </div>
           </div>
 
-          {/* Seamless Mobile Animated Crowd Canvas */}
-          <div className="relative w-[calc(100%+2.5rem)] -mx-5 -mb-5 mt-1 h-[105px] pointer-events-none overflow-hidden">
+          {/* Spacious Mobile Animated Crowd Canvas */}
+          <div className="relative w-[calc(100%+2.5rem)] -mx-5 mt-5 h-[155px] sm:h-[180px] pointer-events-none overflow-hidden">
             <CrowdCanvas
               src="/images/peeps/all-peeps.png"
               rows={15}
@@ -1522,35 +1516,36 @@ export default function LoginView({
         {/* ── MOBILE SHOWCASE (Events, Dept Switcher & Wall of Fame; Sign-In opens from top-right button) ── */}
         <div className="relative z-20 flex-1 flex flex-col px-4 pt-4 pb-8 space-y-5">
 
-          {/* Department Selector Pill */}
-          <div className="bg-[var(--nb-surface)] rounded-[22px] p-3.5 border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#0047FF] text-white flex items-center justify-center shrink-0">
-                <Building2 className="w-4 h-4" />
+          {/* Department Selector Card (Custom Picker Trigger) */}
+          <button
+            type="button"
+            onClick={() => setIsDeptPickerOpen(true)}
+            className="w-full text-left bg-[var(--nb-surface)] rounded-[24px] p-3.5 border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-transform"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#0047FF] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Building2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--nb-secondary)] block">
-                  Active Department
-                </span>
-                <select
-                  value={selectedTenantId}
-                  onChange={(e) => handleTenantChange(e.target.value)}
-                  className="bg-transparent font-sans font-extrabold text-sm text-[var(--nb-content)] cursor-pointer focus:outline-none w-full truncate"
-                >
-                  {tenants.filter(t => t.status === 'active').length === 0 ? (
-                    <option value="">NOTX</option>
-                  ) : (
-                    tenants.filter(t => t.status === 'active').map(t => (
-                      <option key={t.tenantId} value={t.tenantId}>
-                        {t.name}{t.shortCode && t.shortCode !== t.name ? ` (${t.shortCode})` : ''}
-                      </option>
-                    ))
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--nb-secondary)]">
+                    Department
+                  </span>
+                  {selectedTenant?.shortCode && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[8.5px] font-black uppercase">
+                      {selectedTenant.shortCode}
+                    </span>
                   )}
-                </select>
+                </div>
+                <p className="font-sans font-extrabold text-sm text-[var(--nb-content)] truncate mt-0.5">
+                  {selectedTenant?.name || 'NOTX'}
+                </p>
               </div>
             </div>
-            <ChevronDown className="w-4 h-4 text-[var(--nb-secondary)] shrink-0 pointer-events-none" />
-          </div>
+            <span className="w-9 h-9 rounded-full bg-[var(--nb-surface-accent)] text-[var(--nb-content)] flex items-center justify-center shrink-0">
+              <ChevronDown className="w-4 h-4" />
+            </span>
+          </button>
 
           {/* Mobile Events Showcase Carousel */}
           <section className="space-y-2.5">
@@ -1579,7 +1574,7 @@ export default function LoginView({
                 {tenantEvents.slice(0, 6).map((ev) => (
                   <div
                     key={ev.eventId}
-                    onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
+                    onClick={() => setSelectedShowcaseEvent(ev)}
                     className="snap-start shrink-0 w-[260px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] rounded-[24px] overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition-transform"
                   >
                     <div className="h-32 w-full bg-[var(--nb-surface-accent)] relative overflow-hidden">
@@ -1673,34 +1668,6 @@ export default function LoginView({
             )}
           </section>
 
-          {/* Bottom Portal Prompt Card */}
-          <div className="rounded-[26px] p-4 bg-[#0B0B0D] text-white flex items-center justify-between gap-3 shadow-[0_14px_30px_-8px_rgba(11,11,13,0.35)]">
-            <div className="min-w-0">
-              <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#DAFB71] block">
-                Student &amp; Admin Access
-              </span>
-              <p className="font-sans font-extrabold text-sm text-white truncate">
-                Ready to view passes &amp; certs?
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => { setLoginMode('admin'); setIsLoginModalOpen(true); }}
-                className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/10 text-white font-mono text-[10px] font-bold uppercase cursor-pointer hover:bg-white/20 transition-colors"
-              >
-                Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
-                className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-sans text-xs font-black flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
-              >
-                <span>Sign In</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* ── MOBILE FOOTER ── */}
@@ -1714,83 +1681,76 @@ export default function LoginView({
       <div className="hidden lg:flex flex-col h-full min-h-0 flex-1 w-full bg-[var(--nb-bg)] text-[var(--nb-content)] select-none overflow-y-auto overflow-x-hidden">
 
         {/* ── DESKTOP STICKY TOP NAVBAR ── */}
-        <header className="sticky top-0 z-40 bg-[var(--nb-surface)]/95 backdrop-blur-md border-b border-[var(--nb-divider)] px-8 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
+        <header className="sticky top-0 z-40 bg-[var(--nb-surface)]/90 backdrop-blur-md border-b border-[var(--nb-divider)] px-8 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
 
-          {/* Left: Brand + Tenant Identity */}
-          <div className="flex items-center gap-3.5">
-            <div className="p-1.5 rounded-lg bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] flex-shrink-0">
-              <BrandLogo branding={platformBranding} size="sm" />
+          {/* Left: Selected Department Brand + Identity */}
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="p-1.5 rounded-2xl bg-white border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex-shrink-0">
+              <BrandLogo branding={activeTenantBranding} size="sm" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-display text-lg tracking-wider font-black text-[var(--nb-content)]">
-                  {platformBranding.appName || 'NOTX'}
+                <span className="mx-display text-lg tracking-tight text-[var(--nb-content)] truncate">
+                  {selectedTenant?.name || platformBranding.appName || 'NOTX'}
                 </span>
-                <span
-                  className="font-mono font-bold text-[10px] uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] bg-emerald-400 text-neutral-950"
-                >
-                  MASTER OS
+                <span className="font-mono font-black text-[9.5px] uppercase px-2.5 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] shrink-0">
+                  {selectedTenant?.shortCode || 'NOTX'}
                 </span>
+                {selectedTenant?.status === 'active' && (
+                  <span className="font-mono font-bold text-[9px] uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 inline-flex items-center gap-1 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    LIVE
+                  </span>
+                )}
               </div>
-              <p className="font-mono text-[10px] text-[var(--nb-secondary)] font-bold uppercase truncate max-w-xs">
-                {platformBranding.institution || 'NotX Connect'}
+              <p className="font-mono text-[10px] text-[var(--nb-secondary)] font-semibold truncate max-w-xs">
+                {selectedTenant?.institution || selectedTenant?.branding?.institution || platformBranding.institution || 'NotX Connect'}
               </p>
             </div>
           </div>
 
-          {/* Center: Department Switcher Dropdown */}
+          {/* Center: Department Switcher Pill (Custom Picker Trigger) */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)]">
-              <Building2 className="w-3.5 h-3.5 text-[var(--nb-secondary)]" />
-              <span className="font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)]">DEPT:</span>
-              <select
-                value={selectedTenantId}
-                onChange={(e) => handleTenantChange(e.target.value)}
-                className="bg-transparent font-sans font-bold text-xs text-[var(--nb-content)] cursor-pointer focus:outline-none pr-1"
-              >
-                {tenants.filter(t => t.status === 'active').length === 0 ? (
-                  <option value="">NOTX</option>
-                ) : (
-                  tenants.filter(t => t.status === 'active').map(t => (
-                    <option key={t.tenantId} value={t.tenantId}>
-                      {t.name}{t.shortCode && t.shortCode !== t.name ? ` (${t.shortCode})` : ''}
-                    </option>
-                  ))
-                )}
-              </select>
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsDeptPickerOpen(true)}
+              className="flex items-center gap-2.5 pl-3 pr-3.5 py-2 rounded-full border border-[var(--nb-divider)] bg-[var(--nb-surface)] hover:bg-[var(--nb-surface-accent)] shadow-[var(--shadow-hard-sm)] cursor-pointer transition-colors"
+            >
+              <Building2 className="w-3.5 h-3.5 text-[#0047FF] shrink-0" />
+              <span className="font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)] shrink-0">DEPT:</span>
+              <span className="font-sans font-extrabold text-xs text-[var(--nb-content)] max-w-[220px] truncate">
+                {selectedTenant ? `${selectedTenant.name}${selectedTenant.shortCode && selectedTenant.shortCode !== selectedTenant.name ? ` (${selectedTenant.shortCode})` : ''}` : 'NOTX'}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--nb-secondary)] shrink-0" />
+            </button>
           </div>
 
-          {/* Right: Access & Admin Portal Buttons on Desktop */}
-          <div className="flex items-center gap-2.5">
+          {/* Right: Clean Sign In & Admin Pill Buttons */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => { setLoginMode('admin'); setIsLoginModalOpen(true); }}
-              className="px-3.5 py-2.5 rounded-lg font-mono font-bold text-xs uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-1.5 cursor-pointer bg-amber-400 text-neutral-950"
-              title="Dedicated Administrator Portal"
+              className="min-h-[40px] px-4 py-2 rounded-full font-mono font-bold text-[11px] uppercase tracking-wider border border-[var(--nb-divider)] bg-[var(--nb-surface-accent)] text-[var(--nb-content)] hover:bg-[var(--nb-divider)]/60 transition-colors flex items-center gap-1.5 cursor-pointer"
+              title="Administrator Portal"
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Admin Portal</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0047FF]" />
+              <span>Admin</span>
             </button>
 
             <button
               type="button"
               onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
-              className="px-5 py-2.5 rounded-lg font-mono font-extrabold text-xs uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 cursor-pointer"
-              style={{
-                background: currentTheme.accent,
-                color: currentTheme.accentFg
-              }}
+              className="min-h-[42px] px-5 py-2 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-sans font-extrabold text-xs tracking-wide shadow-md hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
             >
-              <KeyRound className="w-4 h-4" />
-              <span>Access / Sign In</span>
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Sign In</span>
             </button>
           </div>
         </header>
 
-        {/* ── DESKTOP HERO BANNER & LIVE STATS STRIP ── */}
+        {/* ── DESKTOP HERO BANNER & LIVE STATS STRIP (CultVibe Curved Editorial Hero) ── */}
         <section
-          className="relative px-8 lg:px-14 pt-16 lg:pt-24 pb-36 lg:pb-44 min-h-[580px] lg:min-h-[640px] xl:min-h-[680px] border-b-[2.5px] border-[var(--nb-ink)] flex-shrink-0 overflow-hidden flex items-start"
+          className="relative px-8 lg:px-14 pt-14 lg:pt-20 pb-36 lg:pb-44 min-h-[560px] lg:min-h-[620px] rounded-b-[44px] shadow-[0_20px_50px_-12px_rgba(11,11,13,0.22)] flex-shrink-0 overflow-hidden flex items-start"
           style={{ background: currentTheme.heroBg, color: currentTheme.heroFg }}
         >
           {/* Dot Matrix Pattern (Placed behind crowd so dots do not speckle through characters) */}
@@ -1802,8 +1762,8 @@ export default function LoginView({
             }}
           />
 
-          {/* Animated Skiper-UI Crowd Canvas (Full opacity, crisp black-and-white characters) */}
-          <div className="absolute bottom-0 left-0 right-0 h-[230px] lg:h-[280px] xl:h-[320px] pointer-events-none z-10 overflow-hidden">
+          {/* Animated Skiper-UI Crowd Canvas */}
+          <div className="absolute bottom-0 left-0 right-0 h-[230px] lg:h-[280px] xl:h-[310px] pointer-events-none z-10 overflow-hidden">
             <CrowdCanvas
               src="/images/peeps/all-peeps.png"
               rows={15}
@@ -1812,63 +1772,54 @@ export default function LoginView({
             />
           </div>
 
-          {/* Subtle Ground Baseline */}
-          <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[var(--nb-ink)]/25 pointer-events-none z-10" />
+          <div className="relative z-20 max-w-7xl w-full mx-auto flex flex-col md:flex-row items-center justify-between gap-10 pt-2 pb-12 lg:pb-16">
 
-          <div className="relative z-20 max-w-7xl w-full mx-auto flex flex-col md:flex-row items-center justify-between gap-8 pt-4 pb-12 lg:pb-16">
-
-            {/* Left: Department Titles & Highlights */}
-            <div className="flex-1 space-y-3">
-
+            {/* Left: Department Logo, Titles & Highlights */}
+            <div className="flex-1 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-2xl bg-white shadow-md flex-shrink-0">
+                  <BrandLogo branding={activeTenantBranding} size="md" />
+                </div>
+                <div>
+                  <span className="px-3 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black uppercase tracking-wider inline-block">
+                    {selectedTenant?.shortCode || 'NOTX'} ASSOCIATION
+                  </span>
+                  <p className="text-xs font-semibold opacity-80 mt-1">
+                    {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NOTX Platform'}
+                  </p>
+                </div>
+              </div>
 
               <h1
-                className="nb-headline leading-tight tracking-tight drop-shadow-sm text-4xl lg:text-5xl"
+                className="mx-display leading-[0.95] tracking-tight text-5xl lg:text-6xl"
                 style={{ color: currentTheme.heroFg }}
               >
                 {selectedTenant?.name || 'NOTX'}
               </h1>
 
-              <p className="text-sm font-semibold opacity-90 max-w-xl leading-relaxed">
-                {selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Student & Faculty Ecosystem` : 'NOTX Official Student & Faculty Ecosystem'}
+              <p className="text-sm lg:text-base font-medium opacity-85 max-w-xl leading-relaxed">
+                {selectedTenant?.branding?.loginHeroText || (selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Student & Faculty Ecosystem` : 'Universal department pass verification, live notifications, and digital credentials.')}
               </p>
-
-              {/* Full Affiliated College Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] mt-2">
-                <School className="w-4 h-4 flex-shrink-0" />
-                <span className="font-sans font-extrabold text-xs tracking-tight">
-                  {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NOTX Platform'}
-                </span>
-              </div>
             </div>
 
-            {/* Right: 3 Neo-Brutalist Department Stat Cards */}
-            <div className="grid grid-cols-3 gap-3.5 w-full md:w-auto flex-shrink-0">
-
-              {/* Stat 1: Members */}
-              <div className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-blue-100 dark:bg-blue-950 flex items-center justify-center mb-1.5 shadow-[var(--shadow-hard-sm)]">
-                  <Users className="w-4 h-4 text-blue-700 dark:text-blue-300" />
-                </div>
-                <span className="font-display text-2xl font-black">{tenantMembersCount}</span>
-                <span className="font-mono text-[9px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider mt-0.5">MEMBERS</span>
+            {/* Right: 3 Expressive Department Stat Cards */}
+            <div className="grid grid-cols-3 gap-4 w-full md:w-auto flex-shrink-0">
+              <div className="p-5 rounded-[24px] bg-white/95 text-[#0B0B0D] shadow-lg flex flex-col items-center justify-center text-center min-w-[130px]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0047FF] mb-2" />
+                <span className="mx-metric text-3xl font-black leading-none">{tenantMembersCount}</span>
+                <span className="font-mono text-[9.5px] font-bold text-[#52525B] uppercase tracking-wider mt-1.5">MEMBERS</span>
               </div>
 
-              {/* Stat 2: Events */}
-              <div className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-purple-100 dark:bg-purple-950 flex items-center justify-center mb-1.5 shadow-[var(--shadow-hard-sm)]">
-                  <Calendar className="w-4 h-4 text-purple-700 dark:text-purple-300" />
-                </div>
-                <span className="font-display text-2xl font-black">{tenantEvents.length}</span>
-                <span className="font-mono text-[9px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider mt-0.5">EVENTS</span>
+              <div className="p-5 rounded-[24px] bg-[#DAFB71] text-[#0B0B0D] shadow-lg flex flex-col items-center justify-center text-center min-w-[130px]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0B0B0D] mb-2" />
+                <span className="mx-metric text-3xl font-black leading-none">{tenantEvents.length}</span>
+                <span className="font-mono text-[9.5px] font-bold text-[#0B0B0D]/80 uppercase tracking-wider mt-1.5">EVENTS</span>
               </div>
 
-              {/* Stat 3: Wall of Fame */}
-              <div className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-amber-100 dark:bg-amber-950 flex items-center justify-center mb-1.5 shadow-[var(--shadow-hard-sm)]">
-                  <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                </div>
-                <span className="font-display text-2xl font-black">{tenantWinners.length}</span>
-                <span className="font-mono text-[9px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider mt-0.5">HONOREES</span>
+              <div className="p-5 rounded-[24px] bg-white/95 text-[#0B0B0D] shadow-lg flex flex-col items-center justify-center text-center min-w-[130px]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#F472B6] mb-2" />
+                <span className="mx-metric text-3xl font-black leading-none">{tenantWinners.length}</span>
+                <span className="font-mono text-[9.5px] font-bold text-[#52525B] uppercase tracking-wider mt-1.5">HONOREES</span>
               </div>
             </div>
           </div>
@@ -1879,25 +1830,27 @@ export default function LoginView({
 
           {/* 1. UPCOMING & ACTIVE EVENTS SHOWCASE (READ-ONLY) */}
           <section className="space-y-5">
-            <div className="border-b-[2.5px] border-[var(--nb-ink)] pb-3">
-              <div className="flex items-center gap-2">
-                <h2 className="nb-headline text-2xl text-[var(--nb-content)]">
-                  DEPARTMENT EVENTS SHOWCASE
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2 className="mx-display text-2xl lg:text-3xl text-[var(--nb-content)] leading-none">
+                  Department Events
                 </h2>
-
+                <p className="font-mono text-xs font-semibold text-[var(--nb-secondary)] mt-1">
+                  Explore active hackathons, workshops, and symposiums for {selectedTenant?.shortCode || 'this department'}
+                </p>
               </div>
-              <p className="font-mono text-xs font-semibold text-[var(--nb-secondary)] mt-0.5">
-                Explore active hackathons, workshops, and symposiums for {selectedTenant?.shortCode || 'this department'}
-              </p>
+              <span className="px-3 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black uppercase shrink-0">
+                {tenantEvents.length} LIVE
+              </span>
             </div>
 
             {/* Event Cards Grid */}
             {tenantEvents.length === 0 ? (
-              <div className="p-8 rounded-xl border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] text-center space-y-2">
-                <Calendar className="w-8 h-8 text-[var(--nb-secondary)] mx-auto" />
-                <h4 className="nb-headline text-lg">No Active Events Announced</h4>
+              <div className="p-8 rounded-[24px] border border-[var(--nb-divider)] bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] text-center space-y-2">
+                <Calendar className="w-8 h-8 text-[#0047FF] mx-auto" />
+                <h4 className="mx-display text-lg">No Active Events Announced</h4>
                 <p className="text-xs text-[var(--nb-secondary)] max-w-md mx-auto">
-                  New workshops and hackathons will be published here. Use the Access / Sign In button above to sign in.
+                  New workshops and hackathons will be published here. Use the Sign In button above to sign in.
                 </p>
               </div>
             ) : (
@@ -1905,10 +1858,11 @@ export default function LoginView({
                 {tenantEvents.slice(0, 6).map((ev) => (
                   <div
                     key={ev.eventId}
-                    className="flex flex-col bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] rounded-xl overflow-hidden group hover:-translate-y-1 hover:shadow-[var(--shadow-hard-sm)] transition-all"
+                    onClick={() => setSelectedShowcaseEvent(ev)}
+                    className="flex flex-col bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] rounded-[24px] overflow-hidden group hover:-translate-y-1 transition-all cursor-pointer"
                   >
                     {/* Poster thumbnail */}
-                    <div className="w-full h-44 bg-neutral-200 relative overflow-hidden border-b-2 border-[var(--nb-ink)]">
+                    <div className="w-full h-44 bg-[var(--nb-surface-accent)] relative overflow-hidden">
                       {ev.posterImage ? (
                         <img
                           src={ev.posterImage}
@@ -1920,8 +1874,8 @@ export default function LoginView({
                           <Calendar className="w-8 h-8 text-[var(--nb-secondary)]" />
                         </div>
                       )}
-                      <div className="absolute top-2.5 left-2.5">
-                        <span className="nb-pill-pink text-[9px] font-mono font-bold shadow-[var(--shadow-hard-sm)]">
+                      <div className="absolute top-3 left-3">
+                        <span className="px-2.5 py-1 rounded-full bg-[#0B0B0D]/85 text-[#DAFB71] font-mono text-[9.5px] font-bold uppercase backdrop-blur-xs">
                           {ev.category}
                         </span>
                       </div>
@@ -1935,22 +1889,22 @@ export default function LoginView({
                         </h3>
                         <div className="mt-2.5 space-y-1 text-xs font-semibold text-[var(--nb-secondary)] font-mono">
                           <div className="flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-neutral-500" />
+                            <Calendar className="w-3.5 h-3.5 text-[#0047FF]" />
                             <span>{ev.date} {ev.startTime ? `· ${ev.startTime}` : ''}</span>
                           </div>
                           {ev.venue && (
                             <div className="flex items-center gap-1.5 truncate">
-                              <MapPin className="w-3.5 h-3.5 text-neutral-500 flex-shrink-0" />
+                              <MapPin className="w-3.5 h-3.5 text-[#0047FF] flex-shrink-0" />
                               <span className="truncate">{ev.venue}</span>
                             </div>
                           )}
                         </div>
                       </div>
 
-                      {/* Clean Read-Only Status Bar (No redundant button) */}
+                      {/* Clean Read-Only Status Bar */}
                       <div className="pt-2.5 border-t border-[var(--nb-divider)] flex items-center justify-between text-[10px] font-mono font-bold">
                         <span className="text-[var(--nb-secondary)] uppercase">
-                          Department Event
+                          View Details
                         </span>
                         <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                           ● Official Pass
@@ -1965,25 +1919,26 @@ export default function LoginView({
 
           {/* 2. WALL OF FAME & HONOREES SHOWCASE (READ-ONLY) */}
           <section className="space-y-5">
-            <div className="flex items-center justify-between border-b-[2.5px] border-[var(--nb-ink)] pb-3">
+            <div className="flex items-end justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="nb-headline text-2xl text-[var(--nb-content)]">
-                    WALL OF FAME & MERIT HONOREES
-                  </h2>
-
-                </div>
-                <p className="font-mono text-xs font-semibold text-[var(--nb-secondary)] mt-0.5">
+                <h2 className="mx-display text-2xl lg:text-3xl text-[var(--nb-content)] leading-none">
+                  Wall of Fame
+                </h2>
+                <p className="font-mono text-xs font-semibold text-[var(--nb-secondary)] mt-1">
                   Celebrating students who excelled in hackathons, academic competitions, and departmental tech-fests
                 </p>
               </div>
+              <span className="px-3 py-1 rounded-full bg-[#0B0B0D] text-white font-mono text-[10px] font-bold flex items-center gap-1.5 shrink-0">
+                <Trophy className="w-3 h-3 text-[#DAFB71]" />
+                {tenantWinners.length}
+              </span>
             </div>
 
             {/* Winner Cards Grid */}
             {tenantWinners.length === 0 ? (
-              <div className="p-8 rounded-xl border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] text-center space-y-2">
+              <div className="p-8 rounded-[24px] border border-[var(--nb-divider)] bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] text-center space-y-2">
                 <Trophy className="w-8 h-8 text-amber-500 mx-auto" />
-                <h4 className="nb-headline text-lg">Achievers Being Verified</h4>
+                <h4 className="mx-display text-lg">Achievers Being Verified</h4>
                 <p className="text-xs text-[var(--nb-secondary)] max-w-md mx-auto">
                   Winners and recognized students from recent departmental hackathons will be showcased on this Wall of Fame.
                 </p>
@@ -1993,29 +1948,27 @@ export default function LoginView({
                 {tenantWinners.slice(0, 8).map((w) => (
                   <div
                     key={w.winnerId}
-                    className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center space-y-2.5 relative group hover:-translate-y-1 transition-transform"
+                    className="p-5 rounded-[24px] border border-[var(--nb-divider)] bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center space-y-3 relative group hover:-translate-y-1 transition-transform"
                   >
-                    {/* Position Ribbon */}
-                    <div className="absolute -top-2.5">
-                      <span className="nb-pill-yellow text-[9px] font-mono font-black text-black shadow-[var(--shadow-hard-sm)] px-2 py-0.5 uppercase">
-                        {w.position || 'Honoree'}
-                      </span>
-                    </div>
+                    {/* Position Pill */}
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[9px] font-black uppercase">
+                      {w.position || 'Honoree'}
+                    </span>
 
                     {/* Student Photo */}
-                    <div className="w-16 h-16 rounded-full border border-black/10 overflow-hidden bg-[var(--nb-surface-accent)] shadow-[var(--shadow-hard-sm)] flex-shrink-0 mt-1">
+                    <div className="w-16 h-16 rounded-full border border-[var(--nb-divider)] overflow-hidden bg-[var(--nb-surface-accent)] flex-shrink-0">
                       {w.studentPhoto ? (
                         <img src={w.studentPhoto} alt={w.studentName} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center font-display text-xl font-bold bg-amber-200 text-black">
+                        <div className="w-full h-full flex items-center justify-center font-display text-xl font-bold bg-[#0047FF] text-white">
                           {w.studentName?.charAt(0) || 'U'}
                         </div>
                       )}
                     </div>
 
                     {/* Details */}
-                    <div>
-                      <h4 className="font-sans font-black text-sm text-[var(--nb-content)] leading-tight">
+                    <div className="w-full min-w-0">
+                      <h4 className="font-sans font-extrabold text-sm text-[var(--nb-content)] leading-tight truncate">
                         {w.studentName}
                       </h4>
                       <p className="font-mono text-[10px] font-bold text-[var(--nb-secondary)] mt-0.5">
@@ -2024,11 +1977,11 @@ export default function LoginView({
                     </div>
 
                     {/* Prize & Event */}
-                    <div className="w-full pt-2 border-t border-[var(--nb-divider)] text-left">
-                      <p className="font-sans font-bold text-xs text-amber-700 dark:text-amber-400 line-clamp-1">
+                    <div className="w-full pt-2.5 border-t border-[var(--nb-divider)] text-left">
+                      <p className="font-sans font-bold text-xs text-[#0047FF] line-clamp-1">
                         {w.prizeTitle || 'Certificate of Merit'}
                       </p>
-                      <p className="font-mono text-[9px] text-[var(--nb-secondary)] line-clamp-1 mt-0.5">
+                      <p className="font-mono text-[9.5px] text-[var(--nb-secondary)] line-clamp-1 mt-0.5">
                         {w.eventTitle}
                       </p>
                     </div>
@@ -2070,6 +2023,208 @@ export default function LoginView({
             </button>
 
             {renderLoginForm(true)}
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          3C. CUSTOM DEPARTMENT PICKER SHEET / MODAL
+         ───────────────────────────────────────────────────────────── */}
+      {isDeptPickerOpen && (
+        <div
+          className="flex fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setIsDeptPickerOpen(false)}
+        >
+          <div
+            className="relative w-full sm:max-w-md bg-[var(--nb-surface)] border border-black/10 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 max-h-[80dvh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--nb-divider)] mx-auto mb-3 shrink-0" />
+
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--nb-divider)] shrink-0">
+              <div>
+                <h3 className="mx-display text-xl text-[var(--nb-content)] leading-none">
+                  Select Department
+                </h3>
+                <p className="font-mono text-[10px] text-[var(--nb-secondary)] mt-1">
+                  Switch active association workspace
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDeptPickerOpen(false)}
+                className="w-9 h-9 rounded-full bg-[var(--nb-surface-accent)] text-[var(--nb-content)] hover:bg-[var(--nb-divider)] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                aria-label="Close department picker"
+              >
+                <X className="w-4 h-4 stroke-[2.5]" />
+              </button>
+            </div>
+
+            <div className="mt-3 space-y-2 overflow-y-auto pr-0.5">
+              {tenants.filter(t => t.status === 'active').length === 0 ? (
+                <div className="p-4 rounded-2xl bg-[var(--nb-surface-accent)] text-center text-xs text-[var(--nb-secondary)]">
+                  No active departments found.
+                </div>
+              ) : (
+                tenants.filter(t => t.status === 'active').map((t) => {
+                  const isActive = t.tenantId === selectedTenantId;
+                  return (
+                    <button
+                      key={t.tenantId}
+                      type="button"
+                      onClick={() => {
+                        handleTenantChange(t.tenantId);
+                        setIsDeptPickerOpen(false);
+                      }}
+                      className={`w-full text-left p-3.5 rounded-[20px] flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[#0B0B0D] text-white shadow-md'
+                          : 'bg-[var(--nb-surface-accent)] text-[var(--nb-content)] hover:bg-[var(--nb-divider)]/60'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`px-2.5 py-1 rounded-full font-mono text-[9.5px] font-black uppercase shrink-0 ${
+                            isActive ? 'bg-[#DAFB71] text-[#0B0B0D]' : 'bg-[var(--nb-surface)] text-[var(--nb-content)]'
+                          }`}
+                        >
+                          {t.shortCode || 'NOTX'}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-sans font-extrabold text-sm truncate">
+                            {t.name}
+                          </p>
+                          {(t.institution || t.branding?.institution) && (
+                            <p className={`text-[10.5px] truncate ${isActive ? 'text-white/70' : 'text-[var(--nb-secondary)]'}`}>
+                              {t.institution || t.branding?.institution}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {isActive && (
+                        <span className="w-7 h-7 rounded-full bg-[#DAFB71] text-[#0B0B0D] flex items-center justify-center shrink-0">
+                          <Check className="w-4 h-4 stroke-[3]" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          3B. READ-ONLY EVENT DETAILS MODAL (No registration allowed)
+         ───────────────────────────────────────────────────────────── */}
+      {selectedShowcaseEvent && (
+        <div
+          className="flex fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-6 bg-black/75 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setSelectedShowcaseEvent(null)}
+        >
+          <div
+            className="relative w-full sm:max-w-lg bg-[var(--nb-surface)] border border-black/10 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)] rounded-t-[28px] sm:rounded-[28px] overflow-hidden max-h-[90dvh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Poster Header */}
+            <div className="relative h-48 sm:h-56 bg-[var(--nb-surface-accent)] shrink-0">
+              {selectedShowcaseEvent.posterImage ? (
+                <img
+                  src={selectedShowcaseEvent.posterImage}
+                  alt={selectedShowcaseEvent.title}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center">
+                  <Calendar className="w-10 h-10 text-[var(--nb-secondary)]" />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+
+              <button
+                type="button"
+                onClick={() => setSelectedShowcaseEvent(null)}
+                className="w-9 h-9 rounded-full bg-black/60 text-white hover:bg-black/80 flex items-center justify-center cursor-pointer transition-colors absolute top-4 right-4 z-20"
+                aria-label="Close event details"
+              >
+                <X className="w-4 h-4 stroke-[2.5]" />
+              </button>
+
+              <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between gap-2">
+                <span className="px-3 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black uppercase">
+                  {selectedShowcaseEvent.category || 'Event'}
+                </span>
+                {selectedShowcaseEvent.isRegistrationClosed && (
+                  <span className="px-2.5 py-1 rounded-full bg-rose-500 text-white font-mono text-[10px] font-bold uppercase">
+                    Reg Closed
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+              <div>
+                <h3 className="mx-display text-2xl text-[var(--nb-content)] leading-tight">
+                  {selectedShowcaseEvent.title}
+                </h3>
+                {selectedShowcaseEvent.description && (
+                  <p className="text-xs sm:text-sm text-[var(--nb-secondary)] leading-relaxed mt-2 whitespace-pre-line">
+                    {selectedShowcaseEvent.description}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="p-3 rounded-2xl bg-[var(--nb-surface-accent)]">
+                  <span className="font-mono text-[9px] font-bold uppercase text-[var(--nb-secondary)] flex items-center gap-1">
+                    <Calendar className="w-3 h-3 text-[#0047FF]" /> Date &amp; Time
+                  </span>
+                  <span className="font-bold text-[var(--nb-content)] block mt-1">
+                    {selectedShowcaseEvent.date}
+                  </span>
+                  {selectedShowcaseEvent.startTime && (
+                    <span className="font-mono text-[10px] text-[var(--nb-secondary)] block">
+                      {selectedShowcaseEvent.startTime}{selectedShowcaseEvent.endTime ? ` – ${selectedShowcaseEvent.endTime}` : ''}
+                    </span>
+                  )}
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[var(--nb-surface-accent)]">
+                  <span className="font-mono text-[9px] font-bold uppercase text-[var(--nb-secondary)] flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-[#0047FF]" /> Venue
+                  </span>
+                  <span className="font-bold text-[var(--nb-content)] block mt-1">
+                    {selectedShowcaseEvent.venue || 'Campus Venue'}
+                  </span>
+                </div>
+              </div>
+
+              {(selectedShowcaseEvent.registrationDeadline || (selectedShowcaseEvent.maxTeamSize && selectedShowcaseEvent.maxTeamSize > 1)) && (
+                <div className="p-3 rounded-2xl bg-[var(--nb-surface-accent)] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--nb-secondary)]">
+                  {selectedShowcaseEvent.registrationDeadline && (
+                    <span>Deadline: <strong className="text-[var(--nb-content)]">{selectedShowcaseEvent.registrationDeadline}</strong></span>
+                  )}
+                  {selectedShowcaseEvent.maxTeamSize && selectedShowcaseEvent.maxTeamSize > 1 && (
+                    <span>Team Size: <strong className="text-[var(--nb-content)]">Up to {selectedShowcaseEvent.maxTeamSize}</strong></span>
+                  )}
+                </div>
+              )}
+
+              <div className="pt-1 flex items-center justify-between gap-3 border-t border-[var(--nb-divider)]">
+                <span className="font-mono text-[10px] text-[var(--nb-secondary)]">
+                  Read-only event preview
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedShowcaseEvent(null)}
+                  className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#0B0B0D] text-white font-sans text-xs font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

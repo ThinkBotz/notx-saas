@@ -3,6 +3,7 @@ import { UserProfile } from '../types';
 import { updateUserProfile, auth } from '../firebase';
 import { updatePassword } from 'firebase/auth';
 import { hashPassword, recordUserActivity } from '../utils/auth';
+import { notifyUser } from '../utils/notify';
 import { Sparkles, Phone, ShieldCheck, Loader2, Eye, EyeOff, Lock, CheckCircle2 } from 'lucide-react';
 
 interface FirstTimeSetupViewProps {
@@ -72,6 +73,15 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
       
       const updatedUser = { ...user, ...updates } as UserProfile;
       recordUserActivity();
+      void notifyUser({
+        title: 'Account Activated',
+        message: 'Your new password is set and your profile is secured.',
+        tone: 'emerald',
+        persist: true,
+        userId: user.uid,
+        tenantId: user.tenantId || 'cse-aiml',
+        type: 'system',
+      });
       onComplete(updatedUser);
     } catch (err) {
       console.error(err);
