@@ -201,7 +201,6 @@ export default function EventTicketModal({
                 <img 
                   src={event.posterImage || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=400&q=80'} 
                   alt={event.title} 
-                  crossOrigin="anonymous"
                   className="w-full h-full object-cover" 
                 />
               </div>
@@ -261,24 +260,22 @@ export default function EventTicketModal({
           </div>
           
           {/* Perforated Ticket Divider with Notches */}
-          <div className="relative py-2 bg-[var(--nb-surface)] border-y-2 border-dashed border-[var(--nb-ink)] flex items-center justify-between px-6">
+          <div className="relative py-2.5 bg-white border-y border-dashed border-neutral-300 flex items-center justify-between px-6">
             {/* Left circular cutout notch */}
             <div 
-              className="absolute -left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/80" 
-              style={{ borderRight: '2px solid var(--nb-ink)' }}
+              className="print-hide absolute -left-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/80" 
             />
             {/* Right circular cutout notch */}
             <div 
-              className="absolute -right-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/80" 
-              style={{ borderLeft: '2px solid var(--nb-ink)' }}
+              className="print-hide absolute -right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-black/80" 
             />
 
-            <span className="font-mono text-[9px] font-black text-[var(--nb-secondary)] uppercase tracking-wider">
+            <span className="font-mono text-[9px] font-black text-neutral-500 uppercase tracking-wider">
               OFFICIAL ENTRY CODE
             </span>
             <button
               onClick={handleCopyTicket}
-              className="flex items-center gap-1 font-mono text-[9px] font-black text-[var(--nb-accent)] hover:underline cursor-pointer"
+              className="flex items-center gap-1 font-mono text-[9px] font-black text-[#0047FF] hover:underline cursor-pointer"
             >
               {copied ? (
                 <>
@@ -295,10 +292,9 @@ export default function EventTicketModal({
           </div>
           
           {/* QR Code Section */}
-          <div className="p-4 flex items-center gap-4 bg-[var(--nb-surface)]">
+          <div className="p-4 flex items-center gap-4 bg-white">
             <div 
-              className="w-28 h-28 bg-white p-1.5 rounded shrink-0 flex items-center justify-center relative overflow-hidden"
-              style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+              className="w-28 h-28 bg-white p-1.5 rounded-2xl shrink-0 flex items-center justify-center relative overflow-hidden border-2 border-[#0B0B0D]"
             >
               <img 
                 src={qrUrl} 
@@ -309,8 +305,7 @@ export default function EventTicketModal({
               />
               {isCheckedIn && (
                 <div 
-                  className="absolute inset-0 bg-emerald-400 flex flex-col items-center justify-center p-1 text-center select-none rotate-[-8deg]"
-                  style={{ border: '2px solid var(--nb-ink)' }}
+                  className="absolute inset-0 bg-emerald-400 flex flex-col items-center justify-center p-1 text-center select-none rotate-[-8deg] border-2 border-[#0B0B0D]"
                 >
                   <CheckCircle2 className="w-7 h-7 text-black stroke-[3]" />
                   <span className="font-display font-black text-[11px] text-black tracking-wider leading-none mt-0.5">ADMITTED</span>
@@ -321,31 +316,40 @@ export default function EventTicketModal({
             
             <div className="flex-1 min-w-0 space-y-1.5">
               <div>
-                <span className="nb-label text-[8.5px] text-[var(--nb-secondary)] uppercase block">
+                <span className="font-mono text-[8.5px] font-bold text-neutral-500 uppercase block">
                   FAST SCAN ENTRANCE
                 </span>
-                <span className="text-xs font-bold text-[var(--nb-content)] block truncate">
+                <span className="text-xs font-extrabold text-[#0B0B0D] block truncate">
                   Show at Venue Gate
                 </span>
               </div>
-              <p className="text-[10px] text-[var(--nb-secondary)] leading-tight font-sans">
+              <p className="text-[10px] text-neutral-600 leading-tight font-sans">
                 Scan with coordinator camera for instant attendance check-in.
               </p>
               
               {/* Decorative mini barcode */}
-              <div className="pt-1 opacity-70">
+              <div className="pt-1 opacity-75">
                 <div className="flex items-center gap-[1.5px] h-3.5">
                   {[2, 4, 1, 3, 2, 5, 1, 4, 2, 3, 1, 4, 2, 3, 5, 2, 1, 3].map((w, idx) => (
-                    <div key={idx} className="h-full bg-[var(--nb-ink)]" style={{ width: `${w}px` }} />
+                    <div key={idx} className="h-full bg-[#0B0B0D]" style={{ width: `${w}px` }} />
                   ))}
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Export-Included Obsidian Bottom Cap */}
+          <div className="bg-[#0B0B0D] text-white px-5 py-2.5 flex items-center justify-between text-[9px] font-mono">
+            <span className="flex items-center gap-1.5 font-bold tracking-wider uppercase text-[#DAFB71]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#DAFB71]" />
+              {branding?.appName || 'NOTX'} VERIFIED PASS
+            </span>
+            <span className="text-white/70 font-bold">#{regCode}</span>
+          </div>
           
-          {/* Footer Action Strip (Hyperactive Obsidian + Chartreuse) */}
+          {/* Footer Action Strip (Excluded from PNG/PDF Export) */}
           <div 
-            className="print-hide print:hidden bg-[#0B0B0D] text-white px-3 py-3 flex flex-wrap justify-between items-center gap-2 border-t-2 border-[var(--nb-ink)]"
+            className="print-hide print:hidden bg-[#141418] text-white px-3 py-3 flex flex-wrap justify-between items-center gap-2 border-t border-white/10"
           >
             <a
               href={getGoogleCalendarUrl()}

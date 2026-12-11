@@ -1,6 +1,9 @@
 import { toPng } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 
+const TRANSPARENT_PIXEL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
 const EXPORT_FILTER = (node: HTMLElement) => {
   if (node instanceof HTMLElement && node.classList.contains('print-hide')) {
     return false;
@@ -55,6 +58,7 @@ export async function downloadElementAsPng(
   const dataUrl = await toPng(element, {
     pixelRatio: 3,
     cacheBust: true,
+    imagePlaceholder: TRANSPARENT_PIXEL,
     filter: EXPORT_FILTER,
   });
 
@@ -81,6 +85,7 @@ export async function downloadElementAsPdf(
   const dataUrl = await toPng(element, {
     pixelRatio: 3,
     cacheBust: true,
+    imagePlaceholder: TRANSPARENT_PIXEL,
     filter: EXPORT_FILTER,
   });
 

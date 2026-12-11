@@ -4,7 +4,7 @@ import { updateUserProfile, auth } from '../firebase';
 import { updatePassword } from 'firebase/auth';
 import { hashPassword, recordUserActivity } from '../utils/auth';
 import { notifyUser } from '../utils/notify';
-import { Sparkles, Phone, ShieldCheck, Loader2, Eye, EyeOff, Lock, CheckCircle2 } from 'lucide-react';
+import { Sparkles, Phone, ShieldCheck, Loader2, Eye, EyeOff, Lock, CheckCircle2, User, Mail } from 'lucide-react';
 
 interface FirstTimeSetupViewProps {
   user: UserProfile;
@@ -12,9 +12,12 @@ interface FirstTimeSetupViewProps {
 }
 
 export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupViewProps) {
-  // Check if this is just a password reset (i.e., user already has data)
-  const isPasswordResetOnly = Boolean(user.phone && user.year && user.section);
+  const hasPlaceholderName = !user.name || /^Student\s*\(/i.test(user.name.trim());
+  // Check if this is just a password reset (i.e., user already has onboarding data)
+  const isPasswordResetOnly = Boolean(user.phone && user.year && user.section && !hasPlaceholderName);
 
+  const [fullName, setFullName] = useState(hasPlaceholderName ? '' : (user.name || ''));
+  const [personalEmail, setPersonalEmail] = useState(user.personalEmail || '');
   const [phone, setPhone] = useState(user.phone || '');
   const [year, setYear] = useState(user.year || '3rd Year');
   const [section, setSection] = useState(user.section || 'A');
@@ -29,6 +32,18 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!isPasswordResetOnly) {
+      if (!fullName.trim()) {
+        setError('Please enter your full name.');
+        return;
+      }
+      const cleanEmail = personalEmail.trim().toLowerCase();
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        setError('Please enter a valid personal email address.');
+        return;
+      }
+    }
 
     if (!newPassword || !confirmPassword) {
       setError('Please enter and confirm your new password.');
@@ -65,6 +80,8 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
         isFirstLogin: false
       };
       
+      if (fullName.trim()) updates.name = fullName.trim();
+      if (personalEmail.trim()) updates.personalEmail = personalEmail.trim().toLowerCase();
       if (phone && phone.trim()) updates.phone = phone.trim();
       if (year) updates.year = year;
       if (section && section.trim()) updates.section = section.trim().toUpperCase();
@@ -120,6 +137,36 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isPasswordResetOnly && (
             <>
+              <div>
+                <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">FULL NAME *</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-secondary)]" />
+                  <input 
+                    type="text" 
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="nb-input !pl-9 text-sm font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">PERSONAL EMAIL *</label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-secondary)]" />
+                  <input 
+                    type="email" 
+                    required
+                    value={personalEmail}
+                    onChange={(e) => setPersonalEmail(e.target.value)}
+                    placeholder="you@gmail.com"
+                    className="nb-input !pl-9 text-sm font-bold"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">PHONE NUMBER *</label>
                 <div className="relative">
