@@ -26,7 +26,7 @@ import {
   ShieldCheck,
   Check
 } from 'lucide-react';
-import { UserProfile, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS, DepartmentEvent, EventWinner } from '../types';
+import { UserProfile, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS, DepartmentEvent, EventWinner, SupportInfo } from '../types';
 import BrandLogo from './BrandLogo';
 import { CrowdCanvas } from './ui/skiper-ui/skiper39';
 import {
@@ -42,7 +42,8 @@ import {
   subscribeToPlatformBranding,
   DEFAULT_PLATFORM_BRANDING,
   fetchAdminAuthRecord,
-  createOrUpdateAdminAuthRecord
+  createOrUpdateAdminAuthRecord,
+  getAppConfig
 } from '../firebase';
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updatePassword } from 'firebase/auth';
 import { hashPassword, verifyPassword, recordUserActivity } from '../utils/auth';
@@ -115,6 +116,7 @@ export default function LoginView({
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [selectedShowcaseEvent, setSelectedShowcaseEvent] = useState<DepartmentEvent | null>(null);
   const [isDeptPickerOpen, setIsDeptPickerOpen] = useState(false);
+  const [tenantSupportInfo, setTenantSupportInfo] = useState<SupportInfo | null>(null);
 
   // Forgot password modal state
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -133,6 +135,16 @@ export default function LoginView({
           if (isMounted) setEvents(evList || []);
         })
         .catch((err) => console.warn('Error fetching showcase events:', err));
+
+      getAppConfig(selectedTenantId)
+        .then((cfg) => {
+          if (isMounted) setTenantSupportInfo(cfg?.supportInfo || null);
+        })
+        .catch(() => {
+          if (isMounted) setTenantSupportInfo(null);
+        });
+    } else {
+      setTenantSupportInfo(null);
     }
 
     const unsubWinners = subscribeToEventWinners((winList) => {
@@ -1359,39 +1371,55 @@ export default function LoginView({
               Questions, onboarding assistance, or department tenant inquiries? Connect with platform administration directly:
             </p>
 
-            <div className="flex flex-col gap-2.5 pt-1">
-              {/* Tenant Contact Email */}
-              {(selectedTenant?.supportInfo?.email || selectedTenant?.adminEmail) && (
-                <a
-                  href={`mailto:${selectedTenant.supportInfo?.email || selectedTenant.adminEmail}`}
-                  className="inline-flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-[var(--nb-divider)] bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[var(--shadow-hard-sm)] transition-all cursor-pointer"
-                  title={`Email ${selectedTenant.name}`}
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <Mail className="w-4 h-4 shrink-0 text-[#0047FF]" />
-                    <span className="truncate">{selectedTenant.supportInfo?.email || selectedTenant.adminEmail}</span>
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] text-[9px] font-black uppercase text-[var(--nb-secondary)] shrink-0">
-                    {selectedTenant.shortCode || 'TENANT'}
-                  </span>
-                </a>
-              )}
+            {(() => {
+              const associationEmail =
+                tenantSupportInfo?.email ||
+                selectedTenant?.supportInfo?.email ||
+                selectedTenant?.adminEmail ||
+                '';
+              const platformSupportEmail = SUPER_ADMIN_EMAILS[0] || '';
+              const showPlatformSupport =
+                Boolean(platformSupportEmail) &&
+                platformSupportEmail.toLowerCase() !== associationEmail.toLowerCase();
 
-              {/* Platform Support Mail Link */}
-              <a
-                href="mailto:syedsame2244@gmail.com"
-                className="inline-flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-[var(--nb-divider)] bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[var(--shadow-hard-sm)] transition-all cursor-pointer"
-                title="Send Email to NOTX Support"
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Mail className="w-4 h-4 shrink-0 text-red-500" />
-                  <span className="truncate">syedsame2244@gmail.com</span>
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] text-[9px] font-black uppercase text-[var(--nb-secondary)] shrink-0">
-                  SUPPORT
-                </span>
-              </a>
-            </div>
+              return (
+                <div className="flex flex-col gap-2.5 pt-1">
+                  {/* Dynamic Tenant / Association Contact Email */}
+                  {associationEmail && (
+                    <a
+                      href={`mailto:${associationEmail}`}
+                      className="inline-flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-[var(--nb-divider)] bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[var(--shadow-hard-sm)] transition-all cursor-pointer"
+                      title={`Email ${selectedTenant?.name || 'Association'}`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Mail className="w-4 h-4 shrink-0 text-[#0047FF]" />
+                        <span className="truncate">{associationEmail}</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] text-[9px] font-black uppercase text-[var(--nb-secondary)] shrink-0">
+                        {selectedTenant?.shortCode || 'TENANT'}
+                      </span>
+                    </a>
+                  )}
+
+                  {/* Platform Support Mail Link */}
+                  {showPlatformSupport && (
+                    <a
+                      href={`mailto:${platformSupportEmail}`}
+                      className="inline-flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border border-[var(--nb-divider)] bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[var(--shadow-hard-sm)] transition-all cursor-pointer"
+                      title="Send Email to NOTX Support"
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Mail className="w-4 h-4 shrink-0 text-red-500" />
+                        <span className="truncate">{platformSupportEmail}</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] text-[9px] font-black uppercase text-[var(--nb-secondary)] shrink-0">
+                        SUPPORT
+                      </span>
+                    </a>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
 

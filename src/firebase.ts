@@ -2362,13 +2362,18 @@ export async function updateSupportInfo(supportInfo: Partial<SupportInfo>, tenan
   const path = `appSettings/${docId}`;
   try {
     const configDocRef = doc(db, 'appSettings', docId);
-    await setDoc(configDocRef, { 
-      supportInfo: cleanUndefined({
-        ...DEFAULT_SUPPORT_INFO,
-        ...supportInfo,
-        updatedAt: new Date().toISOString()
-      }) 
-    }, { merge: true });
+    const mergedSupport = cleanUndefined({
+      ...DEFAULT_SUPPORT_INFO,
+      ...supportInfo,
+      updatedAt: new Date().toISOString()
+    });
+    await setDoc(configDocRef, { supportInfo: mergedSupport }, { merge: true });
+
+    // Keep tenants/{tenantId}.supportInfo in sync for public/login views
+    const cleanTid = (tenantId || getActiveTenantId()).trim().toLowerCase();
+    if (cleanTid) {
+      setDoc(doc(db, 'tenants', cleanTid), { supportInfo: mergedSupport }, { merge: true }).catch(() => {});
+    }
   } catch (error) {
     console.error('Error updating support info:', error);
     handleFirestoreError(error, OperationType.UPDATE, path);
