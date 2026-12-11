@@ -62,6 +62,8 @@ export interface NotifyUserParams {
   link?: string;
   actionLabel?: string;
   durationMs?: number;
+  /** Show in-app top toast banner (default true; set false for mobile/OS-only alerts) */
+  inAppToast?: boolean;
   /** Persist into Firestore `notifications` collection when userId + tenantId are provided */
   persist?: boolean;
   tenantId?: string;
@@ -74,19 +76,21 @@ export interface NotifyUserParams {
 
 /**
  * Unified notification helper for NOTX Connect:
- * 1) Shows immediate in-app toast banner
+ * 1) Optionally shows immediate in-app toast banner (only for necessary active-session feedback)
  * 2) Optionally persists to Firestore `notifications` inbox (which also triggers native push)
- * 3) Optionally fires a native PWA/browser notification directly for local/auth/offline events
+ * 3) Optionally fires a native PWA/browser notification directly
  */
 export async function notifyUser(params: NotifyUserParams): Promise<void> {
-  emitToast({
-    title: params.title,
-    message: params.message,
-    tone: params.tone,
-    link: params.link,
-    actionLabel: params.actionLabel,
-    durationMs: params.durationMs,
-  });
+  if (params.inAppToast !== false) {
+    emitToast({
+      title: params.title,
+      message: params.message,
+      tone: params.tone,
+      link: params.link,
+      actionLabel: params.actionLabel,
+      durationMs: params.durationMs,
+    });
+  }
 
   if (params.persist && params.userId && params.tenantId) {
     await sendAppNotification({

@@ -552,18 +552,6 @@ export default function App() {
       navigate(targetRoute);
     }
     refreshAllData(targetTenant, user);
-
-    void notifyUser({
-      title: `Welcome back, ${user.name || user.rollNumber || 'Member'}`,
-      message: `Signed in to ${(targetTenant || 'NOTX').toUpperCase()} portal.`,
-      tone: 'lime',
-      persist: true,
-      userId: user.uid,
-      tenantId: targetTenant || 'cse-aiml',
-      type: 'system',
-      link: targetRoute,
-      actionLabel: 'Home',
-    });
   };
 
   const handleLogout = async () => {
@@ -577,13 +565,6 @@ export default function App() {
     clearUserSession();
     localStorage.removeItem('notx_is_overseeing');
     navigate('/');
-
-    void notifyUser({
-      title: 'Signed Out Safely',
-      message: 'Your session has been cleared on this device.',
-      tone: 'obsidian',
-      browserPush: true,
-    });
   };
 
   // Installed App (PWA) & Network Connectivity Notifications
@@ -592,7 +573,7 @@ export default function App() {
       void notifyUser({
         title: 'NOTX App Installed!',
         message: 'Ready on your home screen for offline passes & instant alerts.',
-        tone: 'lime',
+        inAppToast: false,
         browserPush: true,
         persist: Boolean(currentUser?.uid),
         userId: currentUser?.uid,
@@ -675,13 +656,12 @@ export default function App() {
         void notifyUser({
           title: `⏰ Event Reminder: ${ev.title}`,
           message: `Starts ${startDiff === 0 ? 'today' : 'tomorrow'}${ev.startTime ? ` at ${ev.startTime}` : ''} • Have your QR pass ready!`,
-          tone: 'cobalt',
+          inAppToast: false,
           persist: true,
           userId: currentUser.uid,
           tenantId: tid,
           type: 'event',
           link: `/${tid}/events`,
-          actionLabel: 'Pass',
         });
       }
 
@@ -700,13 +680,12 @@ export default function App() {
         void notifyUser({
           title: `⏳ Deadline Soon: ${ev.title}`,
           message: `Registration closes ${deadlineDiff === 0 ? 'today' : 'tomorrow'}! Claim your spot before it locks.`,
-          tone: 'rose',
+          inAppToast: false,
           persist: true,
           userId: currentUser.uid,
           tenantId: tid,
           type: 'event',
           link: `/${tid}/events`,
-          actionLabel: 'Join',
         });
       }
     });

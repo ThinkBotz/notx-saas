@@ -7,7 +7,6 @@ import { PWAInstallButton } from '../components/PWAInstallButton';
 import FloatingDockNav from '../components/FloatingDockNav';
 import { NotificationInboxDrawer } from '../components/NotificationInboxDrawer';
 import { subscribeToUserNotifications, sendBrowserNotification } from '../firebase';
-import { emitToast } from '../utils/notify';
 import { SUPER_ADMIN_EMAILS, AppNotification } from '../types';
 
 export const ViewLoadingFallback = () => (
@@ -98,21 +97,6 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
         notifs.forEach((n) => seenNotifIdsRef.current!.add(n.id));
         if (newlyArrived.length > 0) {
           const latest = newlyArrived[0];
-          const tone =
-            latest.type === 'announcement'
-              ? 'rose'
-              : latest.type === 'event' || latest.type === 'registration'
-                ? 'cobalt'
-                : latest.type === 'attendance' || latest.type === 'promotion'
-                  ? 'lime'
-                  : 'obsidian';
-          emitToast({
-            title: latest.title,
-            message: latest.message,
-            tone,
-            link: latest.link,
-            actionLabel: 'View',
-          });
           void sendBrowserNotification(latest.title, latest.message, latest.link);
         }
       }

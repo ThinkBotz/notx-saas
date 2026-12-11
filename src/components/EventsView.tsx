@@ -1166,7 +1166,7 @@ export default function EventsView({
 
               const cardAspect = clampedAspect.toFixed(3);
               const cardMaxHeight = isPortrait ? 430 : 300;
-              const cardMinHeight = isPortrait ? 320 : 255;
+              const cardMinHeight = isPortrait ? 320 : 268;
 
               return (
                 <div key={event.eventId} className="w-full">
@@ -1234,61 +1234,85 @@ export default function EventsView({
                       </div>
                     }
                     back={
-                      <div className="h-full p-4 bg-gradient-to-br from-[#0047FF] to-[#0035C9] flex flex-col justify-between overflow-y-auto no-scrollbar select-text text-white">
-                        <div className="space-y-3">
-                          {/* Header with category pill and flip-back hint */}
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[9.5px] font-mono font-black px-2.5 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] uppercase">
+                      <div className="h-full p-3.5 bg-gradient-to-br from-[#0047FF] to-[#0035C9] flex flex-col justify-between overflow-hidden select-text text-white">
+                        <div className="space-y-2 min-h-0">
+                          {/* Header with category pill, registration status, and flip-back hint */}
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-[9px] font-mono font-black px-2.5 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] uppercase truncate">
                               {event.category}
                             </span>
-                            <span className="text-[9.5px] font-mono font-bold text-white flex items-center gap-1 bg-white/15 px-2.5 py-1 rounded-full">
-                              <RotateCw className="w-2.5 h-2.5 text-[#DAFB71]" />
-                              Poster
-                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {myReg && (
+                                <span className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${isPendingInvite
+                                    ? 'bg-amber-400 text-[#0B0B0D]'
+                                    : myReg.status === 'Attended'
+                                      ? 'bg-emerald-400 text-[#0B0B0D]'
+                                      : 'bg-white text-[#0047FF]'
+                                  }`}>
+                                  <Check className="w-2.5 h-2.5" />
+                                  {isPendingInvite ? 'Invited' : myReg.status}
+                                </span>
+                              )}
+                              <span className="text-[9px] font-mono font-bold text-white flex items-center gap-1 bg-white/15 px-2 py-0.5 rounded-full">
+                                <RotateCw className="w-2.5 h-2.5 text-[#DAFB71]" />
+                                Poster
+                              </span>
+                            </div>
                           </div>
 
                           {/* Title & Description */}
                           <div>
-                            <h3 className="mx-display text-lg sm:text-xl text-white tracking-tight leading-tight line-clamp-2">
+                            <h3 className="mx-display text-base sm:text-lg text-white tracking-tight leading-tight line-clamp-1">
                               {event.title}
                             </h3>
-                            <p className="text-[11px] text-white/80 mt-1 line-clamp-2 leading-relaxed">
+                            <p className={`text-[10.5px] text-white/80 mt-0.5 leading-snug ${isPortrait ? 'line-clamp-2' : 'line-clamp-1'}`}>
                               {event.description}
                             </p>
                           </div>
 
                           {/* Metadata Bento Grid */}
                           <div className="grid grid-cols-2 gap-2">
-                            <div className="bg-white/15 rounded-[16px] p-2.5">
-                              <span className="text-[8.5px] font-mono text-white/70 uppercase flex items-center gap-1">
+                            <div className="bg-white/15 rounded-[14px] p-2">
+                              <span className="text-[8px] font-mono text-white/70 uppercase flex items-center gap-1">
                                 <Calendar className="w-2.5 h-2.5 text-[#DAFB71]" /> Date &amp; Time
                               </span>
-                              <span className="font-bold text-[11.5px] text-white mt-1 block truncate">{event.date}</span>
-                              <span className="text-[9.5px] text-white/75 font-mono block truncate">{event.startTime}</span>
+                              <span className="font-bold text-[11px] text-white mt-0.5 block truncate">{event.date}</span>
+                              <span className="text-[9px] text-white/75 font-mono block truncate">{event.startTime}</span>
                             </div>
 
-                            <div className="bg-white/15 rounded-[16px] p-2.5">
-                              <span className="text-[8.5px] font-mono text-white/70 uppercase flex items-center gap-1">
+                            <div className="bg-white/15 rounded-[14px] p-2">
+                              <span className="text-[8px] font-mono text-white/70 uppercase flex items-center gap-1">
                                 <MapPin className="w-2.5 h-2.5 text-[#DAFB71]" /> Venue
                               </span>
-                              <span className="font-bold text-[11.5px] text-white mt-1 block truncate">{event.venue.split(',')[0]}</span>
-                              <span className="text-[9.5px] text-white/75 font-mono block">Campus</span>
+                              <span className="font-bold text-[11px] text-white mt-0.5 block truncate">{event.venue.split(',')[0]}</span>
+                              <span className="text-[9px] text-white/75 font-mono block">Campus</span>
                             </div>
                           </div>
 
-                          {/* Compact Capacity & Deadline Strip */}
-                          <div className="bg-black/20 rounded-[14px] px-3 py-2 flex items-center justify-between gap-2 text-[9.5px] font-mono">
+                          {/* Compact Capacity, Deadline & Certificate Strip */}
+                          <div className="bg-black/20 rounded-[12px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-[9px] font-mono">
                             <span className="text-white/80 truncate">
                               Due: <strong className="text-[#DAFB71]">{event.registrationDeadline || 'Open'}</strong>
                             </span>
-                            <span className="text-white/80 shrink-0">
-                              Slots: <strong className="text-white">{regCount}/{event.maxParticipants}</strong>
-                            </span>
+                            {myReg?.status === 'Attended' ? (() => {
+                              const myCert = dbCertificates.find(c => c.eventId === event.eventId && (c.studentId === user.uid || (user.rollNumber && c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase())));
+                              const isCertUnlocked = Boolean(myCert && myCert.status !== 'Revoked');
+                              return (
+                                <span className={`font-bold flex items-center gap-1 shrink-0 ${isCertUnlocked ? 'text-[#DAFB71]' : 'text-amber-300'}`}>
+                                  {isCertUnlocked ? <Award className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
+                                  {isCertUnlocked ? 'Cert Issued' : 'Cert Locked'}
+                                </span>
+                              );
+                            })() : (
+                              <span className="text-white/80 shrink-0">
+                                Slots: <strong className="text-white">{regCount}/{event.maxParticipants}</strong>
+                              </span>
+                            )}
                           </div>
 
                           {/* Extra Coordinator Info on Portrait Cards */}
                           {isPortrait && (event.studentCoordinators || eventCoordinators.length > 0) && (
-                            <div className="bg-black/20 rounded-[14px] px-3 py-2 flex items-center justify-between gap-2 text-[9.5px] font-mono text-white/80">
+                            <div className="bg-black/20 rounded-[12px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-[9px] font-mono text-white/80">
                               <span className="truncate">Lead: <strong className="text-white">{event.studentCoordinators || 'Assigned'}</strong></span>
                               {eventCoordinators.length > 0 && (
                                 <span className="text-[#DAFB71] shrink-0">{eventCoordinators.length} Coords</span>
@@ -1298,68 +1322,38 @@ export default function EventsView({
                         </div>
 
                         {/* Bottom Actions on Back Face */}
-                        <div className="pt-2.5 flex flex-col gap-2 mt-2 flex-shrink-0">
-                          {myReg && (
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className={`text-[9px] font-mono font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${isPendingInvite
-                                  ? 'bg-amber-400 text-[#0B0B0D]'
-                                  : myReg.status === 'Attended'
-                                    ? 'bg-[#DAFB71] text-[#0B0B0D]'
-                                    : 'bg-white text-[#0047FF]'
-                                }`}>
-                                <Check className="w-2.5 h-2.5" />
-                                {isPendingInvite ? 'Invited' : myReg.status}
-                              </span>
-
-                              {myReg.status === 'Attended' && (() => {
-                                const myCert = dbCertificates.find(c => c.eventId === event.eventId && (c.studentId === user.uid || (user.rollNumber && c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase())));
-                                const isCertUnlocked = Boolean(myCert && myCert.status !== 'Revoked');
-                                return (
-                                  <span className={`text-[9px] font-mono font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 ${isCertUnlocked
-                                      ? 'bg-emerald-400 text-[#0B0B0D]'
-                                      : 'bg-white/20 text-white'
-                                    }`} title={isCertUnlocked ? "Official Certificate Generated" : "Certificate Locked - Pending Admin Batch Generation"}>
-                                    {isCertUnlocked ? <Award className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
-                                    <span>{isCertUnlocked ? 'Cert Issued' : 'Cert Locked'}</span>
-                                  </span>
-                                );
-                              })()}
-                            </div>
-                          )}
-
-                          <div className="flex items-center gap-2 w-full">
+                        <div className="flex items-center gap-2 w-full pt-1.5 flex-shrink-0">
+                          <button
+                            data-no-flip="true"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedEvent(event);
+                              setEventImageIdx(0);
+                            }}
+                            className={`flex-1 min-h-[38px] py-1.5 px-3.5 rounded-full text-xs font-sans font-extrabold tracking-tight active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
+                              event.isRegistrationClosed
+                                ? 'bg-white/20 text-white hover:bg-white/25'
+                                : 'bg-[#DAFB71] hover:brightness-95 text-[#0B0B0D]'
+                            }`}
+                          >
+                            {event.isRegistrationClosed ? <Lock className="w-3.5 h-3.5 text-rose-200" /> : <FileText className="w-3.5 h-3.5" />}
+                            <span>{event.isRegistrationClosed ? 'View (Closed)' : 'View & Register'}</span>
+                          </button>
+                          {canToggleRegistration(event) && (
                             <button
                               data-no-flip="true"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedEvent(event);
-                                setEventImageIdx(0);
-                              }}
-                              className={`flex-1 min-h-[42px] py-2 px-4 rounded-full text-xs font-sans font-extrabold tracking-tight active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm ${
+                              title={event.isRegistrationClosed ? "Re-open Registration" : "Close Registration"}
+                              onClick={(e) => handleToggleRegistrationStatus(event, e)}
+                              className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-sans font-extrabold tracking-tight active:scale-[0.98] transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0 shadow-sm ${
                                 event.isRegistrationClosed
-                                  ? 'bg-white/20 text-white hover:bg-white/25'
-                                  : 'bg-[#DAFB71] hover:brightness-95 text-[#0B0B0D]'
+                                  ? 'bg-emerald-400 hover:bg-emerald-300 text-[#0B0B0D]'
+                                  : 'bg-[#0B0B0D] hover:bg-black text-white'
                               }`}
                             >
-                              {event.isRegistrationClosed ? <Lock className="w-3.5 h-3.5 text-rose-200" /> : <FileText className="w-3.5 h-3.5" />}
-                              <span>{event.isRegistrationClosed ? 'View (Closed)' : 'View & Register'}</span>
+                              {event.isRegistrationClosed ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                              <span>{event.isRegistrationClosed ? 'Open' : 'Close'}</span>
                             </button>
-                            {canToggleRegistration(event) && (
-                              <button
-                                data-no-flip="true"
-                                title={event.isRegistrationClosed ? "Re-open Registration" : "Close Registration"}
-                                onClick={(e) => handleToggleRegistrationStatus(event, e)}
-                                className={`min-h-[42px] px-3.5 py-2 rounded-full text-xs font-sans font-extrabold tracking-tight active:scale-[0.98] transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0 shadow-sm ${
-                                  event.isRegistrationClosed
-                                    ? 'bg-emerald-400 hover:bg-emerald-300 text-[#0B0B0D]'
-                                    : 'bg-[#0B0B0D] hover:bg-black text-white'
-                                }`}
-                              >
-                                {event.isRegistrationClosed ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                                <span>{event.isRegistrationClosed ? 'Open' : 'Close'}</span>
-                              </button>
-                            )}
-                          </div>
+                          )}
                         </div>
                       </div>
                     }
