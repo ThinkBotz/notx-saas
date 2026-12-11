@@ -324,8 +324,9 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
               <button 
                 type="button"
                 onClick={() => setSelectedAlbum(null)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                className="nb-btn-close"
                 title="Back to Gallery"
+                aria-label="Back to Gallery"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
               </button>
@@ -394,7 +395,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
                         e.stopPropagation();
                         setPhotoToDeleteIdx(idx);
                       }}
-                      className="absolute top-2 right-2 p-1.5 bg-rose-500 text-white rounded-md transition-all cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                      className="absolute top-2 right-2 p-1.5 bg-rose-500 text-white rounded-md transition-all cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
                       title="Delete this photo"
                       aria-label="Delete this photo"
                     >
@@ -436,7 +437,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
                 <button 
                   type="button"
                   onClick={() => setActiveImageIdx(null)}
-                  className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                  className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
                   title="Close Fullscreen"
                 >
                   <X className="w-4 h-4 stroke-[2.5]" />
@@ -452,7 +453,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
                     e.stopPropagation();
                     setActiveImageIdx((prev) => prev !== null ? (prev > 0 ? prev - 1 : selectedAlbum.images.length - 1) : null);
                   }}
-                  className="absolute left-3 sm:left-6 w-10 h-10 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] transition-all cursor-pointer z-20"
+                  className="absolute left-3 sm:left-6 w-10 h-10 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] transition-all cursor-pointer z-20"
                   aria-label="Previous photo"
                 >
                   <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
@@ -472,7 +473,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
                     e.stopPropagation();
                     setActiveImageIdx((prev) => prev !== null ? (prev < selectedAlbum.images.length - 1 ? prev + 1 : 0) : null);
                   }}
-                  className="absolute right-3 sm:right-6 w-10 h-10 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] transition-all cursor-pointer z-20"
+                  className="absolute right-3 sm:right-6 w-10 h-10 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] transition-all cursor-pointer z-20"
                   aria-label="Next photo"
                 >
                   <ChevronRight className="w-5 h-5 stroke-[2.5]" />
@@ -493,26 +494,28 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
   // MAIN GALLERY VIEW (ALBUMS LIST)
   // ==========================================
   return (
-    <div className="flex-1 overflow-y-auto bg-[var(--nb-bg)] text-[var(--nb-content)] px-4 pt-4 pb-36 sm:pb-32 space-y-5">
-      {/* Gallery Header */}
+    <div className="flex-1 overflow-y-auto bg-transparent text-[var(--nb-content)] px-3 sm:px-4 pt-3 pb-32 space-y-4">
+      {/* Gallery Header (Deep Obsidian + Electric Lime Editorial Card) */}
       <div 
-        className="p-4 rounded-lg bg-[var(--nb-surface)] flex justify-between items-center gap-3"
-        style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+        className="rounded-[24px] p-4 sm:p-5 bg-[#0B0B0D] text-white flex justify-between items-center gap-3 shadow-[0_14px_30px_-8px_rgba(11,11,13,0.32)]"
       >
-        <div>
-          <h1 className="nb-headline text-2xl leading-none">Gallery Albums</h1>
-          <p className="nb-label text-xs text-[var(--nb-secondary)] mt-1">
-            Department memories, event snapshots, and visual milestones
+        <div className="min-w-0">
+          <span className="inline-block font-mono text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] mb-1">
+            Media Archive
+          </span>
+          <h1 className="mx-display text-xl sm:text-3xl leading-none truncate text-white">Gallery Albums</h1>
+          <p className="text-[11px] font-medium text-white/70 mt-1 truncate">
+            Department memories &amp; event snapshots
           </p>
         </div>
         {isAdminOrCoordinator && (
           <button 
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="nb-btn text-xs py-2 px-3.5 !min-h-[38px] cursor-pointer"
+            className="min-h-[40px] px-3.5 py-2 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-sans text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition-transform cursor-pointer flex-shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>Create Album</span>
+            <span>Create</span>
           </button>
         )}
       </div>
@@ -548,7 +551,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
                     <button 
                       type="button"
                       onClick={(e) => openEditModal(album, e)}
-                      className="p-1.5 bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] rounded-md border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                      className="p-1.5 bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] rounded-md border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
                       title="Edit Album"
                       aria-label="Edit Album"
                     >
@@ -560,7 +563,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
                         e.stopPropagation();
                         setAlbumToDelete(album);
                       }}
-                      className="p-1.5 bg-rose-500 text-white hover:bg-rose-600 rounded-md border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                      className="p-1.5 bg-rose-500 text-white hover:bg-rose-600 rounded-md border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
                       title="Delete Album"
                       aria-label="Delete Album"
                     >
@@ -571,14 +574,14 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
 
                 {/* Photo Count Pill */}
                 <div 
-                  className="absolute bottom-2.5 right-2.5 bg-[var(--nb-ink)] text-[var(--nb-bg)] px-2 py-0.5 rounded text-[10px] font-mono font-bold flex items-center gap-1 shadow-[1.5px_1.5px_0_var(--nb-ink)]"
+                  className="absolute bottom-2.5 right-2.5 bg-[var(--nb-ink)] text-[var(--nb-bg)] px-2 py-0.5 rounded text-[10px] font-mono font-bold flex items-center gap-1 shadow-[var(--shadow-hard-sm)]"
                 >
                   <ImageIcon className="w-3 h-3 text-[var(--nb-yellow)]" />
                   <span>{album.images.length} Photos</span>
                 </div>
 
                 <div className="absolute bottom-2.5 left-2.5">
-                  <span className={`text-[9.5px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
+                  <span className={`text-[9.5px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] uppercase ${
                     album.category === 'Workshops' ? 'nb-pill-blue' :
                     album.category === 'Hackathons' ? 'nb-pill-purple' :
                     album.category === 'Seminars' ? 'nb-pill-green' :
@@ -656,7 +659,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
               <button 
                 type="button"
                 onClick={() => setShowAddModal(false)} 
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
@@ -831,7 +834,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
             <button 
               type="button"
               onClick={() => setEditingAlbum(null)} 
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
               title="Close"
             >
               <X className="w-4 h-4 stroke-[2.5]" />

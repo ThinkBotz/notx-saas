@@ -83,7 +83,7 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
         
         {/* Header */}
         <div 
-          className="px-5 py-4 border-b-2 border-[var(--nb-ink)] flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
+          className="px-5 py-4 border-b border-black/10 flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
         >
           <div className="flex items-center gap-2.5">
             <div 
@@ -103,7 +103,7 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+            className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
             title="Close"
           >
             <X className="w-4 h-4 stroke-[2.5]" />
@@ -112,7 +112,7 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
 
         {/* Search Input Box */}
         <div 
-          className="p-4 sm:p-5 border-b-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shrink-0"
+          className="p-4 sm:p-5 border-b border-black/10 bg-[var(--nb-surface)] shrink-0"
         >
           <form onSubmit={handleVerify} className="flex gap-2">
             <div className="relative flex-grow">
@@ -288,7 +288,7 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
 
         {/* Footer */}
         <div 
-          className="px-5 py-3 border-t-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] flex items-center justify-between text-xs text-[var(--nb-secondary)] shrink-0"
+          className="px-5 py-3 border-t border-black/10 bg-[var(--nb-surface-accent)] flex items-center justify-between text-xs text-[var(--nb-secondary)] shrink-0"
         >
           <span className="nb-label text-[10px]">{(activeTenant?.name || activeTenant?.shortCode || 'INSTITUTIONAL').toUpperCase()} CREDENTIAL REGISTRY</span>
           <button

@@ -756,69 +756,82 @@ export default function EventsView({
   return (
     <div className="flex-1 overflow-y-auto min-h-0 bg-background text-content scroll-smooth pb-36 sm:pb-32">
 
-      {/* Header Search & Actions */}
-      <div className="px-4 pt-4 pb-3 space-y-3 bg-[var(--nb-surface)] border-b border-[var(--nb-divider)]">
-        <div className="flex justify-between items-center gap-3">
-          <div>
-            <h3 className="nb-headline text-2xl leading-none">Events Arena</h3>
-            <p className="nb-label text-xs text-[var(--nb-secondary)] mt-1">Hackathons, masterclasses, and tech meets</p>
+      {/* Compact Header Search & Actions (Hyperactive Cobalt) */}
+      <div className="px-3.5 pt-3 pb-3 space-y-2 bg-[#0047FF] text-white rounded-b-[24px] shadow-[0_10px_24px_-6px_rgba(0,71,255,0.30)]">
+        <div className="flex justify-between items-center gap-2">
+          <h3 className="mx-display text-xl sm:text-2xl leading-none truncate text-white">Events Arena</h3>
+
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {/* Compact Mode Switcher */}
+            <div className="p-0.5 rounded-full flex gap-0.5 bg-black/25">
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`text-[11px] font-sans font-bold px-2.5 py-1 rounded-full transition-all cursor-pointer flex items-center gap-1 ${viewMode === 'list'
+                    ? 'bg-[#DAFB71] text-[#0B0B0D]'
+                    : 'text-white/85 hover:text-white'
+                  }`}
+              >
+                <RotateCw className="w-3 h-3" />
+                <span>Cards</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('calendar')}
+                className={`text-[11px] font-sans font-bold px-2.5 py-1 rounded-full transition-all cursor-pointer ${viewMode === 'calendar'
+                    ? 'bg-[#DAFB71] text-[#0B0B0D]'
+                    : 'text-white/85 hover:text-white'
+                  }`}
+              >
+                Cal
+              </button>
+            </div>
+
+            {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageEvents)) && (
+              <button
+                onClick={openCreateForm}
+                className="min-h-[34px] px-3 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-sans text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition-transform cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Add</span>
+              </button>
+            )}
           </div>
-          {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageEvents)) && (
-            <button
-              onClick={openCreateForm}
-              className="nb-btn text-xs py-2 px-3.5 !min-h-[38px] cursor-pointer"
-            >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Add Event</span>
-            </button>
-          )}
         </div>
 
         {/* Search Bar */}
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-tertiary)]" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#52525B]" />
           <input
             type="text"
-            placeholder="Search events, topics, coordinators..."
+            placeholder="Search events, topics..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="nb-input !pl-10 !pr-10 text-xs rounded-md !min-h-[40px]"
+            className="w-full min-h-[38px] pl-9 pr-9 text-xs rounded-full bg-white text-[#0B0B0D] placeholder:text-[#71717A] shadow-sm focus:outline-none"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--nb-secondary)] hover:text-[var(--nb-content)] p-1 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#52525B] hover:text-[#0B0B0D] p-1 cursor-pointer"
               aria-label="Clear search"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
         {/* Categories Tab Bar */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none pt-0.5">
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
           {categories.map((cat) => {
             const isSelected = activeCategory === cat;
-            const getSelectedCatClass = (category: string) => {
-              switch (category) {
-                case 'All': return 'nb-pill-yellow text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Workshops': return 'nb-pill-blue text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Hackathons': return 'nb-pill-purple text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Seminars': return 'nb-pill-green text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Cultural Events': return 'nb-pill-pink text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Club Meetings': return 'nb-pill-coral text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                default: return 'nb-pill-cyan text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-              }
-            };
-
             return (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`flex-shrink-0 text-xs font-mono font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-md transition-all cursor-pointer ${isSelected
-                    ? getSelectedCatClass(cat)
-                    : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
+                className={`flex-shrink-0 min-h-[32px] text-[11px] font-sans font-bold px-3 py-1 rounded-full transition-all cursor-pointer ${isSelected
+                    ? 'bg-[#DAFB71] text-[#0B0B0D] shadow-sm'
+                    : 'bg-white/15 text-white hover:bg-white/25'
                   }`}
               >
                 {cat}
@@ -826,41 +839,10 @@ export default function EventsView({
             );
           })}
         </div>
-
-        {/* View Switcher segment */}
-        <div className="flex border-t border-[var(--nb-divider)] pt-2.5 items-center justify-between">
-          <span className="nb-label text-[10px] text-[var(--nb-secondary)]">Display Mode</span>
-          <div
-            className="p-1 rounded-md flex gap-1 bg-[var(--nb-surface-accent)]"
-            style={{ border: '1.5px solid var(--nb-ink)' }}
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={`text-xs font-mono font-bold uppercase px-3 py-1 rounded transition-all cursor-pointer flex items-center gap-1.5 ${viewMode === 'list'
-                  ? 'bg-[var(--nb-ink)] text-[var(--nb-bg)] shadow-xs'
-                  : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
-                }`}
-            >
-              <RotateCw className="w-3 h-3" />
-              <span>Flip Cards</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('calendar')}
-              className={`text-xs font-mono font-bold uppercase px-3 py-1 rounded transition-all cursor-pointer ${viewMode === 'calendar'
-                  ? 'bg-[var(--nb-ink)] text-[var(--nb-bg)] shadow-xs'
-                  : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
-                }`}
-            >
-              Calendar
-            </button>
-          </div>
-        </div>
       </div>
 
       {/* Main Grid Events */}
-      <div className="px-4 pb-28 sm:pb-32 space-y-3.5">
+      <div className="px-3 sm:px-4 pt-4 pb-28 sm:pb-32 space-y-3.5">
         {viewMode === 'calendar' ? (
           <div
             className="bg-[var(--nb-surface)] p-4 rounded-lg space-y-4"
@@ -871,14 +853,15 @@ export default function EventsView({
               <button
                 type="button"
                 onClick={handlePrevMonth}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] flex items-center justify-center font-bold text-sm cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] transition-all"
+                className="w-11 h-11 rounded-xl bg-[var(--nb-surface)] text-[var(--nb-content)] flex items-center justify-center font-bold text-base cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] transition-all"
                 title="Previous Month"
+                aria-label="Previous Month"
               >
                 &larr;
               </button>
 
               <div className="text-center">
-                <h4 className="nb-headline text-base text-[var(--nb-content)]">
+                <h4 className="mx-display text-lg text-[var(--nb-content)]">
                   {monthNames[month]} {year}
                 </h4>
                 <p className="nb-label text-[9px] text-[var(--nb-secondary)] mt-0.5">
@@ -889,8 +872,9 @@ export default function EventsView({
               <button
                 type="button"
                 onClick={handleNextMonth}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] flex items-center justify-center font-bold text-sm cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] transition-all"
+                className="w-11 h-11 rounded-xl bg-[var(--nb-surface)] text-[var(--nb-content)] flex items-center justify-center font-bold text-base cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] transition-all"
                 title="Next Month"
+                aria-label="Next Month"
               >
                 &rarr;
               </button>
@@ -1038,7 +1022,7 @@ export default function EventsView({
             }}
           >
             {/* Top decorative pill */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full nb-pill-yellow text-neutral-900 text-[10px] font-mono font-bold tracking-wider uppercase border-1.5 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full nb-pill-yellow text-neutral-900 text-[10px] font-mono font-bold tracking-wider uppercase border-1.5 border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
               <span>★ ARENA RADAR ★</span>
             </div>
 
@@ -1153,13 +1137,13 @@ export default function EventsView({
                           className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 pointer-events-none"
                         />
 
-                        {/* Solid high-contrast backing at bottom for brutalist legibility */}
-                        <div className="absolute inset-x-0 bottom-0 h-16 bg-black/85 border-t border-[var(--nb-ink)] pointer-events-none z-10" />
+                        {/* Smooth high-contrast gradient backing at bottom for legibility */}
+                        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/90 via-black/60 to-transparent pointer-events-none z-10" />
 
                         {/* Top Badges: Category only */}
                         {event.category && (
-                          <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
-                            <span className={`text-[9.5px] font-mono font-bold px-2 py-0.5 rounded shadow-[2px_2px_0_var(--nb-ink)] border border-[var(--nb-ink)] uppercase ${event.category === 'Workshops' ? 'nb-pill-blue' :
+                          <div className="absolute top-3 left-3 z-20 pointer-events-none">
+                            <span className={`text-[9.5px] font-mono font-bold px-2.5 py-1 rounded-full shadow-sm uppercase ${event.category === 'Workshops' ? 'nb-pill-blue' :
                                 event.category === 'Hackathons' ? 'nb-pill-purple' :
                                   event.category === 'Seminars' ? 'nb-pill-green' :
                                     event.category === 'Cultural Events' ? 'nb-pill-pink' :
@@ -1171,8 +1155,8 @@ export default function EventsView({
                         )}
 
                         {event.isRegistrationClosed && (
-                          <div className="absolute top-2.5 right-2.5 z-20 pointer-events-none">
-                            <span className="text-[9.5px] font-mono font-black px-2 py-0.5 rounded shadow-[2px_2px_0_var(--nb-ink)] border border-[var(--nb-ink)] uppercase nb-pill-coral text-white flex items-center gap-1">
+                          <div className="absolute top-3 right-3 z-20 pointer-events-none">
+                            <span className="text-[9.5px] font-mono font-black px-2.5 py-1 rounded-full shadow-sm uppercase nb-pill-coral text-white flex items-center gap-1">
                               <Lock className="w-2.5 h-2.5 stroke-[2.5]" />
                               REG CLOSED
                             </span>
@@ -1180,9 +1164,9 @@ export default function EventsView({
                         )}
 
                         {/* Front face Bottom content: ONLY event name and date on cover */}
-                        <div className="relative z-20 p-2.5 space-y-1.5 pointer-events-none">
-                          <div className="inline-flex items-center gap-1.5 text-neutral-900 text-[9.5px] font-mono font-bold nb-pill-yellow px-2 py-0.5 rounded shadow-[2px_2px_0_var(--nb-ink)] border border-[var(--nb-ink)]">
-                            <Calendar className="w-2.5 h-2.5 text-neutral-900" />
+                        <div className="relative z-20 p-3 space-y-1.5 pointer-events-none">
+                          <div className="inline-flex items-center gap-1.5 text-[#0B0B0D] text-[9.5px] font-mono font-bold bg-[#DAFB71] px-2.5 py-0.5 rounded-full shadow-sm">
+                            <Calendar className="w-2.5 h-2.5 text-[#0B0B0D]" />
                             {event.date}
                           </div>
 
@@ -1197,7 +1181,7 @@ export default function EventsView({
                         <div className="space-y-1.5">
                           {/* Header with category and flip back hint */}
                           <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
-                            <span className={`text-[9.5px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${event.category === 'Workshops' ? 'nb-pill-blue' :
+                            <span className={`text-[9.5px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] uppercase ${event.category === 'Workshops' ? 'nb-pill-blue' :
                                 event.category === 'Hackathons' ? 'nb-pill-purple' :
                                   event.category === 'Seminars' ? 'nb-pill-green' :
                                     event.category === 'Cultural Events' ? 'nb-pill-pink' :
@@ -1302,7 +1286,7 @@ export default function EventsView({
                                 setSelectedEvent(event);
                                 setEventImageIdx(0);
                               }}
-                              className={`flex-1 py-1.5 px-2.5 rounded border-2 border-[var(--nb-ink)] text-[10px] font-mono font-bold tracking-tight shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                              className={`flex-1 py-1.5 px-2.5 rounded border border-black/10 text-[10px] font-mono font-bold tracking-tight shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1 cursor-pointer ${
                                 event.isRegistrationClosed
                                   ? 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
                                   : 'bg-[var(--nb-yellow)] hover:bg-[#FFE600] text-black'
@@ -1316,7 +1300,7 @@ export default function EventsView({
                                 data-no-flip="true"
                                 title={event.isRegistrationClosed ? "Re-open Registration" : "Close Registration"}
                                 onClick={(e) => handleToggleRegistrationStatus(event, e)}
-                                className={`px-2 py-1.5 rounded border-2 border-[var(--nb-ink)] text-[10px] font-mono font-bold tracking-tight shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                                className={`px-2 py-1.5 rounded border border-black/10 text-[10px] font-mono font-bold tracking-tight shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center justify-center gap-1 cursor-pointer ${
                                   event.isRegistrationClosed
                                     ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
                                     : 'bg-rose-500 hover:bg-rose-400 text-white'
@@ -1376,7 +1360,7 @@ export default function EventsView({
               style={{ backgroundColor: 'var(--tenant-hero-bg)', color: 'var(--tenant-hero-fg)' }}
             >
               <div className="flex items-center gap-2 flex-wrap">
-                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${selectedEvent.category === 'Workshops' ? 'nb-pill-blue text-white' :
+                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] uppercase ${selectedEvent.category === 'Workshops' ? 'nb-pill-blue text-white' :
                     selectedEvent.category === 'Hackathons' ? 'nb-pill-purple text-white' :
                       selectedEvent.category === 'Seminars' ? 'nb-pill-green text-black' :
                         selectedEvent.category === 'Cultural Events' ? 'nb-pill-pink text-white' :
@@ -1384,25 +1368,25 @@ export default function EventsView({
                   }`}>
                   {selectedEvent.category}
                 </span>
-                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-black text-white border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-black text-white border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
                   PASS #{selectedEvent.eventId.slice(-4).toUpperCase()}
                 </span>
-                <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase hidden sm:inline-block shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+                <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase hidden sm:inline-block shadow-[var(--shadow-hard-sm)]">
                   ★ ADMIT ONE
                 </span>
                 {selectedEvent.isRegistrationClosed ? (
-                  <span className="font-mono text-[9px] font-black px-2 py-0.5 rounded bg-rose-600 text-white border-2 border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] flex items-center gap-1">
+                  <span className="font-mono text-[9px] font-black px-2 py-0.5 rounded bg-rose-600 text-white border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center gap-1">
                     <Lock className="w-2.5 h-2.5" /> REG CLOSED
                   </span>
                 ) : (
-                  <span className="font-mono text-[9px] font-black px-2 py-0.5 rounded bg-emerald-500 text-black border-2 border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] flex items-center gap-1">
+                  <span className="font-mono text-[9px] font-black px-2 py-0.5 rounded bg-emerald-500 text-black border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center gap-1">
                     <CheckCircle className="w-2.5 h-2.5" /> REG OPEN
                   </span>
                 )}
               </div>
               <button
                 onClick={() => setSelectedEvent(null)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
@@ -1420,7 +1404,7 @@ export default function EventsView({
                     </span>
                     <span>{eventImageIdx + 1} / {selectedEvent.images.length} Photos</span>
                   </div>
-                  <div className="relative rounded-lg overflow-hidden bg-black/80 border-2 border-[var(--nb-ink)] aspect-video w-full flex items-center justify-center group">
+                  <div className="relative rounded-lg overflow-hidden bg-black/80 border border-black/10 aspect-video w-full flex items-center justify-center group">
                     <img
                       src={selectedEvent.images[eventImageIdx] || selectedEvent.posterImage}
                       alt={`${selectedEvent.title} photo ${eventImageIdx + 1}`}
@@ -1430,7 +1414,7 @@ export default function EventsView({
                     <button
                       type="button"
                       onClick={() => setEventImageIdx(prev => (prev === 0 ? selectedEvent.images!.length - 1 : prev - 1))}
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-black text-white flex items-center justify-center border-2 border-white transition-all cursor-pointer shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-black text-white flex items-center justify-center border-2 border-white transition-all cursor-pointer shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5"
                       aria-label="Previous photo"
                     >
                       <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
@@ -1439,7 +1423,7 @@ export default function EventsView({
                     <button
                       type="button"
                       onClick={() => setEventImageIdx(prev => (prev === selectedEvent.images!.length - 1 ? 0 : prev + 1))}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-black text-white flex items-center justify-center border-2 border-white transition-all cursor-pointer shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded bg-black text-white flex items-center justify-center border-2 border-white transition-all cursor-pointer shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5"
                       aria-label="Next photo"
                     >
                       <ChevronRight className="w-4 h-4 stroke-[2.5]" />
@@ -1452,7 +1436,7 @@ export default function EventsView({
                         key={idx}
                         type="button"
                         onClick={() => setEventImageIdx(idx)}
-                        className={`relative flex-shrink-0 w-14 h-14 rounded overflow-hidden border-2 transition-all cursor-pointer ${idx === eventImageIdx ? 'border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]' : 'border-[var(--nb-divider)] opacity-60 hover:opacity-100'
+                        className={`relative flex-shrink-0 w-14 h-14 rounded overflow-hidden border-2 transition-all cursor-pointer ${idx === eventImageIdx ? 'border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]' : 'border-[var(--nb-divider)] opacity-60 hover:opacity-100'
                           }`}
                       >
                         <img src={img} alt={`thumb-${idx}`} className="w-full h-full object-cover" />
@@ -1465,7 +1449,7 @@ export default function EventsView({
                   const modalImg = selectedEvent.images?.[0] || selectedEvent.posterImage;
                   const isModalPortrait = (selectedEvent.posterOrientation === 'portrait') || (posterOrientations[modalImg] === 'portrait');
                   return (
-                    <div className={`rounded-lg overflow-hidden bg-black/80 relative border-2 border-[var(--nb-ink)] flex items-center justify-center group ${isModalPortrait ? 'max-h-[460px] aspect-[3/4] mx-auto w-full max-w-sm' : 'max-h-[300px] aspect-video w-full'
+                    <div className={`rounded-lg overflow-hidden bg-black/80 relative border border-black/10 flex items-center justify-center group ${isModalPortrait ? 'max-h-[460px] aspect-[3/4] mx-auto w-full max-w-sm' : 'max-h-[300px] aspect-video w-full'
                       }`}>
                       <img
                         src={modalImg}
@@ -1484,13 +1468,13 @@ export default function EventsView({
 
               {/* Organizer Controls: Registration Open/Close Gate */}
               {canToggleRegistration(selectedEvent) && (
-                <div className={`p-3.5 rounded-lg border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                <div className={`p-3.5 rounded-lg border border-black/10 shadow-[var(--shadow-hard)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   selectedEvent.isRegistrationClosed
                     ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-950 dark:text-rose-100'
                     : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100'
                 }`}>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`w-8 h-8 rounded border-2 border-[var(--nb-ink)] flex items-center justify-center shrink-0 shadow-[1.5px_1.5px_0_var(--nb-ink)] ${
+                    <div className={`w-8 h-8 rounded border border-black/10 flex items-center justify-center shrink-0 shadow-[var(--shadow-hard-sm)] ${
                       selectedEvent.isRegistrationClosed ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-black'
                     }`}>
                       {selectedEvent.isRegistrationClosed ? <Lock className="w-4 h-4 stroke-[2.5]" /> : <Unlock className="w-4 h-4 stroke-[2.5]" />}
@@ -1516,7 +1500,7 @@ export default function EventsView({
                   <button
                     type="button"
                     onClick={(e) => handleToggleRegistrationStatus(selectedEvent, e)}
-                    className={`nb-btn px-3 py-1.5 text-xs font-mono font-bold tracking-tight shrink-0 flex items-center justify-center gap-1.5 cursor-pointer shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none ${
+                    className={`nb-btn px-3 py-1.5 text-xs font-mono font-bold tracking-tight shrink-0 flex items-center justify-center gap-1.5 cursor-pointer shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none ${
                       selectedEvent.isRegistrationClosed
                         ? 'bg-emerald-400 hover:bg-emerald-300 text-black'
                         : 'bg-rose-500 hover:bg-rose-400 text-white'
@@ -1546,7 +1530,7 @@ export default function EventsView({
                         <Users className="w-4 h-4 text-[var(--nb-blue)]" />
                         Live Capacity Tracker
                       </span>
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] ${isHouseFull
+                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] ${isHouseFull
                           ? 'nb-pill-coral'
                           : spotsLeft <= 10
                             ? 'nb-pill-coral'
@@ -1717,10 +1701,10 @@ export default function EventsView({
                 <div className="border-t border-[var(--nb-ink)]/20 pt-3.5 mt-2">
                   {isManagementRole ? (
                     <div
-                      className="bg-[var(--nb-surface)] rounded-xl p-4 flex flex-col items-center text-center space-y-2.5 border-2 border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]"
+                      className="bg-[var(--nb-surface)] rounded-xl p-4 flex flex-col items-center text-center space-y-2.5 border border-black/10 shadow-[var(--shadow-hard-sm)]"
                     >
                       <div
-                        className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-0.5 border-2 border-[var(--nb-ink)]"
+                        className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-0.5 border border-black/10"
                       >
                         <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
                       </div>
@@ -1867,7 +1851,7 @@ export default function EventsView({
                         <button
                           type="button"
                           onClick={() => setShowTicketModal(true)}
-                          className="w-full mt-2.5 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-mono font-black uppercase transition-all cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] hover:brightness-105 active:translate-x-0.5 active:translate-y-0.5"
+                          className="w-full mt-2.5 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-xs font-mono font-black uppercase transition-all cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] hover:brightness-105 active:translate-x-0.5 active:translate-y-0.5"
                           style={{ backgroundColor: 'var(--tenant-hero-bg)', color: 'var(--tenant-hero-fg)' }}
                         >
                           <Ticket className="w-4 h-4 stroke-[2.5]" />
@@ -1900,7 +1884,7 @@ export default function EventsView({
                                 type="button"
                                 onClick={handleWithdraw}
                                 disabled={isWithdrawing}
-                                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs font-mono font-bold uppercase transition-all cursor-pointer nb-pill-coral text-white border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] hover:brightness-110 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50"
+                                className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs font-mono font-bold uppercase transition-all cursor-pointer nb-pill-coral text-white border border-black/10 shadow-[var(--shadow-hard-sm)] hover:brightness-110 active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50"
                               >
                                 {isWithdrawing ? (
                                   <span className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />
@@ -1973,7 +1957,7 @@ export default function EventsView({
                                   <button
                                     type="button"
                                     onClick={() => setTeamMembersInput(teamMembersInput.filter((_, i) => i !== idx))}
-                                    className="px-2 py-0.5 rounded bg-rose-500 text-white font-mono font-bold text-[10px] uppercase border-1.5 border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all"
+                                    className="px-2 py-0.5 rounded bg-rose-500 text-white font-mono font-bold text-[10px] uppercase border-1.5 border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all"
                                   >
                                     Remove
                                   </button>
@@ -2063,8 +2047,8 @@ export default function EventsView({
                       )}
 
                       {selectedEvent.isRegistrationClosed ? (
-                        <div className="bg-rose-50 dark:bg-rose-950/40 p-4 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] text-center space-y-1.5">
-                          <div className="w-9 h-9 mx-auto rounded-full bg-rose-500 text-white flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)]">
+                        <div className="bg-rose-50 dark:bg-rose-950/40 p-4 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] text-center space-y-1.5">
+                          <div className="w-9 h-9 mx-auto rounded-full bg-rose-500 text-white flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)]">
                             <Lock className="w-4 h-4 stroke-[2.5]" />
                           </div>
                           <p className="text-xs font-black text-rose-600 dark:text-rose-400 uppercase tracking-wider font-mono">
@@ -2076,7 +2060,7 @@ export default function EventsView({
                         </div>
                       ) : isCapacityFull ? (
 
-                        <div className="bg-[var(--nb-surface)] p-3.5 rounded-lg border-2 border-[var(--nb-ink)] text-center space-y-1">
+                        <div className="bg-[var(--nb-surface)] p-3.5 rounded-lg border border-black/10 text-center space-y-1">
                           <p className="text-xs font-bold text-amber-500 uppercase tracking-wider">
                             ⚠️ Registration Capacity Reached
                           </p>
@@ -2085,7 +2069,7 @@ export default function EventsView({
                           </p>
                         </div>
                       ) : isDeadlinePassed ? (
-                        <div className="bg-[var(--nb-surface)] p-3.5 rounded-lg border-2 border-[var(--nb-ink)] text-center space-y-1">
+                        <div className="bg-[var(--nb-surface)] p-3.5 rounded-lg border border-black/10 text-center space-y-1">
                           <p className="text-xs font-bold text-rose-500 uppercase tracking-wider">
                             ⏳ Registration Deadline Passed
                           </p>
@@ -2224,8 +2208,8 @@ export default function EventsView({
                                   <button
                                     onClick={() => handleAttendance(reg.registrationId, reg.status, 'Attended')}
                                     className={`text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded cursor-pointer transition-all active:translate-x-0.5 active:translate-y-0.5 ${reg.status === 'Attended'
-                                        ? 'bg-emerald-500 text-white border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
-                                        : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] hover:bg-[var(--nb-surface-accent)]'
+                                        ? 'bg-emerald-500 text-white border border-black/10 shadow-[var(--shadow-hard-sm)]'
+                                        : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] hover:bg-[var(--nb-surface-accent)]'
                                       }`}
                                   >
                                     Present
@@ -2233,8 +2217,8 @@ export default function EventsView({
                                   <button
                                     onClick={() => handleAttendance(reg.registrationId, reg.status, 'Absent')}
                                     className={`text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded cursor-pointer transition-all active:translate-x-0.5 active:translate-y-0.5 ${reg.status === 'Absent'
-                                        ? 'bg-rose-500 text-white border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
-                                        : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] hover:bg-[var(--nb-surface-accent)]'
+                                        ? 'bg-rose-500 text-white border border-black/10 shadow-[var(--shadow-hard-sm)]'
+                                        : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] hover:bg-[var(--nb-surface-accent)]'
                                       }`}
                                   >
                                     Absent
@@ -2317,10 +2301,10 @@ export default function EventsView({
           >
             {/* Header */}
             <div
-              className="p-3.5 sm:p-4 flex justify-between items-center flex-shrink-0 bg-[var(--nb-surface-accent)] border-b-2 border-[var(--nb-ink)]"
+              className="p-3.5 sm:p-4 flex justify-between items-center flex-shrink-0 bg-[var(--nb-surface-accent)] border-b border-black/10"
             >
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-300 text-black border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-300 text-black border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-center shrink-0">
                   <Calendar className="w-5 h-5 stroke-[2.5]" />
                 </div>
                 <div className="min-w-0">
@@ -2328,7 +2312,7 @@ export default function EventsView({
                     <h3 className="nb-headline text-sm sm:text-base truncate">
                       {editingEventId ? 'Edit Department Event' : 'Create New Department Event'}
                     </h3>
-                    <span className="bg-amber-300 text-black border border-[var(--nb-ink)] text-[9px] font-mono font-black px-1.5 py-0.5 rounded shadow-[1px_1px_0_var(--nb-ink)] tracking-wider shrink-0">
+                    <span className="bg-amber-300 text-black border border-[var(--nb-ink)] text-[9px] font-mono font-black px-1.5 py-0.5 rounded shadow-[var(--shadow-hard-sm)] tracking-wider shrink-0">
                       HOSTING
                     </span>
                   </div>
@@ -2344,7 +2328,7 @@ export default function EventsView({
                   setShowAddForm(false);
                   setEditingEventId(null);
                 }}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0 ml-2"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0 ml-2"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
@@ -2357,7 +2341,7 @@ export default function EventsView({
                 
                 {/* 1. BASIC INFORMATION */}
                 <div
-                  className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-3.5 sm:p-4 space-y-3"
+                  className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-3.5 sm:p-4 space-y-3"
                 >
                   <div className="flex items-center gap-2 border-b border-[var(--nb-divider)] pb-2">
                     <FileText className="w-3.5 h-3.5 text-[var(--nb-accent)] stroke-[2.5]" />
@@ -2401,7 +2385,7 @@ export default function EventsView({
                             onClick={() => setEventCategory(cat)}
                             className={`text-[9.5px] font-mono font-bold px-2.5 py-1 rounded-md transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-[var(--nb-blue)] text-white border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
+                                ? 'bg-[var(--nb-blue)] text-white border border-black/10 shadow-[var(--shadow-hard-sm)]'
                                 : 'bg-[var(--nb-surface-accent)] text-[var(--nb-content)] hover:bg-[var(--nb-surface)] border-[1.5px] border-[var(--nb-ink)]'
                             }`}
                           >
@@ -2455,7 +2439,7 @@ export default function EventsView({
 
                 {/* 2. SCHEDULE, TIMING & CAPACITY */}
                 <div
-                  className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-3.5 sm:p-4 space-y-3"
+                  className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-3.5 sm:p-4 space-y-3"
                 >
                   <div className="flex items-center gap-2 border-b border-[var(--nb-divider)] pb-2">
                     <Clock className="w-3.5 h-3.5 text-[var(--nb-accent)] stroke-[2.5]" />
@@ -2569,7 +2553,7 @@ export default function EventsView({
                             }}
                             className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded border transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
                               eventDuration === durString
-                                ? 'bg-amber-300 text-black border-[1.5px] border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)]'
+                                ? 'bg-amber-300 text-black border-[1.5px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]'
                                 : 'bg-[var(--nb-surface-accent)] border-[1.5px] border-[var(--nb-ink)] text-[var(--nb-content)] hover:bg-[var(--nb-surface)]'
                             }`}
                           >
@@ -2588,7 +2572,7 @@ export default function EventsView({
 
                 {/* 3. PARTICIPATION FORMAT */}
                 <div
-                  className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-3.5 sm:p-4 space-y-3"
+                  className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-3.5 sm:p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
@@ -2608,7 +2592,7 @@ export default function EventsView({
                       type="checkbox"
                       checked={eventIsTeamBased}
                       onChange={(e) => setEventIsTeamBased(e.target.checked)}
-                      className="w-5 h-5 rounded border-2 border-[var(--nb-ink)] text-[var(--nb-accent)] cursor-pointer focus:ring-0 accent-[var(--nb-accent)]"
+                      className="w-5 h-5 rounded border border-black/10 text-[var(--nb-accent)] cursor-pointer focus:ring-0 accent-[var(--nb-accent)]"
                     />
                   </div>
                   {eventIsTeamBased && (
@@ -2629,7 +2613,7 @@ export default function EventsView({
                 </div>
 
                 {/* 4. REGISTRATION AVAILABILITY */}
-                <div className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-3.5 sm:p-4 space-y-2.5">
+                <div className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-3.5 sm:p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <div className={`p-1.5 rounded-md border border-[var(--nb-ink)] ${eventIsRegistrationClosed ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-black'}`}>
@@ -2649,7 +2633,7 @@ export default function EventsView({
                     <button
                       type="button"
                       onClick={() => setEventIsRegistrationClosed(!eventIsRegistrationClosed)}
-                      className={`nb-btn px-3 py-1.5 text-xs font-mono font-bold tracking-tight flex items-center gap-1.5 cursor-pointer shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none ${
+                      className={`nb-btn px-3 py-1.5 text-xs font-mono font-bold tracking-tight flex items-center gap-1.5 cursor-pointer shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none ${
                         eventIsRegistrationClosed
                           ? 'bg-rose-500 hover:bg-rose-400 text-white'
                           : 'bg-emerald-400 hover:bg-emerald-300 text-black'
@@ -2663,7 +2647,7 @@ export default function EventsView({
 
                 {/* 5. EVENT COORDINATORS */}
                 <div
-                  className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-3.5 sm:p-4 space-y-3.5"
+                  className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-3.5 sm:p-4 space-y-3.5"
                 >
                   <div className="flex items-center justify-between border-b border-[var(--nb-divider)] pb-2">
                     <div className="flex items-center gap-2">
@@ -2707,7 +2691,7 @@ export default function EventsView({
                             onClick={() => selectFacultyCoordinator(f.name)}
                             className={`text-[9.5px] px-2 py-0.5 rounded border transition-all cursor-pointer font-bold inline-flex items-center gap-1 ${
                               eventFaculty.toLowerCase() === f.name.toLowerCase()
-                                ? 'bg-indigo-600/20 text-indigo-900 border-indigo-500/40 shadow-[1.5px_1.5px_0_var(--nb-ink)]'
+                                ? 'bg-indigo-600/20 text-indigo-900 border-indigo-500/40 shadow-[var(--shadow-hard-sm)]'
                                 : 'bg-[var(--nb-surface)] hover:bg-[var(--nb-surface-accent)] text-[var(--nb-content)] border-[1.5px] border-[var(--nb-ink)]'
                             }`}
                           >
@@ -2723,7 +2707,7 @@ export default function EventsView({
                             onClick={() => selectFacultyCoordinator(fac)}
                             className={`text-[9.5px] px-2 py-0.5 rounded border transition-all cursor-pointer font-bold inline-flex items-center gap-1 ${
                               eventFaculty.toLowerCase() === fac.toLowerCase()
-                                ? 'bg-indigo-600/20 text-indigo-900 border-indigo-500/40 shadow-[1.5px_1.5px_0_var(--nb-ink)]'
+                                ? 'bg-indigo-600/20 text-indigo-900 border-indigo-500/40 shadow-[var(--shadow-hard-sm)]'
                                 : 'bg-[var(--nb-surface)] hover:bg-[var(--nb-surface-accent)] text-[var(--nb-content)] border-[1.5px] border-[var(--nb-ink)]'
                             }`}
                           >
@@ -2744,7 +2728,7 @@ export default function EventsView({
                       <button
                         type="button"
                         onClick={() => setShowCoordPickerModal(true)}
-                        className="inline-flex items-center gap-1 text-[9.5px] font-bold font-mono text-white bg-[var(--nb-purple)] hover:opacity-90 border-[1.5px] border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] px-2 py-0.5 rounded transition-all cursor-pointer active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                        className="inline-flex items-center gap-1 text-[9.5px] font-bold font-mono text-white bg-[var(--nb-purple)] hover:opacity-90 border-[1.5px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] px-2 py-0.5 rounded transition-all cursor-pointer active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
                       >
                         <Sparkles className="w-2.5 h-2.5 text-white" />
                         <span>Fetch from DB</span>
@@ -2759,7 +2743,7 @@ export default function EventsView({
                           return (
                             <span
                               key={name}
-                              className="inline-flex items-center gap-1.5 bg-[var(--nb-surface)] border-[1.5px] border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)] text-[var(--nb-content)] px-2 py-0.5 rounded text-[10px] font-bold"
+                              className="inline-flex items-center gap-1.5 bg-[var(--nb-surface)] border-[1.5px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] text-[var(--nb-content)] px-2 py-0.5 rounded text-[10px] font-bold"
                             >
                               <span>{name}</span>
                               {matchedUser?.rollNumber && (
@@ -2804,7 +2788,7 @@ export default function EventsView({
                                 onClick={() => toggleCoordinatorName(c.name)}
                                 className={`inline-flex items-center gap-1 text-[9px] px-2 py-0.5 rounded border transition-all cursor-pointer font-bold ${
                                   isSelected
-                                    ? 'bg-[var(--nb-green)] text-neutral-900 border-[1.5px] border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)]'
+                                    ? 'bg-[var(--nb-green)] text-neutral-900 border-[1.5px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]'
                                     : 'bg-[var(--nb-surface)] hover:bg-[var(--nb-surface-accent)] text-[var(--nb-content)] border-[1.5px] border-[var(--nb-ink)]'
                                 }`}
                               >
@@ -2823,7 +2807,7 @@ export default function EventsView({
 
                 {/* 5. POSTER & VISUALS */}
                 <div
-                  className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-3.5 sm:p-4 space-y-3"
+                  className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-3.5 sm:p-4 space-y-3"
                 >
                   <div className="flex items-center gap-2 border-b border-[var(--nb-divider)] pb-2">
                     <ImageIcon className="w-3.5 h-3.5 text-[var(--nb-accent)] stroke-[2.5]" />
@@ -2919,7 +2903,7 @@ export default function EventsView({
 
                 {/* 6. GUIDELINES & REQUIREMENTS */}
                 <div
-                  className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-3.5 sm:p-4 space-y-3"
+                  className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-3.5 sm:p-4 space-y-3"
                 >
                   <div className="flex items-center gap-2 border-b border-[var(--nb-divider)] pb-2">
                     <Tag className="w-3.5 h-3.5 text-[var(--nb-accent)] stroke-[2.5]" />
@@ -2959,7 +2943,7 @@ export default function EventsView({
 
               {/* DOCKED STICKY FOOTER */}
               <div
-                className="p-3 sm:p-4 bg-[var(--nb-surface-accent)] border-t-2 border-[var(--nb-ink)] flex items-center justify-end gap-3 flex-shrink-0"
+                className="p-3 sm:p-4 bg-[var(--nb-surface-accent)] border-t border-black/10 flex items-center justify-end gap-3 flex-shrink-0"
               >
                 <button
                   type="button"
@@ -2967,13 +2951,13 @@ export default function EventsView({
                     setShowAddForm(false);
                     setEditingEventId(null);
                   }}
-                  className="nb-btn-ghost font-bold text-xs uppercase tracking-wider rounded-md py-2.5 px-5 cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
+                  className="nb-btn-ghost font-bold text-xs uppercase tracking-wider rounded-md py-2.5 px-5 cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all"
                 >
                   CANCEL
                 </button>
                 <button
                   type="submit"
-                  className="bg-[var(--nb-blue)] hover:brightness-110 text-white font-bold text-xs uppercase tracking-wider rounded-md py-2.5 px-6 cursor-pointer border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-2"
+                  className="bg-[var(--nb-blue)] hover:brightness-110 text-white font-bold text-xs uppercase tracking-wider rounded-md py-2.5 px-6 cursor-pointer border border-black/10 shadow-[var(--shadow-hard)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-2"
                 >
                   <Check className="w-4 h-4 stroke-[3]" />
                   <span>{editingEventId ? 'SAVE CHANGES' : 'PUBLISH & NOTIFY'}</span>
@@ -3010,7 +2994,7 @@ export default function EventsView({
               <button
                 type="button"
                 onClick={() => setShowCoordPickerModal(false)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />

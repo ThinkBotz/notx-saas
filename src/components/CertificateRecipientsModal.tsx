@@ -67,7 +67,7 @@ export const CertificateRecipientsModal: React.FC<CertificateRecipientsModalProp
         
         {/* Header */}
         <div 
-          className="p-4 sm:p-5 border-b-2 border-[var(--nb-ink)] flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
+          className="p-4 sm:p-5 border-b border-black/10 flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div 
@@ -97,7 +97,7 @@ export const CertificateRecipientsModal: React.FC<CertificateRecipientsModalProp
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+            className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
             title="Close"
           >
             <X className="w-4 h-4 stroke-[2.5]" />
@@ -106,7 +106,7 @@ export const CertificateRecipientsModal: React.FC<CertificateRecipientsModalProp
 
         {/* Search Bar */}
         <div 
-          className="px-4 sm:px-5 py-3 border-b-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shrink-0"
+          className="px-4 sm:px-5 py-3 border-b border-black/10 bg-[var(--nb-surface)] shrink-0"
         >
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--nb-secondary)]" />
@@ -232,7 +232,7 @@ export const CertificateRecipientsModal: React.FC<CertificateRecipientsModalProp
 
         {/* Footer */}
         <div 
-          className="px-5 py-3 border-t-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] flex items-center justify-between text-xs text-[var(--nb-secondary)] shrink-0"
+          className="px-5 py-3 border-t border-black/10 bg-[var(--nb-surface-accent)] flex items-center justify-between text-xs text-[var(--nb-secondary)] shrink-0"
         >
           <span className="nb-label text-[10px]">SHOWING {filteredCerts.length} OF {certificates.length} TOTAL RECIPIENTS</span>
           <button
@@ -252,7 +252,7 @@ export const CertificateRecipientsModal: React.FC<CertificateRecipientsModalProp
             className="bg-[var(--nb-surface)] rounded-lg max-w-xl w-full p-4 sm:p-6 space-y-4"
             style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard)' }}
           >
-            <div className="flex items-center justify-between border-b-2 border-[var(--nb-ink)] pb-2">
+            <div className="flex items-center justify-between border-b border-black/10 pb-2">
               <div>
                 <h4 className="nb-headline text-sm text-[var(--nb-content)]">Certificate Preview</h4>
                 <p className="nb-label text-[10px] text-[var(--nb-secondary)]">ID: {previewCert.certificateId}</p>

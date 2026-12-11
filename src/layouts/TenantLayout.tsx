@@ -10,12 +10,18 @@ import { subscribeToUserNotifications } from '../firebase';
 import { SUPER_ADMIN_EMAILS, AppNotification } from '../types';
 
 export const ViewLoadingFallback = () => (
-  <div className="flex-1 flex flex-col items-center justify-center p-8 min-h-[320px] gap-3 select-none">
-    <div className="w-12 h-12 bg-amber-400 border-[2.5px] border-neutral-950 flex items-center justify-center font-display font-black text-sm text-neutral-950 shadow-[3px_3px_0_#000]">
-      NOTX
+  <div className="flex-1 flex flex-col items-center justify-center p-8 min-h-[320px] gap-4 select-none bg-[var(--nb-bg)]">
+    <div className="relative">
+      <div className="w-16 h-16 rounded-3xl bg-[#0B0B0D] flex items-center justify-center font-display font-extrabold text-lg text-[#DAFB71] shadow-[0_12px_28px_-6px_rgba(11,11,13,0.28)]">
+        NOTX
+      </div>
+      <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white flex items-center justify-center shadow-md">
+        <Loader2 className="w-3.5 h-3.5 text-[#0047FF] animate-spin" />
+      </div>
     </div>
-    <Loader2 className="w-5 h-5 text-[var(--nb-accent)] animate-spin" />
-    <span className="nb-label font-mono font-bold tracking-widest text-xs">NOTX • LOADING...</span>
+    <span className="font-mono text-[11px] font-bold tracking-widest uppercase text-[var(--nb-secondary)]">
+      Loading Workspace...
+    </span>
   </div>
 );
 
@@ -98,14 +104,14 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
   }, [notifications, clearedIds]);
 
   return (
-    <div className="h-full w-full flex flex-col bg-[var(--nb-bg)] text-[var(--nb-content)] overflow-hidden">
+    <div className="h-full w-full flex flex-col bg-transparent text-[var(--nb-content)] overflow-hidden">
       {/* Super Admin Floating Oversight Bar */}
       {isSuperAdmin && isOverseeingTenant && (
         <div 
           className="bg-[var(--nb-yellow)] text-neutral-900 border-b-2 border-[var(--nb-ink)] px-4 py-2 flex items-center justify-between text-xs font-bold z-50 sticky top-0 shadow-[0_2px_0_var(--nb-ink)] flex-shrink-0"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase px-2 py-0.5 shadow-[1.5px_1.5px_0_#000] flex-shrink-0">
+            <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase px-2 py-0.5 shadow-[var(--shadow-hard-sm)] flex-shrink-0">
               SUPER ADMIN OVERSIGHT
             </span>
             <span className="text-xs font-bold truncate">
@@ -117,35 +123,47 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
               setIsOverseeingTenant(false);
               navigate('/superadmin');
             }}
-            className="nb-btn-ghost text-[10px] font-mono font-bold uppercase py-1 px-3 bg-white text-neutral-900 border border-black cursor-pointer shadow-[1.5px_1.5px_0_#000] hover:bg-neutral-100 flex-shrink-0"
+            className="nb-btn-ghost text-[10px] font-mono font-bold uppercase py-1 px-3 bg-white text-neutral-900 border border-black cursor-pointer shadow-[var(--shadow-hard-sm)] hover:bg-neutral-100 flex-shrink-0"
           >
             ← Control Center
           </button>
         </div>
       )}
 
-      {/* Top Header */}
+      {/* Top Header (Hyperactive × CultVibe Clean Modern Bar) */}
       <header
-        className="bg-[var(--nb-surface)] border-b-2 border-[var(--nb-ink)] px-4 sm:px-6 flex justify-center items-center flex-shrink-0 z-40 select-none"
-        style={{ paddingTop: 'max(8px, env(safe-area-inset-top, 0px))', paddingBottom: '8px' }}
+        className="bg-[var(--nb-surface)]/95 backdrop-blur-md border-b border-[var(--nb-divider)] px-3 sm:px-6 flex justify-center items-center flex-shrink-0 z-40 select-none"
+        style={{ paddingTop: 'max(10px, env(safe-area-inset-top, 0px))', paddingBottom: '10px' }}
       >
-        <div className="w-full max-w-6xl flex justify-between items-center gap-3 min-w-0">
+        <div className="w-full max-w-6xl flex justify-between items-center gap-2 sm:gap-3 min-w-0">
           {/* Brand wordmark */}
           <button
             onClick={() => handleTabChange('home')}
-            className="flex items-center gap-2.5 min-w-0 cursor-pointer"
+            className="flex items-center gap-2.5 min-w-0 cursor-pointer group"
             title="NotX Connect"
           >
-            <BrandLogo branding={currentBranding} size="md" />
-            <div className="min-w-0">
-              <h1 className="nb-headline text-base sm:text-lg text-[var(--nb-content)] truncate">
-                {currentBranding.appName || 'NotX'} <span className="font-medium">{currentBranding.tagline || 'Connect'}</span>
-              </h1>
+            <div className="p-0.5 rounded-2xl bg-[var(--nb-surface)] shadow-[0_4px_12px_rgba(11,11,13,0.08)] group-active:scale-95 transition-transform flex-shrink-0">
+              <BrandLogo branding={currentBranding} size="sm" />
+            </div>
+            <div className="min-w-0 text-left">
+              <div className="flex items-center gap-1.5">
+                <h1 className="mx-display text-base sm:text-xl text-[var(--nb-content)] truncate">
+                  {currentBranding.appName || 'NOTX'}
+                </h1>
+                <span className="hidden sm:inline-block font-mono text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D]">
+                  {currentBranding.tagline || 'CONNECT'}
+                </span>
+              </div>
+              {activeTenant?.shortCode && (
+                <p className="font-mono text-[9px] font-semibold uppercase tracking-wider text-[var(--nb-tertiary)] truncate">
+                  {activeTenant.shortCode}
+                </p>
+              )}
             </div>
           </button>
 
           {/* Right controls */}
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             <PWAInstallButton />
 
             {/* Notification Bell */}
@@ -155,9 +173,9 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
               aria-label="Notification Inbox"
               title="Live Notifications & Activity Feed"
             >
-              <Bell className="w-4 h-4 text-[var(--nb-content)]" />
+              <Bell className="w-4 h-4 text-[var(--nb-content)] stroke-[2.2]" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white font-mono font-bold text-[10px] rounded-full border border-black flex items-center justify-center shadow-sm animate-pulse">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-[#EE3D5A] text-white font-mono font-bold text-[10px] rounded-full flex items-center justify-center shadow-sm animate-pulse">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -169,9 +187,10 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
               disabled={isDataLoading}
               className="nb-btn-icon disabled:opacity-40"
               aria-label="Refresh Data"
+              title="Sync Latest Data"
             >
               <RefreshCw 
-                className={`w-4 h-4 ${isDataLoading ? 'animate-spin' : ''}`} 
+                className={`w-4 h-4 stroke-[2.2] ${isDataLoading ? 'animate-spin' : ''}`} 
                 style={{ color: isDataLoading ? 'var(--nb-accent)' : undefined }} 
               />
             </button>
@@ -179,9 +198,10 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
             {/* Profile */}
             <button
               onClick={() => handleTabChange('profile')}
-              className="flex items-center gap-2 h-11 pl-2 pr-3 border-[1.5px] border-[var(--nb-ink)] rounded-md bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)] hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all cursor-pointer"
+              className="flex items-center gap-2 h-11 pl-1.5 pr-2 sm:pr-3.5 rounded-full bg-[var(--nb-surface-accent)] hover:bg-[var(--nb-divider)] transition-all cursor-pointer"
+              aria-label="Profile"
             >
-              <div className="w-7 h-7 rounded overflow-hidden bg-[var(--nb-surface-accent)] flex-shrink-0">
+              <div className="w-8 h-8 rounded-full overflow-hidden bg-white shadow-sm flex-shrink-0">
                 <img
                   src={currentUser.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${currentUser.rollNumber || currentUser.uid}`}
                   alt={currentUser.name}
@@ -189,8 +209,8 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
                 />
               </div>
               <div className="text-left hidden sm:block">
-                <p className="text-xs font-bold text-[var(--nb-content)] leading-tight truncate max-w-[72px]">{currentUser.name.split(' ')[0]}</p>
-                <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded leading-none uppercase inline-block mt-0.5 ${
+                <p className="text-xs font-bold text-[var(--nb-content)] leading-tight truncate max-w-[76px]">{currentUser.name.split(' ')[0]}</p>
+                <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full leading-none uppercase inline-block mt-0.5 ${
                   currentUser.role === 'admin' ? 'nb-pill-coral' :
                   currentUser.role === 'president' || currentUser.role === 'associate' ? 'nb-pill-purple' :
                   currentUser.role === 'coordinator' ? 'nb-pill-blue' : 'nb-pill-green'
@@ -203,10 +223,9 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
         </div>
       </header>
 
-      {/* Core View Display */}
+      {/* Core View Display (extends full height so content scrolls behind floating dock) */}
       <div 
-        className="flex-1 flex flex-col min-h-0 relative w-full overflow-hidden" 
-        style={{ paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
+        className="flex-1 flex flex-col min-h-0 relative w-full overflow-hidden"
       >
         <div className="flex-1 flex flex-col min-h-0 w-full max-w-6xl mx-auto">
           <React.Suspense fallback={<ViewLoadingFallback />}>

@@ -188,7 +188,7 @@ export default function ResetAssociationModal({
       >
         {/* Header */}
         <div 
-          className="p-4.5 border-b-2 border-[var(--nb-ink)] flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
+          className="p-4.5 border-b border-black/10 flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
         >
           <div className="flex items-center gap-2.5">
             <div 
@@ -215,7 +215,7 @@ export default function ResetAssociationModal({
             type="button"
             onClick={onClose}
             disabled={isResetting}
-            className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0 disabled:opacity-50"
+            className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0 disabled:opacity-50"
             title="Close"
           >
             <X className="w-4 h-4 stroke-[2.5]" />
@@ -223,7 +223,7 @@ export default function ResetAssociationModal({
         </div>
 
         {/* Tab Toggle */}
-        <div className="px-5 pt-3 shrink-0 flex gap-2 border-b-2 border-[var(--nb-ink)] bg-[var(--nb-surface)]">
+        <div className="px-5 pt-3 shrink-0 flex gap-2 border-b border-black/10 bg-[var(--nb-surface)]">
           <button
             type="button"
             onClick={() => setActiveTab('export')}
@@ -389,7 +389,7 @@ export default function ResetAssociationModal({
             </div>
 
             {/* Next step prompt */}
-            <div className="pt-2 border-t-2 border-[var(--nb-ink)] flex items-center justify-between">
+            <div className="pt-2 border-t border-black/10 flex items-center justify-between">
               <span className="nb-label text-[10px] text-[var(--nb-secondary)]">READY TO START CLEAN FOR NEW YEAR?</span>
               <button
                 type="button"
@@ -577,7 +577,7 @@ export default function ResetAssociationModal({
                 )}
 
                 {/* Action Buttons */}
-                <div className="pt-2 flex items-center justify-end gap-2 border-t-2 border-[var(--nb-ink)]">
+                <div className="pt-2 flex items-center justify-end gap-2 border-t border-black/10">
                   <button
                     type="button"
                     onClick={onClose}
@@ -600,7 +600,7 @@ export default function ResetAssociationModal({
                     disabled={isConfirmDisabled}
                     onHold={handleExecuteReset}
                     icon={isResetting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                    className="px-5 text-xs font-bold uppercase tracking-wider border-[2px] border-[var(--nb-ink)] shadow-[2px_2px_0_#1A1A1A]"
+                    className="px-5 text-xs font-bold uppercase tracking-wider border-[2px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]"
                   >
                     {isResetting ? 'Resetting Database...' : 'Hold to Wipe Everything & Reset'}
                   </HoldButton>

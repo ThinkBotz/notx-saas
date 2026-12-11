@@ -39,13 +39,13 @@ export default function MembersPage() {
     <div className="flex-1 flex flex-col min-h-0 bg-neutral-900/60 backdrop-blur-xs overflow-hidden sm:p-4">
       {/* Bottom Sheet / Pop Up Panel */}
       <div 
-        className="flex-1 flex flex-col min-h-0 max-w-5xl mx-auto w-full bg-[var(--nb-bg)] sm:rounded-2xl border-t-4 sm:border-4 border-[var(--nb-ink)] shadow-[0_-6px_0_var(--nb-ink)] sm:shadow-[8px_8px_0_var(--nb-ink)] overflow-hidden animate-in slide-in-from-bottom duration-300 ease-out"
+        className="flex-1 flex flex-col min-h-0 max-w-5xl mx-auto w-full bg-[var(--nb-bg)] sm:rounded-2xl border-t-4 sm:border-4 border-[var(--nb-ink)] shadow-[0_-6px_0_var(--nb-ink)] sm:shadow-[var(--shadow-hard-lg)] overflow-hidden animate-in slide-in-from-bottom duration-300 ease-out"
       >
         {/* Top Grab Handle & Header Bar */}
-        <div className="bg-[var(--nb-surface)] border-b-2 border-[var(--nb-ink)] px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-shrink-0 select-none shadow-[0_2px_0_var(--nb-ink)]">
+        <div className="bg-[var(--nb-surface)] border-b border-black/10 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-shrink-0 select-none shadow-[var(--shadow-hard-sm)]">
           {/* Left Title & Indicator */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[var(--nb-yellow)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--nb-yellow)] border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-center flex-shrink-0">
               <Users className="w-4 h-4 text-neutral-950" />
             </div>
             <div className="min-w-0">
@@ -67,7 +67,7 @@ export default function MembersPage() {
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={handleClose}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--nb-surface-accent)] hover:bg-rose-400 text-[var(--nb-content)] hover:text-neutral-950 font-mono text-xs font-black border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[var(--nb-surface-accent)] hover:bg-rose-400 text-[var(--nb-content)] hover:text-neutral-950 font-mono text-xs font-black border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
               title="Close Members Directory (Esc)"
             >
               <X className="w-4 h-4 stroke-[2.5]" />

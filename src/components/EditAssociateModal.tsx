@@ -128,12 +128,12 @@ export default function EditAssociateModal({
   return (
     <div className="fixed inset-0 z-50 bg-neutral-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <div 
-        className="relative w-full max-w-2xl bg-[#FFFDF8] rounded-xl border-[3.5px] border-[#111111] shadow-[8px_8px_0_#111111] flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-2xl bg-[#FFFDF8] rounded-xl border-[3.5px] border-[#111111] shadow-[var(--shadow-hard-lg)] flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
       >
         {/* Header */}
         <div className="bg-amber-400 border-b-[3px] border-[#111111] px-5 py-3.5 flex items-center justify-between gap-3 select-none flex-shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded bg-neutral-950 text-amber-400 border-2 border-neutral-950 shadow-[1.5px_1.5px_0_#000] flex items-center justify-center font-black">
+            <div className="w-8 h-8 rounded bg-neutral-950 text-amber-400 border-2 border-neutral-950 shadow-[var(--shadow-hard-sm)] flex items-center justify-center font-black">
               ★
             </div>
             <div className="min-w-0">
@@ -147,7 +147,7 @@ export default function EditAssociateModal({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded bg-white hover:bg-neutral-100 text-neutral-950 border-2 border-neutral-950 shadow-[2px_2px_0_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+            className="p-1.5 rounded bg-white hover:bg-neutral-100 text-neutral-950 border-2 border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
             title="Cancel & Close"
           >
             <X className="w-4 h-4 stroke-[2.5]" />
@@ -165,7 +165,7 @@ export default function EditAssociateModal({
 
           {/* Photo & Cloudinary Uploader */}
           <div className="p-3.5 bg-neutral-100 rounded-lg border-2 border-neutral-950 flex flex-col sm:flex-row items-center gap-4">
-            <div className="w-20 h-24 rounded-md bg-neutral-200 border-2 border-neutral-950 shrink-0 overflow-hidden shadow-[2px_2px_0_#000] relative">
+            <div className="w-20 h-24 rounded-md bg-neutral-200 border-2 border-neutral-950 shrink-0 overflow-hidden shadow-[var(--shadow-hard-sm)] relative">
               <img 
                 src={previewAvatar} 
                 alt="Preview" 
@@ -200,7 +200,7 @@ export default function EditAssociateModal({
                     }}
                     disabled={isUploading || isSaving}
                   />
-                  <div className="inline-flex items-center gap-1.5 font-mono text-xs font-black px-3 py-1.5 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 border-2 border-neutral-950 shadow-[2px_2px_0_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer">
+                  <div className="inline-flex items-center gap-1.5 font-mono text-xs font-black px-3 py-1.5 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 border-2 border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer">
                     {isUploading ? (
                       <>
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -240,7 +240,7 @@ export default function EditAssociateModal({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alexander Chen"
                 required
-                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-sm font-bold focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-sm font-bold focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
               />
             </div>
 
@@ -253,7 +253,7 @@ export default function EditAssociateModal({
                 value={rollNumber}
                 onChange={(e) => setRollNumber(e.target.value)}
                 placeholder="21AIT042"
-                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-mono text-sm font-bold uppercase focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-mono text-sm font-bold uppercase focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
               />
             </div>
           </div>
@@ -270,7 +270,7 @@ export default function EditAssociateModal({
                 onChange={(e) => setPosition(e.target.value)}
                 placeholder="President / Technical Head / Lead"
                 required
-                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-sm font-bold focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-sm font-bold focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
               />
             </div>
 
@@ -281,7 +281,7 @@ export default function EditAssociateModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as any)}
-                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-mono text-xs font-bold focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-mono text-xs font-bold focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
               >
                 <option value="EXECUTIVES">EXECUTIVES (President / VP / Secretary / Treasurer)</option>
                 <option value="TECH">TECH & DEV (Developers / Engineers)</option>
@@ -300,7 +300,7 @@ export default function EditAssociateModal({
               <select
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
-                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-xs font-bold focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-xs font-bold focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
               >
                 <option value="1st Year">1st Year</option>
                 <option value="2nd Year">2nd Year</option>
@@ -318,7 +318,7 @@ export default function EditAssociateModal({
                 value={section}
                 onChange={(e) => setSection(e.target.value)}
                 placeholder="A, B, C, or D"
-                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-mono text-xs font-bold uppercase focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+                className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-mono text-xs font-bold uppercase focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
               />
             </div>
           </div>
@@ -333,7 +333,7 @@ export default function EditAssociateModal({
               onChange={(e) => setResponsibilities(e.target.value)}
               rows={3}
               placeholder="Active departmental member driving student association initiatives, technical workshops, and campus community development."
-              className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-xs leading-relaxed focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+              className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-xs leading-relaxed focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
             />
           </div>
 
@@ -347,7 +347,7 @@ export default function EditAssociateModal({
               value={skills}
               onChange={(e) => setSkills(e.target.value)}
               placeholder="e.g. AI/ML, Full Stack, Cloud, UI/UX, Event Strategy"
-              className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-xs font-medium focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+              className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-sans text-xs font-medium focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
             />
           </div>
 
@@ -361,7 +361,7 @@ export default function EditAssociateModal({
               value={linkedin}
               onChange={(e) => setLinkedin(e.target.value)}
               placeholder="https://linkedin.com/in/username"
-              className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-mono text-xs focus:outline-none focus:border-amber-500 shadow-[1.5px_1.5px_0_#000]"
+              className="w-full px-3 py-2 bg-white rounded-lg border-2 border-neutral-950 font-mono text-xs focus:outline-none focus:border-amber-500 shadow-[var(--shadow-hard-sm)]"
             />
           </div>
 
@@ -372,7 +372,7 @@ export default function EditAssociateModal({
                 type="button"
                 onClick={handleDelete}
                 disabled={isDeleting || isSaving}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 font-mono text-xs font-bold border-2 border-rose-900 shadow-[1.5px_1.5px_0_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 font-mono text-xs font-bold border-2 border-rose-900 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
               >
                 {isDeleting ? (
                   <>
@@ -393,14 +393,14 @@ export default function EditAssociateModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSaving || isDeleting}
-                className="px-4 py-2 rounded-lg bg-white hover:bg-neutral-100 text-neutral-950 font-mono text-xs font-bold border-2 border-neutral-950 shadow-[2px_2px_0_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-white hover:bg-neutral-100 text-neutral-950 font-mono text-xs font-bold border-2 border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
               >
                 CANCEL
               </button>
               <button
                 type="submit"
                 disabled={isSaving || isUploading || isDeleting}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-amber-400 hover:bg-amber-500 text-neutral-950 font-mono text-xs font-black border-2 border-neutral-950 shadow-[2.5px_2.5px_0_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-amber-400 hover:bg-amber-500 text-neutral-950 font-mono text-xs font-black border-2 border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? (
                   <>

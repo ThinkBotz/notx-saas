@@ -55,7 +55,7 @@ export const FlipCard: React.FC<FlipCardProps> = ({
   maxHeight,
   maxWidth,
   minHeight,
-  radius = 12,
+  radius = 24,
   background = 'var(--nb-surface, #FFFFFF)',
   color = 'var(--nb-content, #1A1A1A)',
   shadow = true,
@@ -232,7 +232,7 @@ export const FlipCard: React.FC<FlipCardProps> = ({
           className="flip-card-face flip-card-front"
           style={{
             borderRadius: `${radius}px`,
-            border: '2px solid var(--nb-ink)',
+            border: '1px solid var(--nb-divider)',
             backgroundColor: background,
             color
           }}
@@ -254,7 +254,7 @@ export const FlipCard: React.FC<FlipCardProps> = ({
           className="flip-card-face flip-card-back"
           style={{
             borderRadius: `${radius}px`,
-            border: '2px solid var(--nb-ink)',
+            border: '1px solid var(--nb-divider)',
             backgroundColor: background,
             color,
             transform: backFaceTransform

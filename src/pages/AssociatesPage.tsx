@@ -206,15 +206,16 @@ export default function AssociatesPage() {
     >
 
       {/* 1. Industrial Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#FFFDF8] border-b-[3px] border-[#111111] px-4 sm:px-8 py-3.5 shadow-[0_3px_0_#111111]">
+      <header className="sticky top-0 z-40 bg-[#FFFDF8] border-b-[3px] border-[#111111] px-4 sm:px-8 py-3.5 shadow-[var(--shadow-hard-sm)]">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
 
           {/* Left: Back / Brand */}
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate(routeTenantId ? `/${routeTenantId}` : '/')}
-              className="p-1.5 sm:p-2 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 border-2 border-[#111111] shadow-[2px_2px_0_#111111] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-500 text-neutral-950 border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer flex-shrink-0"
               title="Return to Main Portal"
+              aria-label="Return to Main Portal"
             >
               <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
             </button>
@@ -223,7 +224,7 @@ export default function AssociatesPage() {
                 <span className="font-display font-black text-lg sm:text-xl tracking-wider uppercase text-neutral-950">
                   {associationName}
                 </span>
-                <span className="bg-amber-400 text-neutral-950 text-[10px] font-mono font-black px-2 py-0.5 rounded border border-[#111111] shadow-[1px_1px_0_#111111] uppercase tracking-wide">
+                <span className="bg-amber-400 text-neutral-950 text-[10px] font-mono font-black px-2 py-0.5 rounded border border-[#111111] shadow-[var(--shadow-hard-sm)] uppercase tracking-wide">
                   ASSOCIATES
                 </span>
               </div>
@@ -241,7 +242,7 @@ export default function AssociatesPage() {
                   setEditingMember(null);
                   setIsCreatingNew(true);
                 }}
-                className="inline-flex items-center gap-1.5 font-mono text-xs font-black px-3 py-1.5 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 border-2 border-[#111111] shadow-[2px_2px_0_#111111] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 font-mono text-xs font-black px-3 py-1.5 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
                 title="Add New Associate Card"
               >
                 <Plus className="w-4 h-4 stroke-[3]" />
@@ -249,12 +250,12 @@ export default function AssociatesPage() {
               </button>
             )}
 
-            <span className="bg-neutral-950 text-white font-mono text-xs font-bold px-2.5 py-1 rounded border-2 border-[#111111] shadow-[2px_2px_0_#000] shrink-0">
+            <span className="bg-neutral-950 text-white font-mono text-xs font-bold px-2.5 py-1 rounded border border-black/10 shadow-[var(--shadow-hard-sm)] shrink-0">
               {filteredList.length} PASSES
             </span>
             <Link
               to={routeTenantId ? `/${routeTenantId}` : '/'}
-              className="hidden md:inline-flex items-center gap-1 font-mono text-xs font-black px-3 py-1.5 rounded bg-white hover:bg-neutral-100 text-neutral-950 border-2 border-[#111111] shadow-[2px_2px_0_#111111] active:translate-x-0.5 active:translate-y-0.5 transition-all"
+              className="hidden md:inline-flex items-center gap-1 font-mono text-xs font-black px-3 py-1.5 rounded bg-white hover:bg-neutral-100 text-neutral-950 border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 transition-all"
             >
               <span>MAIN PORTAL</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -264,11 +265,15 @@ export default function AssociatesPage() {
         </div>
       </header>
 
-      {/* 2. Hero Billboard Banner */}
-      <section className="bg-amber-300 border-b-[3px] border-[#111111] px-4 sm:px-8 py-8 sm:py-10 shadow-[0_4px_0_#111111]">
-        <div className="max-w-6xl mx-auto">
-          <h1 className="font-display font-black text-3xl sm:text-5xl text-neutral-950 uppercase tracking-tight leading-none">
-            AURA ML ASSOCIATES
+      {/* 2. Hero Billboard Banner (CultVibe + Hyperactive Editorial) */}
+      <section className="relative overflow-hidden bg-[#DAFB71] border-b-[3px] border-[#111111] px-4 sm:px-8 py-8 sm:py-12 shadow-[var(--shadow-hard-sm)]">
+        <div className="absolute inset-0 mx-dot-grid pointer-events-none opacity-35" />
+        <div className="relative z-10 max-w-6xl mx-auto">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[10px] font-black uppercase tracking-wider mb-3">
+            OFFICIAL EXECUTIVE REGISTRY
+          </span>
+          <h1 className="mx-display text-4xl sm:text-6xl text-neutral-950 tracking-tight leading-none">
+            {associationName} ASSOCIATES
           </h1>
           <p className="font-sans font-bold text-sm sm:text-base text-neutral-900 mt-2 max-w-3xl leading-relaxed">
             Hi There 👋 <br />
@@ -277,7 +282,7 @@ export default function AssociatesPage() {
 
           {canManageCards && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-neutral-950 text-amber-400 font-mono text-xs font-black border-2 border-neutral-950 shadow-[2.5px_2.5px_0_#fff]">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-neutral-950 text-amber-400 font-mono text-xs font-black border-2 border-neutral-950 shadow-[var(--shadow-hard-sm)]">
                 <Sparkles className="w-4 h-4 text-amber-400" />
                 <span>ADMINISTRATIVE BADGE MANAGER • ADD & EDIT CARDS DYNAMICALLY</span>
               </div>
@@ -286,7 +291,7 @@ export default function AssociatesPage() {
                   setEditingMember(null);
                   setIsCreatingNew(true);
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-100 text-neutral-950 font-mono text-xs font-black border-2 border-[#111111] shadow-[2.5px_2.5px_0_#111111] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-neutral-100 text-neutral-950 font-mono text-xs font-black border border-black/10 shadow-[var(--shadow-hard-sm)] cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ ADD NEW BADGE</span>
@@ -299,7 +304,7 @@ export default function AssociatesPage() {
       {/* 3. Search & Category Filters Bar */}
       <section className="max-w-6xl mx-auto w-full px-4 sm:px-8 -mt-6 z-20">
         <div
-          className="bg-[#FFFDF8] rounded-xl p-3 sm:p-4 border-[3px] border-[#111111] shadow-[5px_5px_0_#111111] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
+          className="bg-[#FFFDF8] rounded-xl p-3 sm:p-4 border border-black/10 shadow-[var(--shadow-hard-lg)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
         >
           {/* Search Box */}
           <div className="relative flex-1">
@@ -309,7 +314,7 @@ export default function AssociatesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by Name, Roll Number, Designation, or Skill..."
-              className="w-full pl-10 pr-4 py-2 bg-neutral-100 rounded-lg border-2 border-[#111111] font-mono text-xs sm:text-sm text-neutral-950 placeholder:text-neutral-500 focus:outline-none focus:bg-white focus:border-amber-500 transition-colors"
+              className="w-full pl-10 pr-4 py-2 bg-neutral-100 rounded-lg border border-black/10 font-mono text-xs sm:text-sm text-neutral-950 placeholder:text-neutral-500 focus:outline-none focus:bg-white focus:border-amber-500 transition-colors"
             />
           </div>
 
@@ -325,9 +330,9 @@ export default function AssociatesPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveCategory(tab.id as any)}
-                className={`font-mono text-xs font-black px-3 py-2 rounded-lg border-2 border-[#111111] transition-all whitespace-nowrap cursor-pointer ${activeCategory === tab.id
-                  ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0_#111111] translate-x-0.5 translate-y-0.5'
-                  : 'bg-white hover:bg-neutral-100 text-neutral-800 shadow-[2px_2px_0_#111111]'
+                className={`font-mono text-xs font-black px-3 py-2 rounded-lg border border-black/10 transition-all whitespace-nowrap cursor-pointer ${activeCategory === tab.id
+                  ? 'bg-amber-400 text-neutral-950 shadow-[var(--shadow-hard-sm)] translate-x-0.5 translate-y-0.5'
+                  : 'bg-white hover:bg-neutral-100 text-neutral-800 shadow-[var(--shadow-hard-sm)]'
                   }`}
               >
                 {tab.label}
@@ -341,7 +346,7 @@ export default function AssociatesPage() {
       <main className="max-w-6xl mx-auto w-full px-4 sm:px-8 py-8 sm:py-12 flex-1">
         {loading ? (
           <div className="py-20 flex flex-col items-center justify-center text-center select-none">
-            <div className="w-12 h-12 bg-amber-400 border-[2.5px] border-neutral-950 flex items-center justify-center font-display font-black text-sm text-neutral-950 shadow-[3px_3px_0_#000] mb-3">
+            <div className="w-12 h-12 bg-amber-400 border-[2.5px] border-neutral-950 flex items-center justify-center font-display font-black text-sm text-neutral-950 shadow-[var(--shadow-hard)] mb-3">
               NOTX
             </div>
             <Loader2 className="w-6 h-6 text-neutral-950 animate-spin mb-2 stroke-[2.5]" />
@@ -354,9 +359,9 @@ export default function AssociatesPage() {
           </div>
         ) : filteredList.length === 0 ? (
           <div
-            className="p-8 sm:p-12 rounded-xl bg-white border-[3px] border-[#111111] shadow-[5px_5px_0_#111111] text-center max-w-lg mx-auto"
+            className="p-8 sm:p-12 rounded-xl bg-white border border-black/10 shadow-[var(--shadow-hard-lg)] text-center max-w-lg mx-auto"
           >
-            <div className="w-12 h-12 rounded-full bg-amber-200 border-2 border-[#111111] mx-auto flex items-center justify-center font-black mb-3">
+            <div className="w-12 h-12 rounded-full bg-amber-200 border border-black/10 mx-auto flex items-center justify-center font-black mb-3">
               <Users className="w-6 h-6 text-neutral-950" />
             </div>
             <h3 className="font-display font-black text-xl text-neutral-950 uppercase">
@@ -371,7 +376,7 @@ export default function AssociatesPage() {
                   setEditingMember(null);
                   setIsCreatingNew(true);
                 }}
-                className="mt-4 font-mono text-xs font-black px-4 py-2 rounded bg-amber-400 text-neutral-950 border-2 border-[#111111] shadow-[2px_2px_0_#111111] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer inline-flex items-center gap-1.5"
+                className="mt-4 font-mono text-xs font-black px-4 py-2 rounded bg-amber-400 text-neutral-950 border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 <span>CREATE FIRST ASSOCIATE BADGE</span>

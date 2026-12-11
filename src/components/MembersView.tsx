@@ -83,7 +83,7 @@ const LeaderMemberCard = ({ member }: { member: UserProfile }) => {
 
   return (
     <div 
-      className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex items-start gap-3 transition-all h-full hover:border-[var(--nb-accent)] hover:shadow-[2.5px_2.5px_0_var(--nb-ink)]"
+      className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex items-start gap-3 transition-all h-full hover:border-[var(--nb-accent)] hover:shadow-[var(--shadow-hard-sm)]"
       style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
     >
       {/* Avatar */}
@@ -133,7 +133,7 @@ const LeaderMemberCard = ({ member }: { member: UserProfile }) => {
         {/* Row 2: Role Badge + Roll Number + Year */}
         <div className="flex items-center gap-1.5 mt-1 flex-wrap">
           <span 
-            className={`text-[9.5px] font-mono px-1.5 py-0.5 rounded shrink-0 shadow-[1px_1px_0_#000] ${getRoleBadgeStyle(member.position)}`}
+            className={`text-[9.5px] font-mono px-1.5 py-0.5 rounded shrink-0 shadow-[var(--shadow-hard-sm)] ${getRoleBadgeStyle(member.position)}`}
             style={{ border: '1px solid #000' }}
           >
             {member.position}
@@ -305,22 +305,21 @@ export default function MembersView({
   });
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-4 pb-36 sm:pb-32 space-y-6 bg-[var(--nb-bg)] text-[var(--nb-content)]">
+    <div className="flex-1 overflow-y-auto px-4 py-4 pb-36 sm:pb-32 space-y-6 bg-transparent text-[var(--nb-content)]">
       
-      {/* Title */}
+      {/* Title (Compact Hyperactive Cobalt Hero) */}
       <div 
-        className="p-4 rounded-lg bg-[var(--nb-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+        className="p-4 rounded-[24px] bg-[#0047FF] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_14px_30px_-8px_rgba(0,71,255,0.35)]"
       >
         <div>
-          <h3 className="nb-headline text-xl leading-none">Association Directory</h3>
-          <p className="nb-label text-xs mt-1 text-[var(--nb-secondary)]">
+          <h3 className="mx-display text-xl sm:text-2xl leading-none text-white">Association Directory</h3>
+          <p className="text-xs font-medium mt-1 text-white/80">
             Meet the thinkers and creators powering {branding.appName || activeTenant?.name || 'NOTX'} {branding.tagline || 'Connect'}
           </p>
         </div>
         <a
           href="/associates"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 font-mono text-xs font-black border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 transition-all self-start sm:self-auto cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-xs font-black active:scale-95 transition-transform self-start sm:self-auto cursor-pointer"
         >
           <span>LANYARD ID BADGES</span>
           <span>&rarr;</span>
@@ -337,13 +336,11 @@ export default function MembersView({
         return (
           <div className="space-y-3">
             <div 
-              className="p-3.5 rounded-lg bg-neutral-900 text-white flex items-center justify-between gap-3"
-              style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+              className="p-3.5 rounded-[22px] bg-[#0B0B0D] text-white flex items-center justify-between gap-3 shadow-[var(--shadow-hard-sm)]"
             >
               <div className="flex items-center gap-2.5">
                 <div 
-                  className="w-8 h-8 rounded bg-amber-400 text-neutral-900 flex items-center justify-center font-bold shrink-0"
-                  style={{ border: '1.5px solid #000', boxShadow: '1.5px 1.5px 0 #000' }}
+                  className="w-9 h-9 rounded-xl bg-[#DAFB71] text-[#0B0B0D] flex items-center justify-center font-bold shrink-0"
                 >
                   <Code2 className="w-4 h-4 stroke-[2.5]" />
                 </div>
@@ -352,7 +349,7 @@ export default function MembersView({
                     <h4 className="nb-headline text-base tracking-normal text-white">
                       {devConfig.sectionTitle || "Platform Builders & Developers"}
                     </h4>
-                    <span className="bg-amber-400 text-neutral-900 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded shadow-[1.5px_1.5px_0_#000] uppercase tracking-wider hidden sm:inline-block">
+                    <span className="bg-amber-400 text-neutral-900 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded shadow-[var(--shadow-hard-sm)] uppercase tracking-wider hidden sm:inline-block">
                       {devConfig.badgeText || "DEV TEAM"}
                     </span>
                   </div>
@@ -378,13 +375,13 @@ export default function MembersView({
                 const github = builder.github || (matchingUser as any)?.github;
 
                 const preset = builder.badgeColor && DEV_COLOR_PRESETS[builder.badgeColor] ? DEV_COLOR_PRESETS[builder.badgeColor] : null;
-                const badgeStyle = builder.badgeStyle || preset?.badge || "bg-amber-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]";
+                const badgeStyle = builder.badgeStyle || preset?.badge || "bg-amber-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]";
                 const accentBg = builder.accentBg || preset?.accentBg || "bg-amber-400";
 
                 return (
                   <div 
                     key={builder.id || builder.rollNumber || idx}
-                    className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex items-start gap-3 transition-all relative overflow-hidden hover:border-[var(--nb-accent)] hover:shadow-[2.5px_2.5px_0_var(--nb-ink)]"
+                    className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex items-start gap-3 transition-all relative overflow-hidden hover:border-[var(--nb-accent)] hover:shadow-[var(--shadow-hard-sm)]"
                     style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
                   >
                     {/* Top colored accent indicator strip */}
@@ -481,7 +478,7 @@ export default function MembersView({
       {/* 1. Patrons / Faculty Advisor */}
       {patrons.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 border-b-2 border-[var(--nb-ink)] pb-2">
+          <div className="flex items-center gap-2 border-b border-black/10 pb-2">
             <div 
               className="w-7 h-7 rounded flex items-center justify-center bg-[var(--nb-coral)] text-white"
               style={{ border: '1.5px solid var(--nb-ink)', boxShadow: '1.5px 1.5px 0 var(--nb-ink)' }}
@@ -496,7 +493,7 @@ export default function MembersView({
             {patrons.map(member => (
               <div 
                 key={member.uid} 
-                className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex items-start gap-3 transition-all h-full hover:border-[var(--nb-accent)] hover:shadow-[2.5px_2.5px_0_var(--nb-ink)]"
+                className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex items-start gap-3 transition-all h-full hover:border-[var(--nb-accent)] hover:shadow-[var(--shadow-hard-sm)]"
                 style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
               >
                 {/* Avatar */}
@@ -572,7 +569,7 @@ export default function MembersView({
       {/* 2. Presidents & Vice Presidents */}
       {presidents.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 border-b-2 border-[var(--nb-ink)] pb-2">
+          <div className="flex items-center gap-2 border-b border-black/10 pb-2">
             <div 
               className="w-7 h-7 rounded flex items-center justify-center bg-[var(--nb-yellow)] text-neutral-900"
               style={{ border: '1.5px solid var(--nb-ink)', boxShadow: '1.5px 1.5px 0 var(--nb-ink)' }}
@@ -594,7 +591,7 @@ export default function MembersView({
       {/* 3. Secretaries (General Secretary & Joint Secretary) */}
       {secretaries.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 border-b-2 border-[var(--nb-ink)] pb-2">
+          <div className="flex items-center gap-2 border-b border-black/10 pb-2">
             <div 
               className="w-7 h-7 rounded flex items-center justify-center bg-emerald-500 text-neutral-950"
               style={{ border: '1.5px solid var(--nb-ink)', boxShadow: '1.5px 1.5px 0 var(--nb-ink)' }}
@@ -616,7 +613,7 @@ export default function MembersView({
       {/* 4. Treasury (Treasurer) */}
       {treasurers.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 border-b-2 border-[var(--nb-ink)] pb-2">
+          <div className="flex items-center gap-2 border-b border-black/10 pb-2">
             <div 
               className="w-7 h-7 rounded flex items-center justify-center bg-teal-400 text-neutral-950"
               style={{ border: '1.5px solid var(--nb-ink)', boxShadow: '1.5px 1.5px 0 var(--nb-ink)' }}
@@ -638,7 +635,7 @@ export default function MembersView({
       {/* 5. Technical & Media Team */}
       {technicalAndMedia.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 border-b-2 border-[var(--nb-ink)] pb-2">
+          <div className="flex items-center gap-2 border-b border-black/10 pb-2">
             <div 
               className="w-7 h-7 rounded flex items-center justify-center bg-[var(--nb-blue)] text-white"
               style={{ border: '1.5px solid var(--nb-ink)', boxShadow: '1.5px 1.5px 0 var(--nb-ink)' }}
@@ -660,7 +657,7 @@ export default function MembersView({
       {/* Coordinators by Event */}
       {coordinators.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 border-b-2 border-[var(--nb-ink)] pb-2">
+          <div className="flex items-center gap-2 border-b border-black/10 pb-2">
             <div 
               className="w-7 h-7 rounded flex items-center justify-center bg-[var(--nb-purple)] text-[var(--nb-purple-fg)]"
               style={{ border: '1.5px solid var(--nb-ink)', boxShadow: '1.5px 1.5px 0 var(--nb-ink)' }}
@@ -775,7 +772,7 @@ export default function MembersView({
       {/* 4. General Body */}
       {generalBody.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 border-b-2 border-[var(--nb-ink)] pb-2">
+          <div className="flex items-center gap-2 border-b border-black/10 pb-2">
             <div 
               className="w-7 h-7 rounded flex items-center justify-center bg-[var(--nb-green)] text-white"
               style={{ border: '1.5px solid var(--nb-ink)', boxShadow: '1.5px 1.5px 0 var(--nb-ink)' }}
@@ -789,7 +786,7 @@ export default function MembersView({
           </div>
 
           {/* Search & Filters Bar */}
-          <div className="flex flex-col md:flex-row gap-1.5 bg-[var(--nb-surface)] p-1.5 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+          <div className="flex flex-col md:flex-row gap-1.5 bg-[var(--nb-surface)] p-1.5 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)]">
             {/* Search Input */}
             <div className="relative flex-1 min-w-0">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--nb-secondary)] pointer-events-none" />
@@ -851,7 +848,7 @@ export default function MembersView({
                   <button
                     type="button"
                     onClick={() => { setSelectedYear('ALL'); setSelectedSection('ALL'); }}
-                    className="h-8 px-2.5 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] text-[10px] font-mono font-bold uppercase tracking-wider border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] shrink-0 cursor-pointer transition-all"
+                    className="h-8 px-2.5 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] text-[10px] font-mono font-bold uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] shrink-0 cursor-pointer transition-all"
                     title="Reset dropdown filters"
                   >
                     Reset
@@ -886,7 +883,7 @@ export default function MembersView({
                 return (
                   <div 
                     key={member.uid} 
-                    className="bg-[var(--nb-surface)] p-2.5 rounded-md flex items-center gap-2.5 transition-all hover:border-[var(--nb-accent)] hover:shadow-[2px_2px_0_var(--nb-ink)]"
+                    className="bg-[var(--nb-surface)] p-2.5 rounded-md flex items-center gap-2.5 transition-all hover:border-[var(--nb-accent)] hover:shadow-[var(--shadow-hard-sm)]"
                     style={{ border: '1.5px solid var(--nb-ink)' }}
                     title={`${displayName} (${member.rollNumber || 'N/A'})${member.section ? ` • Sec ${member.section}` : ''}${member.year ? ` • ${member.year}` : ''}${member.skills ? ` • Skills: ${member.skills}` : ''}`}
                   >

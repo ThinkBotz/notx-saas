@@ -81,22 +81,19 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
   };
 
   return (
-    <div className="h-full w-full bg-[var(--nb-bg)] flex items-center justify-center p-4">
+    <div className="h-full w-full bg-[var(--nb-bg)] mx-dot-grid flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       <div 
-        className="w-full max-w-md bg-[var(--nb-surface)] rounded-lg p-6 sm:p-7 relative overflow-hidden"
-        style={{ border: '2.5px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-lg)' }}
+        className="w-full max-w-md mx-panel-layered p-5 sm:p-7 relative overflow-hidden my-auto"
       >
         <div className="text-center mb-6">
-          <div 
-            className="inline-flex p-3 bg-[var(--nb-yellow)] rounded-lg mb-3 text-neutral-900 shadow-[2px_2px_0_var(--nb-ink)]"
-            style={{ border: '2px solid var(--nb-ink)' }}
-          >
-            <Sparkles className="w-6 h-6" />
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--nb-yellow)] border border-black/10 shadow-[var(--shadow-hard-sm)] font-mono text-[10px] font-black uppercase text-neutral-950 mb-3">
+            <Sparkles className="w-3 h-3" />
+            <span>{isPasswordResetOnly ? 'SECURITY UPDATE' : 'ONBOARDING'}</span>
           </div>
-          <h2 className="font-display font-black text-2xl text-[var(--nb-content)] mb-1">
+          <h2 className="mx-display text-2xl sm:text-3xl text-[var(--nb-content)] mb-1">
             {isPasswordResetOnly ? `Reset Password, ${user.rollNumber}` : `Welcome, ${user.rollNumber}!`}
           </h2>
-          <p className="text-xs font-mono font-bold text-[var(--nb-secondary)]">
+          <p className="text-[11px] font-mono font-bold text-[var(--nb-secondary)]">
             {isPasswordResetOnly ? "SET A NEW SECURE PASSWORD FOR YOUR ACCOUNT" : "COMPLETE YOUR PROFILE SETUP TO ENTER THE WORKSPACE"}
           </p>
         </div>
@@ -123,8 +120,7 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 9876543210"
-                    className="w-full bg-[var(--nb-surface-accent)] text-xs font-bold text-[var(--nb-content)] rounded py-2.5 pl-9 pr-3 outline-none"
-                    style={{ border: '1.5px solid var(--nb-ink)' }}
+                    className="nb-input !pl-9 text-sm font-bold"
                   />
                 </div>
               </div>
@@ -178,7 +174,8 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -203,7 +200,8 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
               >
                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>

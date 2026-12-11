@@ -115,7 +115,7 @@ export default function AssociateIdCard({
   return (
     <div
       id={roll.toLowerCase()}
-      className="group relative bg-[#FFFDF8] rounded-xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-[7px_7px_0_#000]"
+      className="group relative bg-[#FFFDF8] rounded-xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-hard-sm)]"
       style={{
         border: '3px solid #111111',
         boxShadow: '5px 5px 0 #111111'
@@ -131,7 +131,7 @@ export default function AssociateIdCard({
       {/* 2. Top Header Bar */}
       <div className="flex items-center justify-between border-b-2 border-neutral-950 pb-2 mb-3">
         <div className="flex items-center gap-1.5 min-w-0">
-          <div className="w-3.5 h-3.5 bg-amber-400 border-2 border-neutral-950 shrink-0 shadow-[1px_1px_0_#000]"></div>
+          <div className="w-3.5 h-3.5 bg-amber-400 border-2 border-neutral-950 shrink-0 shadow-[var(--shadow-hard-sm)]"></div>
           <span className="font-display font-black text-xs sm:text-sm tracking-wider uppercase text-neutral-950 truncate">
             {tenantName}
           </span>
@@ -139,7 +139,7 @@ export default function AssociateIdCard({
             • {departmentLabel}
           </span>
         </div>
-        <div className="shrink-0 bg-neutral-950 text-white font-mono text-[10px] sm:text-xs font-black px-2 py-0.5 rounded border border-neutral-950 shadow-[1.5px_1.5px_0_#000]">
+        <div className="shrink-0 bg-neutral-950 text-white font-mono text-[10px] sm:text-xs font-black px-2 py-0.5 rounded border border-neutral-950 shadow-[var(--shadow-hard-sm)]">
           [ {collegeCode} ]
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function AssociateIdCard({
       {/* 3. Photo & Details Block */}
       <div className="flex items-start gap-3.5 sm:gap-4 mb-3">
         {/* Photo Avatar */}
-        <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-md bg-neutral-200 border-[2.5px] border-neutral-950 shrink-0 overflow-hidden shadow-[2px_2px_0_#000] relative group-hover:border-amber-500 transition-colors">
+        <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-md bg-neutral-200 border-[2.5px] border-neutral-950 shrink-0 overflow-hidden shadow-[var(--shadow-hard-sm)] relative group-hover:border-amber-500 transition-colors">
           <img
             src={avatarUrl}
             alt={cleanName}
@@ -173,7 +173,7 @@ export default function AssociateIdCard({
 
             {/* Role Badge */}
             <div className="mt-1">
-              <span className={`inline-flex items-center gap-1 font-mono text-[10px] sm:text-xs font-black px-2 py-0.5 rounded border border-neutral-950 shadow-[1.5px_1.5px_0_#000] uppercase ${badgeStyle}`}>
+              <span className={`inline-flex items-center gap-1 font-mono text-[10px] sm:text-xs font-black px-2 py-0.5 rounded border border-neutral-950 shadow-[var(--shadow-hard-sm)] uppercase ${badgeStyle}`}>
                 ★ {member.position || member.role?.toUpperCase() || 'ASSOCIATE'}
               </span>
             </div>
@@ -236,7 +236,7 @@ export default function AssociateIdCard({
           {canEdit && onEdit && (
             <button
               onClick={onEdit}
-              className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] font-black px-2 py-1 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 border border-neutral-950 shadow-[1.5px_1.5px_0_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] font-black px-2 py-1 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 border border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
               title={`Edit ${cleanName}'s ID Badge`}
             >
               <Edit3 className="w-3 h-3" />
@@ -246,7 +246,7 @@ export default function AssociateIdCard({
           {canEdit && onDelete && (
             <button
               onClick={onDelete}
-              className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] font-black px-2 py-1 rounded bg-rose-200 hover:bg-rose-300 text-rose-950 border border-neutral-950 shadow-[1.5px_1.5px_0_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] font-black px-2 py-1 rounded bg-rose-200 hover:bg-rose-300 text-rose-950 border border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
               title={`Delete ${cleanName}'s ID Badge`}
             >
               <Trash2 className="w-3 h-3 text-rose-700" />
@@ -257,7 +257,7 @@ export default function AssociateIdCard({
               href={member.linkedin}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] font-black px-2 py-1 rounded bg-[#0A66C2] hover:bg-[#084e96] text-white border border-neutral-950 shadow-[1.5px_1.5px_0_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] font-black px-2 py-1 rounded bg-[#0A66C2] hover:bg-[#084e96] text-white border border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
               title="LinkedIn Profile"
             >
               <Linkedin className="w-3 h-3" />
@@ -266,7 +266,7 @@ export default function AssociateIdCard({
           )}
           <button
             onClick={handleCopyLink}
-            className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] font-black px-2 py-1 rounded bg-white hover:bg-neutral-100 text-neutral-950 border border-neutral-950 shadow-[1.5px_1.5px_0_#000] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] font-black px-2 py-1 rounded bg-white hover:bg-neutral-100 text-neutral-950 border border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 transition-all cursor-pointer"
             title="Copy Direct Link to ID Card"
           >
             {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}

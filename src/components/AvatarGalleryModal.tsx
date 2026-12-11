@@ -121,7 +121,7 @@ export const AvatarGalleryModal: React.FC<AvatarGalleryModalProps> = ({
         
         {/* Header */}
         <div 
-          className="p-4 border-b-2 border-[var(--nb-ink)] flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
+          className="p-4 border-b border-black/10 flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
         >
           <div className="flex items-center gap-2.5">
             <div 
@@ -158,7 +158,7 @@ export const AvatarGalleryModal: React.FC<AvatarGalleryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
               title="Close"
             >
               <X className="w-4 h-4 stroke-[2.5]" />
@@ -168,7 +168,7 @@ export const AvatarGalleryModal: React.FC<AvatarGalleryModalProps> = ({
 
         {/* Filter and Search Bar */}
         <div 
-          className="p-3 border-b-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] flex flex-col sm:flex-row gap-2.5 items-center justify-between"
+          className="p-3 border-b border-black/10 bg-[var(--nb-surface)] flex flex-col sm:flex-row gap-2.5 items-center justify-between"
         >
           {/* Categories */}
           <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
@@ -255,7 +255,7 @@ export const AvatarGalleryModal: React.FC<AvatarGalleryModalProps> = ({
 
         {/* Footer with Custom URL Option */}
         <div 
-          className="p-3 border-t-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0"
+          className="p-3 border-t border-black/10 bg-[var(--nb-surface-accent)] flex flex-col sm:flex-row items-center justify-between gap-2.5 shrink-0"
         >
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <span className="nb-label text-[11px] text-[var(--nb-secondary)] whitespace-nowrap">CUSTOM URL:</span>

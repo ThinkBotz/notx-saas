@@ -18,7 +18,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowGuide('ios')}
-          className="flex items-center gap-1.5 rounded px-2.5 py-1.5 text-[11px] font-bold uppercase font-mono bg-rose-600 hover:bg-rose-500 text-white cursor-pointer transition-all shadow-[2px_2px_0_#000] border-1.5 border-black"
+          className="flex items-center gap-1.5 min-h-[44px] rounded-xl px-3 py-1.5 text-[11px] font-bold uppercase font-mono bg-rose-600 hover:bg-rose-500 text-white cursor-pointer transition-all shadow-[var(--shadow-hard-sm)] border border-black/10"
           title="Add NOTX to iPhone / iPad Home Screen"
         >
           <Download className="w-3.5 h-3.5" />
@@ -42,7 +42,7 @@ export const PWAInstallButton: React.FC = () => {
               </button>
               
               <div 
-                className="w-12 h-12 rounded bg-amber-400 border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0_#000]"
+                className="w-12 h-12 rounded bg-amber-400 border border-black/15 flex items-center justify-center text-black shadow-[var(--shadow-hard-sm)]"
               >
                 <Download className="w-6 h-6" />
               </div>
@@ -70,7 +70,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowGuide(null)}
-                className="w-full nb-btn text-xs font-bold uppercase tracking-wider py-2.5 rounded cursor-pointer bg-black text-white hover:bg-neutral-900 border-2 border-black shadow-[2px_2px_0_#000]"
+                className="w-full nb-btn text-xs font-bold uppercase tracking-wider py-2.5 rounded cursor-pointer bg-black text-white hover:bg-neutral-900 border border-black/15 shadow-[var(--shadow-hard-sm)]"
               >
                 Got It
               </button>
@@ -99,7 +99,7 @@ export const PWAInstallButton: React.FC = () => {
         <button
           type="button"
           onClick={handleAndroidClick}
-          className="flex items-center gap-1.5 rounded px-2.5 py-1.5 text-[11px] font-bold uppercase font-mono bg-rose-600 hover:bg-rose-500 text-white cursor-pointer transition-all shadow-[2px_2px_0_#000] border-1.5 border-black"
+          className="flex items-center gap-1.5 min-h-[44px] rounded-xl px-3 py-1.5 text-[11px] font-bold uppercase font-mono bg-rose-600 hover:bg-rose-500 text-white cursor-pointer transition-all shadow-[var(--shadow-hard-sm)] border border-black/10"
           title="Install WebAPK directly on your device"
         >
           <Download className="w-3.5 h-3.5" />
@@ -123,7 +123,7 @@ export const PWAInstallButton: React.FC = () => {
               </button>
               
               <div 
-                className="w-12 h-12 rounded bg-emerald-400 border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0_#000]"
+                className="w-12 h-12 rounded bg-emerald-400 border border-black/15 flex items-center justify-center text-black shadow-[var(--shadow-hard-sm)]"
               >
                 <Download className="w-6 h-6" />
               </div>
@@ -154,7 +154,7 @@ export const PWAInstallButton: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowGuide(null)}
-                className="w-full nb-btn text-xs font-bold uppercase tracking-wider py-2.5 rounded cursor-pointer bg-black text-white hover:bg-neutral-900 border-2 border-black shadow-[2px_2px_0_#000]"
+                className="w-full nb-btn text-xs font-bold uppercase tracking-wider py-2.5 rounded cursor-pointer bg-black text-white hover:bg-neutral-900 border border-black/15 shadow-[var(--shadow-hard-sm)]"
               >
                 Got It
               </button>

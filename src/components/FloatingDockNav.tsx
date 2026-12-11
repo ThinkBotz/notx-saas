@@ -1,5 +1,6 @@
 import React from 'react';
 import { Home, Calendar, Image as ImageIcon, Volume2, User, WifiOff } from 'lucide-react';
+import { motion } from 'motion/react';
 import './FloatingDockNav.css';
 
 export interface NavItemConfig {
@@ -104,6 +105,14 @@ export const FloatingDockNav: React.FC<FloatingDockNavProps> = ({
               aria-current={isActive ? 'page' : undefined}
               aria-label={item.label}
             >
+              {isActive && (
+                <motion.div
+                  layoutId="mx-dock-active-pill"
+                  className="floating-dock-active-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                />
+              )}
+
               {/* Icon + badge */}
               <div className="floating-dock-icon-wrapper">
                 <Icon className="floating-dock-icon" />

@@ -93,7 +93,7 @@ export default function EventTicketModal({
 
   return (
     <div 
-      className="fixed inset-0 bg-black/80 z-[150] flex flex-col items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 bg-black/80 print:bg-transparent z-[150] flex flex-col items-center justify-center p-4 print:p-0 overflow-y-auto animate-in fade-in duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -103,53 +103,41 @@ export default function EventTicketModal({
         type="button"
         onClick={onClose} 
         aria-label="Close Ticket"
-        className="absolute top-4 right-4 w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all z-20"
+        className="nb-btn-close print-hide print:hidden absolute top-4 right-4 z-20"
         title="Close"
       >
         <X className="w-4 h-4 stroke-[2.5]" />
       </button>
 
-      <div className="relative w-full max-w-[340px] my-auto">
-        {/* Pass Ticket Container */}
+      <div className="relative w-full max-w-[360px] my-auto">
+        {/* Pass Ticket Container (Hyperactive Cobalt + White Perforated Pass) */}
         <div 
-          className="w-full flex flex-col bg-[var(--nb-surface)] rounded-lg overflow-hidden relative"
-          style={{ border: '2.5px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-lg)' }}
+          className="print-pass-only w-full flex flex-col bg-white text-[#0B0B0D] rounded-[28px] overflow-hidden relative shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)]"
         >
-          {/* Lanyard Hole Graphical Notch */}
-          <div className="pt-2 pb-1.5 flex justify-center bg-[var(--nb-surface-accent)] border-b border-[var(--nb-ink)]">
-            <div 
-              className="w-14 h-2.5 rounded-full bg-[var(--nb-ink)] mx-auto flex items-center justify-center"
-            >
-              <div className="w-8 h-0.5 rounded-full bg-white/30" />
-            </div>
-          </div>
-
-          {/* Header Strip */}
+          {/* Header Strip (Hyperactive Cobalt) */}
           <div 
-            className="px-4 py-2 flex justify-between items-center border-b-2 border-[var(--nb-ink)]"
-            style={{ backgroundColor: 'var(--tenant-hero-bg)', color: 'var(--tenant-hero-fg)' }}
+            className="px-5 py-4 flex justify-between items-center bg-[#0047FF] text-white"
           >
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4" style={{ fill: 'var(--tenant-hero-fg)', color: 'var(--tenant-hero-fg)' }} />
-              <span className="font-display font-black text-sm tracking-wider uppercase">
-                {branding?.appName || 'NOTX'} OFFICIAL PASS
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#DAFB71]" />
+              <span className="font-display font-extrabold text-sm tracking-tight">
+                {branding?.appName || 'NOTX'} Pass
               </span>
             </div>
             <span 
-              className="text-[9px] font-mono font-black px-2 py-0.5 rounded-none bg-black text-[#FFE600]"
-              style={{ border: '1px solid var(--nb-ink)' }}
+              className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D]"
             >
               ADMIT ONE
             </span>
           </div>
 
           {/* Status Banner */}
-          <div className={`px-4 py-2 flex items-center justify-between border-b-2 text-[10px] font-mono font-black uppercase ${
+          <div className={`px-5 py-2.5 flex items-center justify-between text-[10px] font-mono font-bold uppercase ${
             isCheckedIn 
-              ? 'bg-emerald-400 text-black border-[var(--nb-ink)]'
+              ? 'bg-[#DAFB71] text-[#0B0B0D]'
               : isAbsent
-              ? 'bg-rose-500 text-white border-[var(--nb-ink)]'
-              : 'bg-[var(--nb-surface-accent)] text-[var(--nb-content)] border-[var(--nb-ink)]'
+              ? 'bg-[#EE3D5A] text-white'
+              : 'bg-[#F5F6F8] text-[#0B0B0D]'
           }`}>
             <span className="flex items-center gap-1.5">
               {isCheckedIn ? (
@@ -319,26 +307,25 @@ export default function EventTicketModal({
             </div>
           </div>
           
-          {/* Footer Action Strip */}
+          {/* Footer Action Strip (Hyperactive Obsidian + Chartreuse) */}
           <div 
-            className="bg-[var(--nb-surface-accent)] px-4 py-2.5 flex justify-between items-center border-t-2"
-            style={{ borderColor: 'var(--nb-ink)' }}
+            className="print-hide print:hidden bg-[#0B0B0D] text-white px-4 py-3 flex justify-between items-center gap-2 border-t-2 border-[var(--nb-ink)]"
           >
             <a
               href={getGoogleCalendarUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[9.5px] font-mono font-bold text-[var(--nb-content)] hover:text-[var(--nb-accent)] flex items-center gap-1 transition-colors cursor-pointer"
+              className="min-h-[40px] px-3 py-1.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black uppercase flex items-center gap-1.5 border border-[#0B0B0D] hover:brightness-95 transition-all cursor-pointer"
             >
-              <Calendar className="w-3 h-3 text-[var(--nb-accent)]" />
-              Add to Google Cal
+              <Calendar className="w-3.5 h-3.5" />
+              Add to Cal
             </a>
 
             <button
               onClick={() => window.print()}
-              className="text-[9.5px] font-mono font-bold text-[var(--nb-secondary)] hover:text-[var(--nb-content)] flex items-center gap-1 transition-colors cursor-pointer"
+              className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/10 text-white hover:bg-white/20 font-mono text-[10px] font-bold uppercase flex items-center gap-1.5 border border-white/20 transition-colors cursor-pointer"
             >
-              <Download className="w-3 h-3" />
+              <Download className="w-3.5 h-3.5" />
               Print / Save
             </button>
           </div>

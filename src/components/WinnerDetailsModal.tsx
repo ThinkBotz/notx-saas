@@ -74,7 +74,7 @@ export default function WinnerDetailsModal({
       >
         {/* Modal Top Bar */}
         <div 
-          className="p-4 border-b-2 border-[var(--nb-ink)] flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
+          className="p-4 border-b border-black/10 flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
         >
           <div className="flex items-center gap-2">
             <span 
@@ -101,7 +101,7 @@ export default function WinnerDetailsModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
               title="Close"
             >
               <X className="w-4 h-4 stroke-[2.5]" />
@@ -176,7 +176,7 @@ export default function WinnerDetailsModal({
               )}
             </div>
 
-            <div className="pt-2.5 border-t-2 border-[var(--nb-ink)]">
+            <div className="pt-2.5 border-t border-black/10">
               <div className="nb-label text-[9.5px] text-[var(--nb-secondary)] flex items-center gap-1 mb-1">
                 <Trophy className="w-3 h-3 text-amber-500" />
                 <span>PRIZE & DISTINCTION</span>
@@ -196,7 +196,7 @@ export default function WinnerDetailsModal({
             </div>
 
             {winner.projectTitle && (
-              <div className="pt-2.5 border-t-2 border-[var(--nb-ink)]">
+              <div className="pt-2.5 border-t border-black/10">
                 <div className="nb-label text-[9.5px] text-[var(--nb-accent)] flex items-center gap-1 mb-1">
                   <span>💡 WINNING PROJECT / TOPIC</span>
                 </div>
@@ -224,7 +224,7 @@ export default function WinnerDetailsModal({
 
         {/* Modal Footer / Actions */}
         <div 
-          className="p-4 border-t-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] flex items-center justify-between gap-2 shrink-0"
+          className="p-4 border-t border-black/10 bg-[var(--nb-surface-accent)] flex items-center justify-between gap-2 shrink-0"
         >
           {canManageWinners ? (
             <div className="flex items-center gap-2">

@@ -840,7 +840,7 @@ export default function SuperAdminDashboard({
                 onClick={() => onSelect(key as ThemePresetKey)}
                 className={`p-2 rounded-md text-left transition-all cursor-pointer flex flex-col justify-between ${
                   isSelected
-                    ? 'border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] scale-[1.02]'
+                    ? 'border border-black/10 shadow-[var(--shadow-hard-sm)] scale-[1.02]'
                     : 'border border-[var(--nb-divider)] bg-[var(--nb-surface-accent)] hover:border-[var(--nb-ink)] opacity-75 hover:opacity-100'
                 }`}
                 style={isSelected ? { background: 'var(--nb-surface)' } : {}}
@@ -877,7 +877,7 @@ export default function SuperAdminDashboard({
           }}
         >
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-mono font-extrabold px-2 py-0.5 rounded bg-[var(--nb-surface)] text-[var(--nb-content)] border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase">
+            <span className="text-[9px] font-mono font-extrabold px-2 py-0.5 rounded bg-[var(--nb-surface)] text-[var(--nb-content)] border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] uppercase">
               ⚡ {shortCode || 'ORG'} · LIVE PREVIEW
             </span>
             <span className="text-[9px] font-mono font-bold uppercase tracking-wider opacity-85">
@@ -899,7 +899,7 @@ export default function SuperAdminDashboard({
               🏛 {institution || 'NotX Connect'}
             </span>
             <span
-              className="text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] shrink-0"
+              className="text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] shrink-0"
               style={{ background: currentConfig.accent, color: currentConfig.accentFg }}
             >
               Access Portal →
@@ -1101,36 +1101,36 @@ export default function SuperAdminDashboard({
     >
       
       {/* ── 1. MASTER COMMAND HEADER ── */}
-      <header className="border-b-[2.5px] border-[var(--nb-ink)] bg-[var(--nb-surface)] sticky top-0 z-30 shadow-[0_2px_0_var(--nb-ink)]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <header className="border-b border-black/10 bg-[var(--nb-surface)] sticky top-0 z-30 shadow-[var(--shadow-hard-sm)]">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[64px] py-2 flex items-center justify-between gap-2 sm:gap-3">
           {/* Logo & Operational Status */}
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <div className="w-9 h-9 rounded-md bg-[var(--nb-yellow)] border-2 border-[var(--nb-ink)] flex items-center justify-center shadow-[2px_2px_0_var(--nb-ink)] shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--nb-yellow)] border border-black/10 flex items-center justify-center shadow-[var(--shadow-hard-sm)] shrink-0">
               <Layers className="w-5 h-5 text-neutral-900" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-display font-black text-lg tracking-wider text-[var(--nb-content)]">
+                <span className="mx-display text-xl tracking-wider text-[var(--nb-content)]">
                   NOTX
                 </span>
-                <span className="nb-pill-coral text-[8.5px] font-mono font-bold uppercase py-0.5 px-1.5 shrink-0">
-                  ADMIN
+                <span className="nb-pill-coral text-[9px] font-mono font-black uppercase py-0.5 px-2 rounded-full shrink-0">
+                  MASTER OS
                 </span>
-                <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-[9px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-600/40 text-[9px] font-mono font-bold text-emerald-700">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   All Systems Operational
                 </span>
               </div>
-              <p className="text-[10px] font-mono text-[var(--nb-secondary)] truncate hidden xs:block">
-                NotX Connect Control Center
+              <p className="text-[10px] font-mono font-bold text-[var(--nb-secondary)] truncate hidden xs:block">
+                Platform Control Center
               </p>
             </div>
           </div>
 
           {/* Action Toolbar */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 bg-[var(--nb-surface-accent)] rounded border border-[var(--nb-ink)] text-xs font-mono font-bold">
-              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-[var(--nb-surface-accent)] rounded-xl border border-black/10 text-xs font-mono font-bold">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
               <span className="truncate max-w-[180px]">{currentUser.email}</span>
             </div>
 
@@ -1139,7 +1139,7 @@ export default function SuperAdminDashboard({
                 setModalTab('credentials');
                 setIsAddModalOpen(true);
               }}
-              className="nb-btn text-xs font-bold uppercase py-2 px-3 sm:px-3.5 flex items-center gap-1.5 cursor-pointer bg-[var(--nb-accent)] text-[var(--nb-bg)]"
+              className="nb-btn text-xs font-bold uppercase py-2 px-3 sm:px-4 flex items-center gap-1.5 cursor-pointer bg-[var(--nb-accent)] text-[var(--nb-accent-fg)]"
               title="Provision a new association workspace"
             >
               <Plus className="w-4 h-4" />
@@ -1149,7 +1149,7 @@ export default function SuperAdminDashboard({
 
             <button
               onClick={onLogout}
-              className="nb-btn-ghost text-xs font-bold uppercase py-2 px-2.5 sm:px-3 flex items-center gap-1.5 cursor-pointer text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+              className="nb-btn-ghost text-xs font-bold uppercase py-2 px-2.5 sm:px-3.5 flex items-center gap-1.5 cursor-pointer text-rose-600 hover:bg-rose-500/10"
               title="Sign Out of Super Admin Console"
             >
               <LogOut className="w-4 h-4" />
@@ -1160,13 +1160,13 @@ export default function SuperAdminDashboard({
       </header>
 
       {/* ── 2. GLOBAL TELEMETRY RIBBON ── */}
-      <section className="bg-[var(--nb-surface)] border-b-2 border-[var(--nb-ink)] shadow-[0_2px_0_rgba(0,0,0,0.05)]">
+      <section className="bg-[var(--nb-surface)] border-b border-black/10 shadow-[var(--shadow-hard-sm)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             
             {/* Metric 1: Tenants */}
-            <div className="bg-[var(--nb-surface-accent)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center gap-3">
-              <div className="w-10 h-10 rounded bg-blue-400 text-neutral-950 flex items-center justify-center font-bold shrink-0 border border-neutral-900 shadow-[1px_1px_0_#000]">
+            <div className="bg-[var(--nb-surface-accent)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center gap-3">
+              <div className="w-10 h-10 rounded bg-blue-400 text-neutral-950 flex items-center justify-center font-bold shrink-0 border border-neutral-900 shadow-[var(--shadow-hard-sm)]">
                 <Building2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -1185,8 +1185,8 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Metric 2: Registered Students */}
-            <div className="bg-[var(--nb-surface-accent)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center gap-3">
-              <div className="w-10 h-10 rounded bg-emerald-400 text-neutral-950 flex items-center justify-center font-bold shrink-0 border border-neutral-900 shadow-[1px_1px_0_#000]">
+            <div className="bg-[var(--nb-surface-accent)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center gap-3">
+              <div className="w-10 h-10 rounded bg-emerald-400 text-neutral-950 flex items-center justify-center font-bold shrink-0 border border-neutral-900 shadow-[var(--shadow-hard-sm)]">
                 <Users className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -1207,8 +1207,8 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Metric 3: Total Events */}
-            <div className="bg-[var(--nb-surface-accent)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center gap-3">
-              <div className="w-10 h-10 rounded bg-violet-400 text-neutral-950 flex items-center justify-center font-bold shrink-0 border border-neutral-900 shadow-[1px_1px_0_#000]">
+            <div className="bg-[var(--nb-surface-accent)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center gap-3">
+              <div className="w-10 h-10 rounded bg-violet-400 text-neutral-950 flex items-center justify-center font-bold shrink-0 border border-neutral-900 shadow-[var(--shadow-hard-sm)]">
                 <Calendar className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -1229,8 +1229,8 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Metric 4: Event Passes & Registrations */}
-            <div className="bg-[var(--nb-surface-accent)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center gap-3">
-              <div className="w-10 h-10 rounded bg-amber-400 text-neutral-950 flex items-center justify-center font-bold shrink-0 border border-neutral-900 shadow-[1px_1px_0_#000]">
+            <div className="bg-[var(--nb-surface-accent)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center gap-3">
+              <div className="w-10 h-10 rounded bg-amber-400 text-neutral-950 flex items-center justify-center font-bold shrink-0 border border-neutral-900 shadow-[var(--shadow-hard-sm)]">
                 <Ticket className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -1260,7 +1260,7 @@ export default function SuperAdminDashboard({
         {/* Global Instant Feedback Toast */}
         {globalFeedback && (
           <div 
-            className="p-3.5 rounded-lg bg-emerald-400 text-neutral-950 text-xs font-black flex items-center justify-between border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] animate-in fade-in slide-in-from-top-2"
+            className="p-3.5 rounded-lg bg-emerald-400 text-neutral-950 text-xs font-black flex items-center justify-between border border-black/10 shadow-[var(--shadow-hard)] animate-in fade-in slide-in-from-top-2"
           >
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
@@ -1276,14 +1276,14 @@ export default function SuperAdminDashboard({
         )}
 
         {/* ── 4A. MASTER NAVIGATION TABS COMMAND DECK ── */}
-        <div className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-1.5 sm:p-2">
+        <div className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-1.5 sm:p-2">
           <div className="flex items-center gap-1.5 p-1 bg-[var(--nb-surface-accent)] rounded-lg border border-[var(--nb-ink)] overflow-x-auto scrollbar-none">
             <button
               type="button"
               onClick={() => setActiveMainTab('tenants')}
               className={`px-3 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                 activeMainTab === 'tenants'
-                  ? 'bg-[var(--nb-accent)] text-[var(--nb-bg)] shadow-[2px_2px_0_var(--nb-ink)] font-black'
+                  ? 'bg-[var(--nb-accent)] text-[var(--nb-bg)] shadow-[var(--shadow-hard-sm)] font-black'
                   : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)] hover:bg-[var(--nb-surface)]/60'
               }`}
             >
@@ -1299,7 +1299,7 @@ export default function SuperAdminDashboard({
               onClick={() => setActiveMainTab('developers')}
               className={`px-3 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                 activeMainTab === 'developers'
-                  ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0_var(--nb-ink)] font-black'
+                  ? 'bg-amber-400 text-neutral-950 shadow-[var(--shadow-hard-sm)] font-black'
                   : 'text-[var(--nb-secondary)] hover:text-amber-500 hover:bg-[var(--nb-surface)]/60'
               }`}
             >
@@ -1315,7 +1315,7 @@ export default function SuperAdminDashboard({
               onClick={() => setActiveMainTab('branding')}
               className={`px-3 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                 activeMainTab === 'branding'
-                  ? 'bg-amber-400 text-neutral-950 shadow-[2px_2px_0_var(--nb-ink)] font-black'
+                  ? 'bg-amber-400 text-neutral-950 shadow-[var(--shadow-hard-sm)] font-black'
                   : 'text-[var(--nb-secondary)] hover:text-amber-500 hover:bg-[var(--nb-surface)]/60'
               }`}
             >
@@ -1328,7 +1328,7 @@ export default function SuperAdminDashboard({
               onClick={() => setActiveMainTab('audit')}
               className={`px-3 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                 activeMainTab === 'audit'
-                  ? 'bg-indigo-600 text-white shadow-[2px_2px_0_var(--nb-ink)] font-black'
+                  ? 'bg-indigo-600 text-white shadow-[var(--shadow-hard-sm)] font-black'
                   : 'text-[var(--nb-secondary)] hover:text-indigo-500 hover:bg-[var(--nb-surface)]/60'
               }`}
             >
@@ -1344,7 +1344,7 @@ export default function SuperAdminDashboard({
               onClick={() => setActiveMainTab('vault')}
               className={`px-3 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                 activeMainTab === 'vault'
-                  ? 'bg-rose-500 text-white shadow-[2px_2px_0_var(--nb-ink)] font-black'
+                  ? 'bg-rose-500 text-white shadow-[var(--shadow-hard-sm)] font-black'
                   : 'text-[var(--nb-secondary)] hover:text-rose-500 hover:bg-[var(--nb-surface)]/60'
               }`}
             >
@@ -1360,7 +1360,7 @@ export default function SuperAdminDashboard({
               onClick={() => setActiveMainTab('tickets')}
               className={`px-3 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shrink-0 relative ${
                 activeMainTab === 'tickets'
-                  ? 'bg-emerald-500 text-neutral-950 shadow-[2px_2px_0_var(--nb-ink)] font-black'
+                  ? 'bg-emerald-500 text-neutral-950 shadow-[var(--shadow-hard-sm)] font-black'
                   : 'text-[var(--nb-secondary)] hover:text-emerald-500 hover:bg-[var(--nb-surface)]/60'
               }`}
             >
@@ -1383,7 +1383,7 @@ export default function SuperAdminDashboard({
               onClick={() => setActiveMainTab('crashes')}
               className={`px-3 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shrink-0 relative ${
                 activeMainTab === 'crashes'
-                  ? 'bg-rose-600 text-white shadow-[2px_2px_0_var(--nb-ink)] font-black'
+                  ? 'bg-rose-600 text-white shadow-[var(--shadow-hard-sm)] font-black'
                   : 'text-[var(--nb-secondary)] hover:text-rose-500 hover:bg-[var(--nb-surface)]/60'
               }`}
             >
@@ -1405,7 +1405,7 @@ export default function SuperAdminDashboard({
 
         {/* ── 4B. CONTEXTUAL FILTER & ACTION TOOLBAR (PER TAB) ── */}
         {['tenants', 'audit', 'vault', 'crashes'].includes(activeMainTab) && (
-          <div className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] p-2.5 sm:p-3">
+          <div className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] p-2.5 sm:p-3">
             {/* Tenants Filter Deck */}
             {activeMainTab === 'tenants' && (
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
@@ -1545,7 +1545,7 @@ export default function SuperAdminDashboard({
                   <button
                     type="button"
                     onClick={exportAuditLogsToCSV}
-                    className="h-9.5 px-3 rounded-lg border border-[var(--nb-ink)] bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-[1.5px_1.5px_0_var(--nb-ink)] col-span-2 sm:col-span-1 lg:w-auto"
+                    className="h-9.5 px-3 rounded-lg border border-[var(--nb-ink)] bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-[var(--shadow-hard-sm)] col-span-2 sm:col-span-1 lg:w-auto"
                     title="Export Filtered Audit Trail to CSV"
                   >
                     <FileDown className="w-3.5 h-3.5" />
@@ -1689,7 +1689,7 @@ export default function SuperAdminDashboard({
                     <button
                       type="button"
                       onClick={handleTriggerTestTelemetry}
-                      className="h-9 px-3 rounded-lg border border-[var(--nb-ink)] bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-[1.5px_1.5px_0_var(--nb-ink)] flex-1 md:flex-none"
+                      className="h-9 px-3 rounded-lg border border-[var(--nb-ink)] bg-amber-400 hover:bg-amber-300 text-neutral-950 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-[var(--shadow-hard-sm)] flex-1 md:flex-none"
                       title="Send a real-time diagnostic test telemetry log"
                     >
                       <Activity className="w-3.5 h-3.5" />
@@ -1811,7 +1811,7 @@ export default function SuperAdminDashboard({
                             >
                               {isInactive ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
                             </button>
-                            <span className={`text-[8.5px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)] ${
+                            <span className={`text-[8.5px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] ${
                               tenant.status === 'active' ? 'bg-emerald-400 text-neutral-900' : 'bg-neutral-300 text-neutral-800'
                             }`}>
                               {tenant.status}
@@ -1847,15 +1847,15 @@ export default function SuperAdminDashboard({
 
                         {/* Per-Tenant Live Stats Counter */}
                         <div className="flex items-center gap-2 pt-1">
-                          <div className="flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-1 rounded bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)]">
+                          <div className="flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-1 rounded bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
                             <Users className="w-3 h-3 text-blue-500" />
                             <span>{stats ? stats.users : (statsLoading ? '...' : 0)} Users</span>
                           </div>
-                          <div className="flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-1 rounded bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)]">
+                          <div className="flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-1 rounded bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
                             <Calendar className="w-3 h-3 text-violet-500" />
                             <span>{stats ? stats.events : (statsLoading ? '...' : 0)} Events</span>
                           </div>
-                          <div className="flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-1 rounded bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)]">
+                          <div className="flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-1 rounded bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
                             <Ticket className="w-3 h-3 text-emerald-500" />
                             <span>{stats ? stats.registrations : (statsLoading ? '...' : 0)} Passes</span>
                           </div>
@@ -1925,11 +1925,11 @@ export default function SuperAdminDashboard({
 
             {/* TABLE VIEW */}
             {viewMode === 'table' && filteredTenants.length > 0 && (
-              <div className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] overflow-hidden">
+              <div className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-[var(--nb-surface-accent)] border-b-2 border-[var(--nb-ink)] text-[var(--nb-secondary)] font-mono uppercase text-[10px]">
+                      <tr className="bg-[var(--nb-surface-accent)] border-b border-black/10 text-[var(--nb-secondary)] font-mono uppercase text-[10px]">
                         <th className="p-3.5 font-bold">Tenant / Department</th>
                         <th className="p-3.5 font-bold">Institution</th>
                         <th className="p-3.5 font-bold">Admin Gmail</th>
@@ -2031,11 +2031,11 @@ export default function SuperAdminDashboard({
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Developer Banner */}
             <div 
-              className="p-5 sm:p-6 rounded-xl bg-amber-400 text-neutral-950 flex flex-col md:flex-row md:items-center justify-between gap-4 border-[2.5px] border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)]"
+              className="p-5 sm:p-6 rounded-xl bg-amber-400 text-neutral-950 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-black/10 shadow-[var(--shadow-hard)]"
             >
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="nb-pill-coral text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 shadow-[1.5px_1.5px_0_#000]">
+                  <span className="nb-pill-coral text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 shadow-[var(--shadow-hard-sm)]">
                     SUPER ADMIN EXCLUSIVE
                   </span>
                   <span className="text-[11px] sm:text-xs font-mono font-bold">Universal Global Configuration</span>
@@ -2052,7 +2052,7 @@ export default function SuperAdminDashboard({
                 <button
                   type="button"
                   onClick={() => setIsManageDevsModalOpen(true)}
-                  className="nb-btn px-4 py-2.5 text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-pointer bg-neutral-900 text-amber-400 hover:bg-neutral-800 shadow-[2px_2px_0_#000]"
+                  className="nb-btn px-4 py-2.5 text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-pointer bg-neutral-900 text-amber-400 hover:bg-neutral-800 shadow-[var(--shadow-hard-sm)]"
                 >
                   <Edit3 className="w-4 h-4" />
                   <span>Edit Developer Team ({platformDevConfig.members?.length || 5})</span>
@@ -2071,11 +2071,11 @@ export default function SuperAdminDashboard({
               </div>
 
               <div 
-                className="p-4 rounded-xl bg-neutral-900 text-white flex items-center justify-between gap-3 border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)]"
+                className="p-4 rounded-xl bg-neutral-900 text-white flex items-center justify-between gap-3 border border-black/10 shadow-[var(--shadow-hard)]"
               >
                 <div className="flex items-center gap-3">
                   <div 
-                    className="w-10 h-10 rounded bg-amber-400 text-neutral-900 flex items-center justify-center font-bold shrink-0 border border-black shadow-[1.5px_1.5px_0_#000]"
+                    className="w-10 h-10 rounded bg-amber-400 text-neutral-900 flex items-center justify-center font-bold shrink-0 border border-black shadow-[var(--shadow-hard-sm)]"
                   >
                     <Code2 className="w-5 h-5 stroke-[2.5]" />
                   </div>
@@ -2084,7 +2084,7 @@ export default function SuperAdminDashboard({
                       <h4 className="nb-headline text-base tracking-normal text-white">
                         {platformDevConfig.sectionTitle || "Platform Builders & Developers"}
                       </h4>
-                      <span className="bg-amber-400 text-neutral-900 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded shadow-[1.5px_1.5px_0_#000] uppercase tracking-wider">
+                      <span className="bg-amber-400 text-neutral-900 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded shadow-[var(--shadow-hard-sm)] uppercase tracking-wider">
                         {platformDevConfig.badgeText || "DEV TEAM"}
                       </span>
                     </div>
@@ -2125,7 +2125,7 @@ export default function SuperAdminDashboard({
                   return (
                     <div 
                       key={builder.id || builder.rollNumber || index}
-                      className="bg-[var(--nb-surface)] p-4 rounded-xl flex flex-col justify-between gap-3 relative overflow-hidden transition-all hover:border-[var(--nb-accent)] hover:shadow-[4px_4px_0_var(--nb-ink)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]"
+                      className="bg-[var(--nb-surface)] p-4 rounded-xl flex flex-col justify-between gap-3 relative overflow-hidden transition-all hover:border-[var(--nb-accent)] hover:shadow-[var(--shadow-hard)] border border-black/10 shadow-[var(--shadow-hard-sm)]"
                     >
                       {/* Top colored accent indicator strip */}
                       <div className={`absolute top-0 left-0 right-0 h-1.5 ${preset.accentBg}`} />
@@ -2218,7 +2218,7 @@ export default function SuperAdminDashboard({
                             type="button"
                             disabled={index === 0}
                             onClick={() => handleQuickReorderBuilder(index, 'up')}
-                            className="w-7 h-7 rounded-md flex items-center justify-center bg-[var(--nb-surface)] hover:bg-[var(--nb-surface-accent)] text-[var(--nb-content)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                            className="w-7 h-7 rounded-md flex items-center justify-center bg-[var(--nb-surface)] hover:bg-[var(--nb-surface-accent)] text-[var(--nb-content)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
                             title="Move Up"
                           >
                             <ArrowUp className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -2227,7 +2227,7 @@ export default function SuperAdminDashboard({
                             type="button"
                             disabled={index === (platformDevConfig.members?.length || DEFAULT_PLATFORM_BUILDERS.length) - 1}
                             onClick={() => handleQuickReorderBuilder(index, 'down')}
-                            className="w-7 h-7 rounded-md flex items-center justify-center bg-[var(--nb-surface)] hover:bg-[var(--nb-surface-accent)] text-[var(--nb-content)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                            className="w-7 h-7 rounded-md flex items-center justify-center bg-[var(--nb-surface)] hover:bg-[var(--nb-surface-accent)] text-[var(--nb-content)] disabled:opacity-30 disabled:pointer-events-none transition-all cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
                             title="Move Down"
                           >
                             <ArrowDown className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -2235,7 +2235,7 @@ export default function SuperAdminDashboard({
                           <button
                             type="button"
                             onClick={() => setIsManageDevsModalOpen(true)}
-                            className="px-2.5 py-1 text-xs font-mono font-bold uppercase rounded-md flex items-center gap-1 bg-amber-400 text-neutral-950 hover:bg-amber-300 transition-all cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                            className="px-2.5 py-1 text-xs font-mono font-bold uppercase rounded-md flex items-center gap-1 bg-amber-400 text-neutral-950 hover:bg-amber-300 transition-all cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
                             title="Edit Details"
                           >
                             <Edit3 className="w-3 h-3 stroke-[2.5]" />
@@ -2244,7 +2244,7 @@ export default function SuperAdminDashboard({
                           <button
                             type="button"
                             onClick={() => handleQuickDeleteBuilder(builder.id, builder.name)}
-                            className="w-7 h-7 rounded-md flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white transition-all cursor-pointer border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+                            className="w-7 h-7 rounded-md flex items-center justify-center bg-rose-500 hover:bg-rose-600 text-white transition-all cursor-pointer border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
                             title="Remove Developer"
                           >
                             <Trash2 className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -2259,7 +2259,7 @@ export default function SuperAdminDashboard({
 
             {/* Architecture Guarantees Info */}
             <div 
-              className="bg-[var(--nb-surface)] rounded-xl p-5 space-y-2.5 text-xs border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)]"
+              className="bg-[var(--nb-surface)] rounded-xl p-5 space-y-2.5 text-xs border border-black/10 shadow-[var(--shadow-hard)]"
             >
               <h5 className="font-bold text-[var(--nb-content)] flex items-center gap-2 text-sm">
                 <ShieldCheck className="w-4 h-4 text-emerald-500" />
@@ -2278,10 +2278,10 @@ export default function SuperAdminDashboard({
         {activeMainTab === 'branding' && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Header Banner */}
-            <div className="p-5 sm:p-6 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-neutral-950 flex flex-col md:flex-row md:items-center justify-between gap-4 border-[2.5px] border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)]">
+            <div className="p-5 sm:p-6 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-neutral-950 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-black/10 shadow-[var(--shadow-hard)]">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="nb-pill-coral text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 shadow-[1.5px_1.5px_0_#000]">
+                  <span className="nb-pill-coral text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 shadow-[var(--shadow-hard-sm)]">
                     SUPER ADMIN MASTER CONTROL
                   </span>
                   <span className="text-[11px] sm:text-xs font-mono font-bold">Universal Global Identity</span>
@@ -2300,7 +2300,7 @@ export default function SuperAdminDashboard({
                   type="button"
                   onClick={handleSavePlatformBranding}
                   disabled={isSavingBranding}
-                  className="nb-btn px-5 py-2.5 text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-pointer bg-neutral-950 text-amber-400 hover:bg-neutral-800 shadow-[2.5px_2.5px_0_#000] disabled:opacity-60"
+                  className="nb-btn px-5 py-2.5 text-xs font-black uppercase tracking-wider flex items-center gap-2 cursor-pointer bg-neutral-950 text-amber-400 hover:bg-neutral-800 shadow-[var(--shadow-hard-sm)] disabled:opacity-60"
                 >
                   {isSavingBranding ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
@@ -2317,7 +2317,7 @@ export default function SuperAdminDashboard({
             {/* Main Form + Live Preview 2-Column Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Form Controls (7 cols) */}
-              <div className="lg:col-span-7 space-y-5 bg-[var(--nb-surface)] p-5 sm:p-6 rounded-xl border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)]">
+              <div className="lg:col-span-7 space-y-5 bg-[var(--nb-surface)] p-5 sm:p-6 rounded-xl border border-black/10 shadow-[var(--shadow-hard)]">
                 <h2 className="nb-headline text-base text-[var(--nb-content)] flex items-center gap-2 border-b border-[var(--nb-divider)] pb-3">
                   <Sliders className="w-4 h-4 text-[var(--nb-accent)]" />
                   Platform Configuration Fields
@@ -2398,7 +2398,7 @@ export default function SuperAdminDashboard({
                       onClick={() => setPlatformBrandingForm(prev => ({ ...prev, logoType: 'preset' }))}
                       className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold uppercase cursor-pointer transition-all ${
                         platformBrandingForm.logoType === 'preset'
-                          ? 'border-[var(--nb-ink)] bg-indigo-600 text-white shadow-[2px_2px_0_var(--nb-ink)]'
+                          ? 'border-[var(--nb-ink)] bg-indigo-600 text-white shadow-[var(--shadow-hard-sm)]'
                           : 'border-[var(--nb-divider)] bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)]'
                       }`}
                     >
@@ -2409,7 +2409,7 @@ export default function SuperAdminDashboard({
                       onClick={() => setPlatformBrandingForm(prev => ({ ...prev, logoType: 'custom' }))}
                       className={`px-3 py-1.5 rounded-lg border text-xs font-mono font-bold uppercase cursor-pointer transition-all ${
                         platformBrandingForm.logoType === 'custom'
-                          ? 'border-[var(--nb-ink)] bg-indigo-600 text-white shadow-[2px_2px_0_var(--nb-ink)]'
+                          ? 'border-[var(--nb-ink)] bg-indigo-600 text-white shadow-[var(--shadow-hard-sm)]'
                           : 'border-[var(--nb-divider)] bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)]'
                       }`}
                     >
@@ -2431,7 +2431,7 @@ export default function SuperAdminDashboard({
                               onClick={() => setPlatformBrandingForm(prev => ({ ...prev, logoIcon: iconKey }))}
                               className={`p-2 rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
                                 isSelected
-                                  ? 'border-[var(--nb-ink)] bg-[var(--nb-accent)] text-white shadow-[2px_2px_0_var(--nb-ink)] scale-105'
+                                  ? 'border-[var(--nb-ink)] bg-[var(--nb-accent)] text-white shadow-[var(--shadow-hard-sm)] scale-105'
                                   : 'border-[var(--nb-divider)] bg-[var(--nb-surface-accent)] text-[var(--nb-content)] hover:bg-[var(--nb-surface)]'
                               }`}
                               title={iconKey}
@@ -2480,7 +2480,7 @@ export default function SuperAdminDashboard({
 
               {/* Live Preview Column (5 cols) */}
               <div className="lg:col-span-5 space-y-4">
-                <div className="bg-[var(--nb-surface)] p-5 rounded-xl border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] space-y-4">
+                <div className="bg-[var(--nb-surface)] p-5 rounded-xl border border-black/10 shadow-[var(--shadow-hard)] space-y-4">
                   <div className="flex items-center justify-between border-b border-[var(--nb-divider)] pb-2.5">
                     <h3 className="nb-headline text-sm text-[var(--nb-content)] flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-amber-500" />
@@ -2492,9 +2492,9 @@ export default function SuperAdminDashboard({
                   {/* Desktop Preview Strip */}
                   <div className="space-y-1.5">
                     <p className="text-[10px] font-mono font-bold text-[var(--nb-secondary)] uppercase">PC / Desktop Top Navbar Preview:</p>
-                    <div className="p-3.5 rounded-xl bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] flex items-center justify-between gap-3">
+                    <div className="p-3.5 rounded-xl bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="p-1 rounded-lg bg-[var(--nb-surface)] border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+                        <div className="p-1 rounded-lg bg-[var(--nb-surface)] border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
                           <BrandLogo branding={platformBrandingForm} size="sm" />
                         </div>
                         <div>
@@ -2520,7 +2520,7 @@ export default function SuperAdminDashboard({
                   {/* Mobile Preview Strip */}
                   <div className="space-y-1.5 pt-2">
                     <p className="text-[10px] font-mono font-bold text-[var(--nb-secondary)] uppercase">Mobile Hero Header Preview:</p>
-                    <div className="p-4 rounded-xl bg-neutral-900 text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] flex items-center justify-between">
+                    <div className="p-4 rounded-xl bg-neutral-900 text-white border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className="p-1 rounded bg-black/40 border border-white/20">
                           <BrandLogo branding={platformBrandingForm} size="md" />
@@ -2559,10 +2559,10 @@ export default function SuperAdminDashboard({
         {activeMainTab === 'audit' && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Top Banner / Metrics */}
-            <div className="p-5 sm:p-6 rounded-xl bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="p-5 sm:p-6 rounded-xl bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard)] flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="nb-pill-accent text-[10px] font-mono font-bold uppercase px-2 py-0.5 shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+                  <span className="nb-pill-accent text-[10px] font-mono font-bold uppercase px-2 py-0.5 shadow-[var(--shadow-hard-sm)]">
                     IMMUTABLE AUDIT LOGS
                   </span>
                   <span className="text-[11px] font-mono text-[var(--nb-secondary)]">Multi-Tenant Global Telemetry</span>
@@ -2592,28 +2592,28 @@ export default function SuperAdminDashboard({
 
             {/* Quick Metrics Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-between">
+              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-[var(--nb-secondary)] font-bold">Total Operations</div>
                   <div className="text-xl font-black font-display text-[var(--nb-content)]">{auditMetrics.total}</div>
                 </div>
                 <Activity className="w-6 h-6 text-indigo-500 opacity-80" />
               </div>
-              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-between">
+              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-[var(--nb-secondary)] font-bold">Critical Actions</div>
                   <div className="text-xl font-black font-display text-rose-600 dark:text-rose-400">{auditMetrics.critical}</div>
                 </div>
                 <ShieldAlert className="w-6 h-6 text-rose-500 opacity-80" />
               </div>
-              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-between">
+              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-[var(--nb-secondary)] font-bold">Warnings</div>
                   <div className="text-xl font-black font-display text-amber-500">{auditMetrics.warning}</div>
                 </div>
                 <AlertTriangle className="w-6 h-6 text-amber-500 opacity-80" />
               </div>
-              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-between">
+              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-[var(--nb-secondary)] font-bold">Standard Events</div>
                   <div className="text-xl font-black font-display text-emerald-600 dark:text-emerald-400">{auditMetrics.info}</div>
@@ -2623,7 +2623,7 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Filter & Search Bar */}
-            <div className="bg-[var(--nb-surface)] p-4 rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] flex flex-wrap gap-3 items-center justify-between">
+            <div className="bg-[var(--nb-surface)] p-4 rounded-xl border border-black/10 shadow-[var(--shadow-hard)] flex flex-wrap gap-3 items-center justify-between">
               <div className="relative flex-1 min-w-[220px]">
                 <Search className="w-4 h-4 text-[var(--nb-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -2704,12 +2704,12 @@ export default function SuperAdminDashboard({
 
             {/* Audit Logs Table / Feed */}
             {auditLoading ? (
-              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)]">
+              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border border-black/10">
                 <RefreshCw className="w-8 h-8 animate-spin mx-auto text-[var(--nb-accent)] mb-3" />
                 <div className="text-xs font-mono font-bold uppercase text-[var(--nb-secondary)]">Streaming real-time audit logs...</div>
               </div>
             ) : filteredAuditLogs.length === 0 ? (
-              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)]">
+              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)]">
                 <History className="w-10 h-10 text-[var(--nb-secondary)] mx-auto mb-3 opacity-50" />
                 <h4 className="font-display font-bold text-sm text-[var(--nb-content)]">No Audit Logs Found</h4>
                 <p className="text-xs text-[var(--nb-secondary)] max-w-sm mx-auto mt-1">
@@ -2719,11 +2719,11 @@ export default function SuperAdminDashboard({
                 </p>
               </div>
             ) : (
-              <div className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] overflow-hidden">
+              <div className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="bg-[var(--nb-surface-accent)] border-b-2 border-[var(--nb-ink)] text-[var(--nb-secondary)] font-mono uppercase text-[10px]">
+                      <tr className="bg-[var(--nb-surface-accent)] border-b border-black/10 text-[var(--nb-secondary)] font-mono uppercase text-[10px]">
                         <th className="p-3 font-bold w-12 text-center">Sev</th>
                         <th className="p-3 font-bold">Action / Operation</th>
                         <th className="p-3 font-bold">Target Entity</th>
@@ -2852,10 +2852,10 @@ export default function SuperAdminDashboard({
         {activeMainTab === 'vault' && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* Top Banner / Metrics */}
-            <div className="p-5 sm:p-6 rounded-xl bg-violet-500 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 border-[2.5px] border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)]">
+            <div className="p-5 sm:p-6 rounded-xl bg-violet-500 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 border border-black/10 shadow-[var(--shadow-hard)]">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="bg-neutral-950 text-white text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 shadow-[1.5px_1.5px_0_#000]">
+                  <span className="bg-neutral-950 text-white text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 shadow-[var(--shadow-hard-sm)]">
                     ZERO-LOSS ARCHITECTURE
                   </span>
                   <span className="text-[11px] sm:text-xs font-mono font-bold text-violet-100">Immutable Firestore Safety Vault</span>
@@ -2878,28 +2878,28 @@ export default function SuperAdminDashboard({
 
             {/* Quick Metrics Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-between">
+              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-[var(--nb-secondary)] font-bold">Total Vault Records</div>
                   <div className="text-xl font-black font-display text-[var(--nb-content)]">{vaultMetrics.total}</div>
                 </div>
                 <Database className="w-6 h-6 text-violet-500 opacity-80" />
               </div>
-              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-between">
+              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-[var(--nb-secondary)] font-bold">Cascaded Events</div>
                   <div className="text-xl font-black font-display text-indigo-600 dark:text-indigo-400">{vaultMetrics.cascades}</div>
                 </div>
                 <Layers className="w-6 h-6 text-indigo-500 opacity-80" />
               </div>
-              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-between">
+              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-[var(--nb-secondary)] font-bold">Restored Back</div>
                   <div className="text-xl font-black font-display text-emerald-600 dark:text-emerald-400">{vaultMetrics.restored}</div>
                 </div>
                 <RotateCcw className="w-6 h-6 text-emerald-500 opacity-80" />
               </div>
-              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-between">
+              <div className="bg-[var(--nb-surface)] p-3 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-between">
                 <div>
                   <div className="text-[10px] font-mono uppercase text-[var(--nb-secondary)] font-bold">Reset Snapshots</div>
                   <div className="text-xl font-black font-display text-amber-500">{vaultMetrics.resets}</div>
@@ -2909,7 +2909,7 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Filter & Search Bar */}
-            <div className="bg-[var(--nb-surface)] p-4 rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] flex flex-wrap gap-3 items-center justify-between">
+            <div className="bg-[var(--nb-surface)] p-4 rounded-xl border border-black/10 shadow-[var(--shadow-hard)] flex flex-wrap gap-3 items-center justify-between">
               <div className="relative flex-1 min-w-[220px]">
                 <Search className="w-4 h-4 text-[var(--nb-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -2978,12 +2978,12 @@ export default function SuperAdminDashboard({
 
             {/* Backups Card Grid */}
             {vaultLoading ? (
-              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)]">
+              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border border-black/10">
                 <RefreshCw className="w-8 h-8 animate-spin mx-auto text-[var(--nb-accent)] mb-3" />
                 <div className="text-xs font-mono font-bold uppercase text-[var(--nb-secondary)]">Loading Vault Backups...</div>
               </div>
             ) : filteredDeletedBackups.length === 0 ? (
-              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)]">
+              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)]">
                 <Archive className="w-10 h-10 text-[var(--nb-secondary)] mx-auto mb-3 opacity-50" />
                 <h4 className="font-display font-bold text-sm text-[var(--nb-content)]">Deleted Vault Is Clear</h4>
                 <p className="text-xs text-[var(--nb-secondary)] max-w-sm mx-auto mt-1">
@@ -3006,14 +3006,14 @@ export default function SuperAdminDashboard({
                   return (
                     <div
                       key={backup.backupId}
-                      className={`bg-[var(--nb-surface)] p-4 rounded-xl flex flex-col justify-between gap-4 border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] transition-all ${
-                        isRestored ? 'opacity-70 bg-[var(--nb-surface-accent)]/50' : 'hover:shadow-[5px_5px_0_var(--nb-ink)]'
+                      className={`bg-[var(--nb-surface)] p-4 rounded-xl flex flex-col justify-between gap-4 border border-black/10 shadow-[var(--shadow-hard)] transition-all ${
+                        isRestored ? 'opacity-70 bg-[var(--nb-surface-accent)]/50' : 'hover:shadow-[var(--shadow-hard-lg)]'
                       }`}
                     >
                       <div className="space-y-2.5">
                         {/* Header Pills */}
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`text-[9.5px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)] ${
+                          <span className={`text-[9.5px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] ${
                             isTenant
                               ? 'bg-rose-500 text-white'
                               : isCascade 
@@ -3158,7 +3158,7 @@ export default function SuperAdminDashboard({
                           disabled={isRestoringBackupId === backup.backupId}
                           className={`flex-1 nb-btn py-1.5 px-2 text-xs font-black uppercase flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 ${
                             isTenant 
-                              ? 'bg-amber-400 hover:bg-amber-500 text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
+                              ? 'bg-amber-400 hover:bg-amber-500 text-neutral-900 border border-black/10 shadow-[var(--shadow-hard-sm)]'
                               : 'bg-emerald-500 text-white hover:bg-emerald-600'
                           }`}
                           title={isTenant ? "Revive organization and all cascaded users, events & records" : "Restore record and its cascade back to active database"}
@@ -3194,7 +3194,7 @@ export default function SuperAdminDashboard({
           <div className="space-y-4">
             {/* Header & Quick Telemetry */}
             <div 
-              className="p-5 rounded-xl bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+              className="p-5 rounded-xl bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
             >
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-600/30 mb-2">
@@ -3224,7 +3224,7 @@ export default function SuperAdminDashboard({
                   <div className="text-[9px] font-mono text-emerald-700 dark:text-emerald-400 uppercase mt-1">Resolved</div>
                 </div>
                 {unreadTicketsCount > 0 && (
-                  <div className="px-3 py-2 rounded-lg bg-rose-500 text-white border border-[var(--nb-ink)] text-center min-w-[75px] shadow-[2px_2px_0_var(--nb-ink)] animate-pulse">
+                  <div className="px-3 py-2 rounded-lg bg-rose-500 text-white border border-[var(--nb-ink)] text-center min-w-[75px] shadow-[var(--shadow-hard-sm)] animate-pulse">
                     <div className="text-base font-black font-mono leading-none">{unreadTicketsCount}</div>
                     <div className="text-[9px] font-mono uppercase mt-1">Unread</div>
                   </div>
@@ -3233,7 +3233,7 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Filter & Search Toolbar */}
-            <div className="p-3 bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            <div className="p-3 bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
               <div className="relative flex-1">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--nb-secondary)] pointer-events-none" />
                 <input
@@ -3311,12 +3311,12 @@ export default function SuperAdminDashboard({
 
             {/* Split Screen Master-Detail Layout */}
             {ticketsLoading ? (
-              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)]">
+              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border border-black/10">
                 <RefreshCw className="w-8 h-8 animate-spin mx-auto text-[var(--nb-accent)] mb-3" />
                 <div className="text-xs font-mono font-bold uppercase text-[var(--nb-secondary)]">Streaming real-time support registry...</div>
               </div>
             ) : filteredTickets.length === 0 ? (
-              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)]">
+              <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)]">
                 <Ticket className="w-10 h-10 text-[var(--nb-secondary)] mx-auto mb-3 opacity-50" />
                 <h4 className="font-display font-bold text-sm text-[var(--nb-content)]">No Support Queries Found</h4>
                 <p className="text-xs text-[var(--nb-secondary)] max-w-sm mx-auto mt-1">
@@ -3341,8 +3341,8 @@ export default function SuperAdminDashboard({
                         onClick={() => setSelectedTicketId(t.id)}
                         className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer text-left space-y-2 ${
                           isSelected
-                            ? 'bg-[var(--nb-surface)] border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] scale-[1.01]'
-                            : 'bg-[var(--nb-surface)] border-[var(--nb-ink)]/40 hover:border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
+                            ? 'bg-[var(--nb-surface)] border-[var(--nb-ink)] shadow-[var(--shadow-hard)] scale-[1.01]'
+                            : 'bg-[var(--nb-surface)] border-[var(--nb-ink)]/40 hover:border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -3401,10 +3401,10 @@ export default function SuperAdminDashboard({
                 <div className="lg:col-span-7">
                   {selectedTicket ? (
                     <div 
-                      className="bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] overflow-hidden flex flex-col"
+                      className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] overflow-hidden flex flex-col"
                     >
                       {/* Ticket Top Action Bar */}
-                      <div className="p-4 bg-[var(--nb-surface-accent)] border-b-2 border-[var(--nb-ink)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="p-4 bg-[var(--nb-surface-accent)] border-b border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap mb-1">
                             <span className="font-mono text-sm font-black text-[var(--nb-accent)]">
@@ -3510,7 +3510,7 @@ export default function SuperAdminDashboard({
                                 key={rep.replyId}
                                 className={`p-3 rounded-lg border leading-relaxed space-y-1 ${
                                   isStaff
-                                    ? 'bg-emerald-500/10 border-emerald-500/50 shadow-[1.5px_1.5px_0_var(--nb-ink)]'
+                                    ? 'bg-emerald-500/10 border-emerald-500/50 shadow-[var(--shadow-hard-sm)]'
                                     : 'bg-[var(--nb-surface-accent)] border-[var(--nb-ink)]/40 ml-4'
                                 }`}
                               >
@@ -3541,7 +3541,7 @@ export default function SuperAdminDashboard({
                       </div>
 
                       {/* Super Admin Reply Box */}
-                      <form onSubmit={handleSendSuperAdminReply} className="p-3.5 bg-[var(--nb-surface-accent)] border-t-2 border-[var(--nb-ink)] space-y-2">
+                      <form onSubmit={handleSendSuperAdminReply} className="p-3.5 bg-[var(--nb-surface-accent)] border-t border-black/10 space-y-2">
                         <label className="nb-label text-[10px] block">
                           Transmit Super Admin Response (Visible to Student &amp; Department Admins):
                         </label>
@@ -3579,7 +3579,7 @@ export default function SuperAdminDashboard({
                       </form>
                     </div>
                   ) : (
-                    <div className="p-16 text-center bg-[var(--nb-surface)] rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)]">
+                    <div className="p-16 text-center bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)]">
                       <MessageSquare className="w-12 h-12 text-[var(--nb-secondary)] mx-auto mb-3 opacity-40" />
                       <h4 className="font-display font-bold text-base text-[var(--nb-content)]">Select a Ticket</h4>
                       <p className="text-xs text-[var(--nb-secondary)] max-w-sm mx-auto mt-1">
@@ -3599,7 +3599,7 @@ export default function SuperAdminDashboard({
           <div className="space-y-4">
             {/* Header & Quick Telemetry */}
             <div 
-              className="p-5 rounded-xl bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+              className="p-5 rounded-xl bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
             >
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-600/30 mb-2">
@@ -3673,7 +3673,7 @@ export default function SuperAdminDashboard({
                   return (
                     <div
                       key={log.logId}
-                      className={`p-4 rounded-xl bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all relative overflow-hidden ${
+                      className={`p-4 rounded-xl bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all relative overflow-hidden ${
                         log.resolved ? 'opacity-70 bg-opacity-50' : ''
                       }`}
                     >
@@ -3784,9 +3784,9 @@ export default function SuperAdminDashboard({
       {/* ── 8. INSPECT SYSTEM CRASH MODAL ── */}
       {inspectingLog && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[var(--nb-surface)] rounded-xl max-w-3xl w-full flex flex-col max-h-[92vh] overflow-hidden border-[3px] border-[var(--nb-ink)] shadow-[6px_6px_0_var(--nb-ink)] animate-in zoom-in-95 duration-150">
+          <div className="bg-[var(--nb-surface)] rounded-xl max-w-3xl w-full flex flex-col max-h-[92vh] overflow-hidden border-[3px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-lg)] animate-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="p-4 bg-slate-950 text-white border-b-2 border-[var(--nb-ink)] flex items-center justify-between shrink-0">
+            <div className="p-4 bg-slate-950 text-white border-b border-black/10 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="p-2 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40">
                   <Terminal className="w-5 h-5" />
@@ -3908,7 +3908,7 @@ export default function SuperAdminDashboard({
             </div>
 
             {/* Footer */}
-            <div className="p-3.5 bg-[var(--nb-surface-accent)] border-t-2 border-[var(--nb-ink)] flex items-center justify-between gap-3 shrink-0">
+            <div className="p-3.5 bg-[var(--nb-surface-accent)] border-t border-black/10 flex items-center justify-between gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => handleCopyLogReport(inspectingLog)}
@@ -3948,10 +3948,10 @@ export default function SuperAdminDashboard({
       {editingTenant && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div 
-            className="bg-[var(--nb-surface)] rounded-xl max-w-xl w-full flex flex-col max-h-[90vh] overflow-hidden border-[3px] border-[var(--nb-ink)] shadow-[6px_6px_0_var(--nb-ink)] animate-in zoom-in-95 duration-150"
+            className="bg-[var(--nb-surface)] rounded-xl max-w-xl w-full flex flex-col max-h-[90vh] overflow-hidden border-[3px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-lg)] animate-in zoom-in-95 duration-150"
           >
             {/* Tier 1: Fixed Header */}
-            <div className="p-4 bg-[var(--nb-yellow)] text-neutral-900 border-b-2 border-[var(--nb-ink)] flex items-center justify-between shrink-0">
+            <div className="p-4 bg-[var(--nb-yellow)] text-neutral-900 border-b border-black/10 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <Edit3 className="w-5 h-5 text-neutral-900 shrink-0" />
                 <div className="min-w-0">
@@ -3966,7 +3966,7 @@ export default function SuperAdminDashboard({
               <button
                 type="button"
                 onClick={() => setEditingTenant(null)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
@@ -4097,7 +4097,7 @@ export default function SuperAdminDashboard({
                       <button
                         type="button"
                         onClick={() => setEditAdminPassword(`Admin@${(editShortCode || editingTenant.shortCode || 'Dept').toUpperCase().replace(/[^A-Z0-9]/g, '')}2026`)}
-                        className="nb-btn-ghost text-[10px] font-mono font-bold uppercase px-3 py-1 cursor-pointer bg-white text-neutral-900 border border-black shadow-[1px_1px_0_#000]"
+                        className="nb-btn-ghost text-[10px] font-mono font-bold uppercase px-3 py-1 cursor-pointer bg-white text-neutral-900 border border-black shadow-[var(--shadow-hard-sm)]"
                         title="Generate strong default password"
                       >
                         Auto-Gen
@@ -4121,7 +4121,7 @@ export default function SuperAdminDashboard({
                     <button
                       type="button"
                       onClick={() => handleToggleTenantStatus(editingTenant)}
-                      className={`text-[10px] font-mono font-black uppercase px-3 py-1.5 rounded cursor-pointer border border-[var(--nb-ink)] transition-colors shadow-[1px_1px_0_var(--nb-ink)] ${
+                      className={`text-[10px] font-mono font-black uppercase px-3 py-1.5 rounded cursor-pointer border border-[var(--nb-ink)] transition-colors shadow-[var(--shadow-hard-sm)] ${
                         editingTenant.status === 'active'
                           ? 'bg-emerald-400 text-neutral-900 hover:bg-rose-400'
                           : 'bg-neutral-300 text-neutral-800 hover:bg-emerald-400'
@@ -4162,7 +4162,7 @@ export default function SuperAdminDashboard({
             </form>
 
             {/* Tier 3: Sticky Footer (Always Visible on Screen) */}
-            <div className="p-4 bg-[var(--nb-surface-accent)] border-t-2 border-[var(--nb-ink)] flex items-center justify-between gap-3 shrink-0">
+            <div className="p-4 bg-[var(--nb-surface-accent)] border-t border-black/10 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3">
                 <span className="text-[10px] font-mono text-[var(--nb-secondary)] hidden sm:inline">
                   {modalTab === 'credentials' ? 'Step 1 of 2: Identity' : 'Step 2 of 2: Brand Identity'}
@@ -4209,10 +4209,10 @@ export default function SuperAdminDashboard({
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div 
-            className="bg-[var(--nb-surface)] rounded-xl max-w-xl w-full flex flex-col max-h-[90vh] overflow-hidden border-[3px] border-[var(--nb-ink)] shadow-[6px_6px_0_var(--nb-ink)] animate-in zoom-in-95 duration-150"
+            className="bg-[var(--nb-surface)] rounded-xl max-w-xl w-full flex flex-col max-h-[90vh] overflow-hidden border-[3px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-lg)] animate-in zoom-in-95 duration-150"
           >
             {/* Tier 1: Fixed Header */}
-            <div className="p-4 bg-[var(--nb-yellow)] text-neutral-900 border-b-2 border-[var(--nb-ink)] flex items-center justify-between shrink-0">
+            <div className="p-4 bg-[var(--nb-yellow)] text-neutral-900 border-b border-black/10 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <Sparkles className="w-5 h-5 text-neutral-900 shrink-0" />
                 <div>
@@ -4227,7 +4227,7 @@ export default function SuperAdminDashboard({
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
@@ -4360,7 +4360,7 @@ export default function SuperAdminDashboard({
                       <button
                         type="button"
                         onClick={() => setNewAdminPassword(`Admin@${(newShortCode || newTenantId || 'Dept').toUpperCase().replace(/[^A-Z0-9]/g, '')}2026`)}
-                        className="nb-btn-ghost text-[10px] font-mono font-bold uppercase px-3 py-1 cursor-pointer bg-white text-neutral-900 border border-black shadow-[1px_1px_0_#000]"
+                        className="nb-btn-ghost text-[10px] font-mono font-bold uppercase px-3 py-1 cursor-pointer bg-white text-neutral-900 border border-black shadow-[var(--shadow-hard-sm)]"
                         title="Generate strong default password"
                       >
                         Auto-Gen
@@ -4402,7 +4402,7 @@ export default function SuperAdminDashboard({
             </form>
 
             {/* Tier 3: Sticky Footer (Always Visible on Screen) */}
-            <div className="p-4 bg-[var(--nb-surface-accent)] border-t-2 border-[var(--nb-ink)] flex items-center justify-between gap-3 shrink-0">
+            <div className="p-4 bg-[var(--nb-surface-accent)] border-t border-black/10 flex items-center justify-between gap-3 shrink-0">
               <span className="text-[10px] font-mono text-[var(--nb-secondary)] hidden sm:inline">
                 {modalTab === 'credentials' ? 'Step 1 of 2: Identity' : 'Step 2 of 2: Brand Identity'}
               </span>
@@ -4432,12 +4432,12 @@ export default function SuperAdminDashboard({
       {isValidationModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div 
-            className="bg-[var(--nb-surface)] w-full max-w-2xl max-h-[90vh] rounded-xl overflow-hidden flex flex-col border-[3px] border-[var(--nb-ink)] shadow-[6px_6px_0_var(--nb-ink)] animate-in zoom-in-95 duration-150"
+            className="bg-[var(--nb-surface)] w-full max-w-2xl max-h-[90vh] rounded-xl overflow-hidden flex flex-col border-[3px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-lg)] animate-in zoom-in-95 duration-150"
           >
             {/* Modal Header */}
-            <div className="p-4 bg-[var(--nb-yellow)] text-neutral-900 border-b-2 border-[var(--nb-ink)] flex items-center justify-between gap-2 shrink-0">
+            <div className="p-4 bg-[var(--nb-yellow)] text-neutral-900 border-b border-black/10 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-1.5 rounded bg-[var(--nb-surface)] border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] shrink-0">
+                <div className="p-1.5 rounded bg-[var(--nb-surface)] border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] shrink-0">
                   <FlaskConical className="w-5 h-5 text-indigo-600" />
                 </div>
                 <div className="min-w-0">
@@ -4452,7 +4452,7 @@ export default function SuperAdminDashboard({
               <button
                 type="button"
                 onClick={() => setIsValidationModalOpen(false)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
@@ -4472,7 +4472,7 @@ export default function SuperAdminDashboard({
                 <div className="space-y-4">
                   {/* Status Banner */}
                   <div 
-                    className={`p-4 rounded-xl flex items-center justify-between border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] ${
+                    className={`p-4 rounded-xl flex items-center justify-between border border-black/10 shadow-[var(--shadow-hard-sm)] ${
                       validationResults.failed === 0 
                         ? 'bg-emerald-400 text-neutral-900' 
                         : 'bg-rose-400 text-neutral-900'
@@ -4533,7 +4533,7 @@ export default function SuperAdminDashboard({
                             )}
                           </div>
 
-                          <span className={`text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)] flex-shrink-0 ${
+                          <span className={`text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] flex-shrink-0 ${
                             res.passed ? 'bg-emerald-400 text-neutral-900' : 'bg-rose-400 text-neutral-900'
                           }`}>
                             {res.passed ? 'PASSED' : 'FAILED'}
@@ -4595,9 +4595,9 @@ export default function SuperAdminDashboard({
       {/* ── 11. DELETED VAULT INSPECTION MODAL ── */}
       {inspectingBackup && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-[var(--nb-surface)] rounded-xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden border-[3px] border-[var(--nb-ink)] shadow-[6px_6px_0_var(--nb-ink)] animate-in zoom-in-95 duration-150">
+          <div className="bg-[var(--nb-surface)] rounded-xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden border-[3px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-lg)] animate-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="p-4 bg-violet-500 text-white border-b-2 border-[var(--nb-ink)] flex items-center justify-between shrink-0">
+            <div className="p-4 bg-violet-500 text-white border-b border-black/10 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Database className="w-5 h-5 shrink-0" />
                 <div className="min-w-0">
@@ -4612,7 +4612,7 @@ export default function SuperAdminDashboard({
               <button
                 type="button"
                 onClick={() => setInspectingBackup(null)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />

@@ -227,11 +227,11 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
       >
         {/* Header */}
         <div 
-          className="p-4 sm:p-5 border-b-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] flex items-center justify-between gap-3 shrink-0"
+          className="p-4 sm:p-5 border-b border-black/10 bg-[var(--nb-surface-accent)] flex items-center justify-between gap-3 shrink-0"
         >
           <div className="flex items-center gap-2.5">
             <div 
-              className="w-9 h-9 rounded bg-amber-400 border-2 border-black flex items-center justify-center shadow-[2px_2px_0_#000]"
+              className="w-9 h-9 rounded bg-amber-400 border border-black/15 flex items-center justify-center shadow-[var(--shadow-hard-sm)]"
             >
               <Bell className="w-5 h-5 text-black" />
             </div>
@@ -241,7 +241,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
                   NOTIFICATIONS
                 </h2>
                 {unreadCount > 0 && (
-                  <span className="bg-rose-500 text-white font-mono font-black text-[10px] px-2 py-0.5 rounded-full border border-black shadow-[1px_1px_0_#000]">
+                  <span className="bg-rose-500 text-white font-mono font-black text-[10px] px-2 py-0.5 rounded-full border border-black shadow-[var(--shadow-hard-sm)]">
                     {unreadCount} NEW
                   </span>
                 )}
@@ -257,7 +257,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="nb-btn text-[11px] font-mono font-bold uppercase px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer bg-white text-black hover:bg-neutral-100 shadow-[1.5px_1.5px_0_#000]"
+                className="nb-btn text-[11px] font-mono font-bold uppercase px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer bg-white text-black hover:bg-neutral-100 shadow-[var(--shadow-hard-sm)]"
                 title="Mark all as read"
               >
                 <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -268,7 +268,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="nb-btn text-[11px] font-mono font-bold uppercase px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer bg-rose-50 text-rose-700 hover:bg-rose-100 border border-black shadow-[1.5px_1.5px_0_#000]"
+                className="nb-btn text-[11px] font-mono font-bold uppercase px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer bg-rose-50 text-rose-700 hover:bg-rose-100 border border-black shadow-[var(--shadow-hard-sm)]"
                 title="Clear all notifications"
               >
                 <Trash2 className="w-3.5 h-3.5 text-rose-600" />
@@ -278,10 +278,11 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded border-2 border-black bg-white flex items-center justify-center hover:bg-neutral-100 transition-colors shadow-[2px_2px_0_#000] cursor-pointer"
+              className="nb-btn-close"
               title="Close drawer"
+              aria-label="Close notifications drawer"
             >
-              <X className="w-4 h-4 text-black" />
+              <X className="w-4 h-4 stroke-[2.5]" />
             </button>
           </div>
         </div>
@@ -301,7 +302,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
                 type="button"
                 onClick={handleEnableBrowserPush}
                 disabled={isRequestingPerm}
-                className="mt-2 text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-black border border-black shadow-[1.5px_1.5px_0_#000] cursor-pointer"
+                className="mt-2 text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-black border border-black shadow-[var(--shadow-hard-sm)] cursor-pointer"
               >
                 {isRequestingPerm ? 'Requesting...' : 'Turn On Live Alerts'}
               </button>
@@ -316,7 +317,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
             onClick={() => setFilter('all')}
             className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
               filter === 'all'
-                ? 'bg-black text-white border-black shadow-[2px_2px_0_#666]'
+                ? 'bg-black text-white border-black shadow-[var(--shadow-hard-sm)]'
                 : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
             }`}
           >
@@ -327,7 +328,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
             onClick={() => setFilter('unread')}
             className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
               filter === 'unread'
-                ? 'bg-rose-600 text-white border-black shadow-[2px_2px_0_#000]'
+                ? 'bg-rose-600 text-white border-black shadow-[var(--shadow-hard-sm)]'
                 : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
             }`}
           >
@@ -338,7 +339,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
             onClick={() => setFilter('important')}
             className={`text-xs font-mono font-bold px-3 py-1 rounded border-1.5 transition-all cursor-pointer ${
               filter === 'important'
-                ? 'bg-amber-400 text-black border-black shadow-[2px_2px_0_#000]'
+                ? 'bg-amber-400 text-black border-black shadow-[var(--shadow-hard-sm)]'
                 : 'bg-transparent text-neutral-600 border-neutral-300 dark:border-neutral-700 hover:border-black'
             }`}
           >
@@ -350,7 +351,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
         <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
           {filteredNotifications.length === 0 ? (
             <div className="h-64 flex flex-col items-center justify-center text-center p-6 border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg">
-              <div className="w-12 h-12 rounded-full bg-neutral-100 dark:bg-neutral-800 border-2 border-black flex items-center justify-center mb-3">
+              <div className="w-12 h-12 rounded-full bg-neutral-100 dark:bg-neutral-800 border border-black/15 flex items-center justify-center mb-3">
                 <Bell className="w-6 h-6 text-neutral-400" />
               </div>
               <h4 className="nb-headline text-base text-[var(--nb-content)]">
@@ -369,17 +370,17 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
                 <div
                   key={notif.id}
                   onClick={() => handleNotificationClick(notif)}
-                  className={`relative p-3.5 rounded-lg border-2 border-black transition-all cursor-pointer ${
+                  className={`relative p-3.5 rounded-lg border border-black/15 transition-all cursor-pointer ${
                     isUnread
-                      ? 'bg-amber-50/70 dark:bg-amber-950/30 shadow-[3px_3px_0_#000]'
-                      : 'bg-[var(--nb-surface)] hover:bg-neutral-50 dark:hover:bg-neutral-900 shadow-[2px_2px_0_rgba(0,0,0,0.1)]'
+                      ? 'bg-amber-50/70 dark:bg-amber-950/30 shadow-[var(--shadow-hard)]'
+                      : 'bg-[var(--nb-surface)] hover:bg-neutral-50 dark:hover:bg-neutral-900 shadow-[var(--shadow-hard-sm)]'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     {/* Icon Badge */}
                     <div 
                       className={`w-8 h-8 rounded border-1.5 border-black shrink-0 flex items-center justify-center ${
-                        isUnread ? 'bg-white shadow-[1.5px_1.5px_0_#000]' : 'bg-neutral-100 dark:bg-neutral-800'
+                        isUnread ? 'bg-white shadow-[var(--shadow-hard-sm)]' : 'bg-neutral-100 dark:bg-neutral-800'
                       }`}
                     >
                       {getNotificationIcon(notif.type)}
@@ -435,7 +436,7 @@ export const NotificationInboxDrawer: React.FC<NotificationInboxDrawerProps> = (
         </div>
 
         {/* Footer */}
-        <div className="p-3 border-t-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] text-center text-[10px] font-mono text-[var(--nb-secondary)] shrink-0">
+        <div className="p-3 border-t border-black/10 bg-[var(--nb-surface-accent)] text-center text-[10px] font-mono text-[var(--nb-secondary)] shrink-0">
           NOTX Live Dispatch • Multi-Tenant Feed
         </div>
       </div>

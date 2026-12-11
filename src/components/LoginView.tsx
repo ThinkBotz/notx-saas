@@ -869,62 +869,62 @@ export default function LoginView({
 
   // Reusable Neo-Brutalist Login Form renderer (used inline on mobile, and in modal on desktop)
   const renderLoginForm = (inModal: boolean = false) => (
-    <div className={`w-full ${inModal ? '' : 'max-w-md'} bg-[var(--nb-surface)] border-[2.5px] border-[var(--nb-ink)] shadow-[5px_5px_0_var(--nb-ink)] sm:shadow-[8px_8px_0_var(--nb-ink)] rounded-xl sm:rounded-2xl p-5 sm:p-7 relative transition-all`}>
+    <div className={`w-full ${inModal ? '' : 'max-w-md'} mx-panel-layered p-5 sm:p-7 relative transition-all`}>
       {/* Form Header */}
-      <div className="pb-3 border-b-[2.5px] border-[var(--nb-ink)]">
+      <div className="pb-4 border-b border-[var(--nb-divider)]">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="nb-headline text-2xl sm:text-3xl tracking-tight text-[var(--nb-content)]">
-            {loginMode === 'admin' ? 'ADMIN PORTAL' : 'SIGN IN'}
+          <h2 className="mx-display text-2xl sm:text-3xl tracking-tight text-[var(--nb-content)]">
+            {loginMode === 'admin' ? 'Admin Portal' : 'Welcome Back'}
           </h2>
           <span
-            className="font-mono font-bold text-[11px] sm:text-xs uppercase px-2.5 py-1 rounded-md border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center gap-1.5 flex-shrink-0"
+            className="font-mono font-bold text-[10px] uppercase px-3 py-1 rounded-full flex items-center gap-1.5 flex-shrink-0"
             style={{
-              background: loginMode === 'admin' ? '#F59E0B' : currentTheme.accent,
-              color: loginMode === 'admin' ? '#171717' : currentTheme.accentFg
+              background: loginMode === 'admin' ? '#DAFB71' : currentTheme.accent,
+              color: loginMode === 'admin' ? '#0B0B0D' : currentTheme.accentFg
             }}
           >
-            <span className="w-2 h-2 rounded-full border border-[var(--nb-ink)] bg-[var(--nb-surface)]" />
-            {loginMode === 'admin' ? 'ADMIN ACCESS' : (selectedTenant?.shortCode || 'NOTX')}
+            <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
+            {loginMode === 'admin' ? 'Admin' : (selectedTenant?.shortCode || 'NOTX')}
           </span>
         </div>
-        <p className="font-mono text-[10px] sm:text-[11px] font-bold tracking-wider text-[var(--nb-secondary)] uppercase mt-1">
+        <p className="text-xs font-medium text-[var(--nb-secondary)] mt-1.5">
           {loginMode === 'admin'
-            ? 'Dual-auth gateway for department administrators & super administrators'
-            : 'Select your department tenant and enter your credentials'}
+            ? 'Dual-auth gateway for department & super administrators'
+            : 'Select your department and sign in to your workspace'}
         </p>
       </div>
 
       {/* Portal Mode Toggle: Student vs Admin */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 mt-3.5 bg-[var(--nb-surface-accent)] rounded-lg border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+      <div className="grid grid-cols-2 gap-1.5 p-1.5 mt-4 bg-[var(--nb-surface-accent)] rounded-full">
         <button
           type="button"
           onClick={() => { setLoginMode('student'); setError(''); }}
-          className={`py-2 px-3 rounded-md font-mono text-xs font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`min-h-[44px] py-2 px-3 rounded-full font-sans text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             loginMode === 'student'
-              ? 'bg-[var(--nb-surface)] text-[var(--nb-ink)] border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] font-extrabold'
+              ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-sm'
               : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
           }`}
         >
           <User className="w-3.5 h-3.5" />
-          Student Portal
+          Student
         </button>
         <button
           type="button"
           onClick={() => { setLoginMode('admin'); setError(''); }}
-          className={`py-2 px-3 rounded-md font-mono text-xs font-bold uppercase transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`min-h-[44px] py-2 px-3 rounded-full font-sans text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             loginMode === 'admin'
-              ? 'bg-amber-400 text-neutral-900 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] font-extrabold'
+              ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-sm'
               : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
           }`}
         >
-          <ShieldCheck className="w-3.5 h-3.5 text-neutral-900" />
-          Admin Portal
+          <ShieldCheck className="w-3.5 h-3.5" />
+          Admin
         </button>
       </div>
 
       {/* Error banner */}
       {error && (
-        <div className="mt-4 flex items-start gap-2.5 p-3.5 border-2 border-[var(--nb-ink)] rounded-lg bg-[var(--nb-coral)] text-white font-bold shadow-[3.5px_3.5px_0_var(--nb-ink)] w-full">
+        <div className="mt-4 flex items-start gap-2.5 p-3.5 border border-black/10 rounded-lg bg-[var(--nb-coral)] text-white font-bold shadow-[var(--shadow-hard-sm)] w-full">
           <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span className="text-xs sm:text-sm leading-snug">{error}</span>
         </div>
@@ -951,7 +951,7 @@ export default function LoginView({
                 value={adminEmailInput}
                 onChange={(e) => setAdminEmailInput(e.target.value)}
                 placeholder="admin@college.edu or Roll Number"
-                className="w-full min-h-[46px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:font-sans placeholder:text-neutral-400"
+                className="w-full min-h-[46px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:font-sans placeholder:text-neutral-400"
                 autoComplete="username"
                 required
               />
@@ -976,7 +976,7 @@ export default function LoginView({
                 value={adminPasswordInput}
                 onChange={(e) => setAdminPasswordInput(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[46px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
+                className="w-full min-h-[46px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
                 autoComplete="current-password"
                 required
               />
@@ -995,7 +995,7 @@ export default function LoginView({
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-3 py-3.5 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border-[2.5px] border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] hover:shadow-[5.5px_5.5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 bg-amber-400 text-neutral-950"
+            className="w-full mt-3 py-3.5 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 bg-amber-400 text-neutral-950"
           >
             {loading ? (
               <span className="w-5 h-5 rounded-full border-2 border-current border-t-transparent animate-spin" />
@@ -1009,7 +1009,7 @@ export default function LoginView({
 
           {/* Admin Info Card */}
           <div
-            className="p-3 sm:p-3.5 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] text-xs font-semibold leading-relaxed flex items-center gap-2.5 bg-amber-500/10 text-[var(--nb-content)]"
+            className="p-3 sm:p-3.5 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] text-xs font-semibold leading-relaxed flex items-center gap-2.5 bg-amber-500/10 text-[var(--nb-content)]"
           >
             <ShieldCheck className="w-4 h-4 text-amber-500 flex-shrink-0" />
             <p className="flex-1 text-[11px] leading-snug">
@@ -1020,7 +1020,7 @@ export default function LoginView({
           {/* Neo-Brutalist Divider */}
           <div className="flex items-center gap-3 my-4">
             <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
-            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-1 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-1 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
               OR DUAL-AUTH WITH GOOGLE SSO
             </span>
             <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
@@ -1031,7 +1031,7 @@ export default function LoginView({
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border-[2.5px] border-[var(--nb-ink)] shadow-[3.5px_3.5px_0_var(--nb-ink)] hover:shadow-[5px_5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer"
           >
             <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -1058,7 +1058,7 @@ export default function LoginView({
               <select
                 value={selectedTenantId}
                 onChange={(e) => handleTenantChange(e.target.value)}
-                className="w-full min-h-[46px] pl-10 pr-10 font-bold font-sans text-xs sm:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all cursor-pointer appearance-none"
+                className="w-full min-h-[46px] pl-10 pr-10 font-bold font-sans text-xs sm:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all cursor-pointer appearance-none"
               >
                 {tenants.filter(t => t.status === 'active').length === 0 ? (
                   <option value="">NOTX</option>
@@ -1089,7 +1089,7 @@ export default function LoginView({
                 value={rollNumberInput}
                 onChange={(e) => setRollNumberInput(e.target.value)}
                 placeholder="e.g. 23HM1A3354 or Student Email"
-                className="w-full min-h-[46px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:normal-case placeholder:font-sans placeholder:text-neutral-400"
+                className="w-full min-h-[46px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:normal-case placeholder:font-sans placeholder:text-neutral-400"
                 autoComplete="username"
               />
             </div>
@@ -1110,7 +1110,7 @@ export default function LoginView({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[46px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2.5px_2.5px_0_var(--nb-ink)] focus:shadow-[4px_4px_0_var(--nb-ink)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
+                className="w-full min-h-[46px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
                 autoComplete="current-password"
               />
               <button
@@ -1142,7 +1142,7 @@ export default function LoginView({
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-3 py-3.5 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border-[2.5px] border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] hover:shadow-[5.5px_5.5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full mt-3 py-3.5 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             style={{
               background: currentTheme.accent,
               color: currentTheme.accentFg
@@ -1160,7 +1160,7 @@ export default function LoginView({
 
           {/* Info Sticker Note */}
           <div
-            className="p-3 sm:p-3.5 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] text-xs font-semibold leading-relaxed flex items-center gap-2.5"
+            className="p-3 sm:p-3.5 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] text-xs font-semibold leading-relaxed flex items-center gap-2.5"
             style={{
               background: currentTheme.subtleBg,
               color: 'var(--nb-content)'
@@ -1175,7 +1175,7 @@ export default function LoginView({
           {/* Neo-Brutalist Divider */}
           <div className="flex items-center gap-3 my-4">
             <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
-            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-1 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-1 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
               LINKED GOOGLE SIGN-IN
             </span>
             <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
@@ -1186,7 +1186,7 @@ export default function LoginView({
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border-[2.5px] border-[var(--nb-ink)] shadow-[3.5px_3.5px_0_var(--nb-ink)] hover:shadow-[5px_5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer"
           >
             <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -1223,7 +1223,7 @@ export default function LoginView({
             </button>
 
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="p-2 rounded-lg bg-amber-400 text-neutral-900 border border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+              <div className="p-2 rounded-lg bg-amber-400 text-neutral-900 border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
                 <KeyRound className="w-5 h-5" />
               </div>
               <div>
@@ -1242,7 +1242,7 @@ export default function LoginView({
                 <button
                   type="button"
                   onClick={() => setShowForgotModal(false)}
-                  className="w-full py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-ink)] text-[var(--nb-surface)] border border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] cursor-pointer"
+                  className="w-full py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-ink)] text-[var(--nb-surface)] border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] cursor-pointer"
                 >
                   Return to Login
                 </button>
@@ -1264,7 +1264,7 @@ export default function LoginView({
                     value={forgotRoll}
                     onChange={(e) => setForgotRoll(e.target.value.toUpperCase())}
                     placeholder="e.g. 23HM1A3354"
-                    className="w-full py-2 px-3 text-xs font-mono font-bold rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)] focus:outline-none uppercase"
+                    className="w-full py-2 px-3 text-xs font-mono font-bold rounded-lg border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] focus:outline-none uppercase"
                     required
                   />
                 </div>
@@ -1278,7 +1278,7 @@ export default function LoginView({
                     value={forgotIdentifier}
                     onChange={(e) => setForgotIdentifier(e.target.value)}
                     placeholder="e.g. 9876 or student@email.com"
-                    className="w-full py-2 px-3 text-xs font-mono rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)] focus:outline-none"
+                    className="w-full py-2 px-3 text-xs font-mono rounded-lg border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] focus:outline-none"
                     required
                   />
                   <p className="text-[10px] text-[var(--nb-secondary)] mt-1 font-mono">
@@ -1290,14 +1290,14 @@ export default function LoginView({
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(false)}
-                    className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-surface-accent)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] cursor-pointer"
+                    className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-surface-accent)] border border-black/10 shadow-[var(--shadow-hard-sm)] cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-amber-400 text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] hover:bg-amber-300 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-amber-400 text-neutral-900 border border-black/10 shadow-[var(--shadow-hard-sm)] hover:bg-amber-300 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     {forgotLoading ? (
                       <span className="w-4 h-4 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />
@@ -1322,7 +1322,7 @@ export default function LoginView({
           {/* Column 1: About NOTX (5 cols) */}
           <div className="lg:col-span-5 flex flex-col gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[var(--nb-ink)] text-[var(--nb-surface)] flex items-center justify-center font-display font-black text-sm border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+              <div className="w-8 h-8 rounded-lg bg-[var(--nb-ink)] text-[var(--nb-surface)] flex items-center justify-center font-display font-black text-sm border border-black/10 shadow-[var(--shadow-hard-sm)]">
                 NX
               </div>
               <span className="font-display font-black text-lg tracking-wider text-[var(--nb-content)]">
@@ -1379,7 +1379,7 @@ export default function LoginView({
               {/* Mail Link */}
               <a
                 href="mailto:syedsame2244@gmail.com"
-                className="inline-flex items-center justify-start gap-2.5 px-3.5 py-2 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer truncate"
+                className="inline-flex items-center justify-start gap-2.5 px-3.5 py-2 rounded-lg border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] font-mono text-xs font-bold shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all cursor-pointer truncate"
                 title="Send Email to NOTX Support"
               >
                 <Mail className="w-4 h-4 shrink-0 text-red-500" />
@@ -1409,9 +1409,9 @@ export default function LoginView({
          ───────────────────────────────────────────────────────────── */}
       <div className="lg:hidden h-full min-h-[100dvh] w-full flex flex-col overflow-y-auto overscroll-y-contain bg-[var(--nb-bg)] text-[var(--nb-content)] select-none [-webkit-overflow-scrolling:touch]">
 
-        {/* ── MOBILE TOP HERO STRIP ── */}
+        {/* ── MOBILE TOP HERO STRIP (CultVibe Curved Header) ── */}
         <div
-          className="flex-shrink-0 flex flex-col items-start justify-between p-5 transition-colors duration-300 relative border-b-[2.5px] border-[var(--nb-ink)]"
+          className="flex-shrink-0 flex flex-col items-start justify-between p-5 transition-colors duration-300 relative rounded-b-[32px] shadow-[0_14px_32px_-8px_rgba(11,11,13,0.12)]"
           style={{
             background: currentTheme.heroBg,
             color: currentTheme.heroFg
@@ -1427,125 +1427,89 @@ export default function LoginView({
           />
 
           {/* Logo + Brand Title + Status */}
-          <div className="relative z-10 flex items-center justify-between gap-3 w-full">
-            <div className="flex items-center gap-3">
-              <div className="p-1.5 rounded-lg bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] flex-shrink-0">
+          <div className="relative z-10 flex items-center justify-between gap-2 w-full">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-1.5 rounded-xl bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] flex-shrink-0">
                 <BrandLogo branding={platformBranding} size="md" />
               </div>
-              <div>
-                <div className="flex items-center gap-1.5">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase inline-block">
                     PLATFORM
                   </span>
                   {selectedTenant?.status === 'active' ? (
-                    <span className="nb-pill-green text-[9px] font-mono font-bold text-black shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1">
+                    <span className="nb-pill-green text-[9px] font-mono font-bold text-black shadow-[var(--shadow-hard-sm)] inline-flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 animate-pulse" />
                       LIVE
                     </span>
                   ) : (
-                    <span className="nb-pill-coral text-[9px] font-mono font-bold text-white shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+                    <span className="nb-pill-coral text-[9px] font-mono font-bold text-white shadow-[var(--shadow-hard-sm)]">
                       OFFLINE
                     </span>
                   )}
                 </div>
                 <p
-                  className="font-display text-xl tracking-wider font-black mt-0.5"
+                  className="mx-display text-xl tracking-wider font-black mt-0.5 truncate"
                   style={{ color: currentTheme.heroFg }}
                 >
                   {platformBranding.appName || 'NOTX'}
                 </p>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode('student');
+                setIsLoginModalOpen(true);
+              }}
+              className="min-h-[42px] px-4 py-1.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-sans text-xs font-bold flex items-center gap-1.5 flex-shrink-0 shadow-md active:scale-95 transition-transform cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Sign In</span>
+            </button>
           </div>
 
-          {/* Center Info on Mobile */}
-          <div className="relative z-10 my-4 space-y-3 w-full">
-            <span className="nb-pill-purple text-[10px] font-mono font-bold text-white shadow-[2px_2px_0_var(--nb-ink)] inline-flex items-center gap-1 px-2.5 py-1">
-              🏛 {selectedTenant?.shortCode || 'NOTX'} ASSOCIATION
-            </span>
+          {/* Center Info on Mobile (Compact Above-the-Fold Hero) */}
+          <div className="relative z-10 mt-3 mb-2 space-y-2 w-full">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[9px] font-bold uppercase tracking-wider">
+                {selectedTenant?.shortCode || 'NOTX'} ASSOCIATION
+              </span>
+              <span className="text-[10px] font-semibold opacity-80 truncate">
+                {selectedTenant?.institution || selectedTenant?.branding?.institution || ''}
+              </span>
+            </div>
 
             <h1
-              className="nb-headline leading-none tracking-tight drop-shadow-sm break-words text-3xl"
+              className="mx-display leading-[1.02] tracking-tight break-words text-2xl xs:text-3xl"
               style={{ color: currentTheme.heroFg }}
             >
               {selectedTenant?.name || 'NOTX'}
             </h1>
-            <p className="text-xs font-semibold opacity-90 max-w-md leading-relaxed">
-              {selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Portal` : 'NOTX Official Portal'}
+            <p className="text-xs font-medium opacity-85 max-w-md leading-snug line-clamp-2">
+              {selectedTenant?.branding?.loginHeroText || (selectedTenant?.branding?.subtitle ? `${selectedTenant.branding.subtitle} Official Portal` : 'Universal department pass verification & digital credentials.')}
             </p>
 
-            {/* Feature Highlight Pills */}
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              <span className="nb-pill-pink text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1 px-2 py-0.5">
-                <Zap className="w-3 h-3" /> DIGITAL PASSES
-              </span>
-              <span className="nb-pill-cyan text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1 px-2 py-0.5">
-                <Bell className="w-3 h-3" /> LIVE NOTICES
-              </span>
-              <span className="nb-pill-yellow text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)] inline-flex items-center gap-1 px-2 py-0.5 text-black">
-                <Award className="w-3 h-3" /> WALL OF FAME
-              </span>
-            </div>
-
-            {/* Notice Card on Mobile */}
-            <div className="p-3 rounded-xl border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] w-full bg-[var(--nb-surface)] text-[var(--nb-content)]">
-              <div className="flex items-center justify-between mb-1 pb-1 border-b border-[var(--nb-divider)]">
-                <div className="flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-[var(--nb-secondary)]">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Association Notice</span>
-                </div>
-                <span className="text-[9px] font-mono font-bold px-1 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
-                  LATEST
-                </span>
-              </div>
-              <p className="text-xs font-semibold leading-relaxed break-words">
-                {selectedTenant?.branding?.loginHeroText || 'Universal department pass verification, live notifications, and digital credentials.'}
-              </p>
-            </div>
-
-            {/* 3 Department Stat Badges on Mobile */}
+            {/* Compact 3 Department Stat Pills on Mobile */}
             <div className="grid grid-cols-3 gap-2 w-full pt-1">
-              <div className="p-2.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2px_2px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center">
-                <span className="font-display text-lg font-black">{tenantMembersCount}</span>
-                <span className="font-mono text-[8px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider">MEMBERS</span>
+              <div className="py-2 px-2 rounded-2xl bg-white/90 text-[#0B0B0D] shadow-sm flex flex-col items-center justify-center text-center">
+                <span className="mx-metric text-base font-extrabold">{tenantMembersCount}</span>
+                <span className="font-mono text-[8px] font-bold text-[#52525B] uppercase tracking-wider">Members</span>
               </div>
-              <div className="p-2.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2px_2px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center">
-                <span className="font-display text-lg font-black">{tenantEvents.length}</span>
-                <span className="font-mono text-[8px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider">EVENTS</span>
+              <div className="py-2 px-2 rounded-2xl bg-white/90 text-[#0B0B0D] shadow-sm flex flex-col items-center justify-center text-center">
+                <span className="mx-metric text-base font-extrabold">{tenantEvents.length}</span>
+                <span className="font-mono text-[8px] font-bold text-[#52525B] uppercase tracking-wider">Events</span>
               </div>
-              <div className="p-2.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2px_2px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center">
-                <span className="font-display text-lg font-black">{tenantWinners.length}</span>
-                <span className="font-mono text-[8px] font-bold text-[var(--nb-secondary)] uppercase tracking-wider">HONOREES</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Full College Name on Mobile */}
-          <div className="relative z-10 pt-2 w-full">
-            <div className="flex flex-col items-stretch gap-2.5 w-full">
-              <div
-                className="p-3 rounded-xl border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] flex items-start gap-2.5 bg-[var(--nb-surface)] text-[var(--nb-content)]"
-              >
-                <div
-                  className="p-2 rounded-lg border-2 border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] flex-shrink-0 mt-0.5"
-                  style={{ background: currentTheme.accent, color: currentTheme.accentFg }}
-                >
-                  <School className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="block font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--nb-secondary)]">
-                    AFFILIATED INSTITUTION
-                  </span>
-                  <p className="font-sans font-extrabold text-xs leading-tight text-[var(--nb-content)] mt-0.5 break-words">
-                    {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NotX Connect'}
-                  </p>
-                </div>
+              <div className="py-2 px-2 rounded-2xl bg-white/90 text-[#0B0B0D] shadow-sm flex flex-col items-center justify-center text-center">
+                <span className="mx-metric text-base font-extrabold">{tenantWinners.length}</span>
+                <span className="font-mono text-[8px] font-bold text-[#52525B] uppercase tracking-wider">Honorees</span>
               </div>
             </div>
           </div>
 
-          {/* Seamless Mobile Animated Crowd Canvas (Unboxed, transparent, natural flow) */}
-          <div className="relative w-[calc(100%+2.5rem)] -mx-5 -mb-5 mt-4 h-[180px] pointer-events-none overflow-hidden translate-y-[2px]">
+          {/* Seamless Mobile Animated Crowd Canvas */}
+          <div className="relative w-[calc(100%+2.5rem)] -mx-5 -mb-5 mt-1 h-[105px] pointer-events-none overflow-hidden">
             <CrowdCanvas
               src="/images/peeps/all-peeps.png"
               rows={15}
@@ -1555,12 +1519,188 @@ export default function LoginView({
           </div>
         </div>
 
-        {/* ── MOBILE FORM CONTAINER ── */}
-        <div
-          id="login-form-card"
-          className="flex-1 flex flex-col justify-start items-center p-4 py-6 overflow-visible pb-6 [-webkit-overflow-scrolling:touch]"
-        >
-          {renderLoginForm(false)}
+        {/* ── MOBILE SHOWCASE (Events, Dept Switcher & Wall of Fame; Sign-In opens from top-right button) ── */}
+        <div className="relative z-20 flex-1 flex flex-col px-4 pt-4 pb-8 space-y-5">
+
+          {/* Department Selector Pill */}
+          <div className="bg-[var(--nb-surface)] rounded-[22px] p-3.5 border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[#0047FF] text-white flex items-center justify-center shrink-0">
+                <Building2 className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--nb-secondary)] block">
+                  Active Department
+                </span>
+                <select
+                  value={selectedTenantId}
+                  onChange={(e) => handleTenantChange(e.target.value)}
+                  className="bg-transparent font-sans font-extrabold text-sm text-[var(--nb-content)] cursor-pointer focus:outline-none w-full truncate"
+                >
+                  {tenants.filter(t => t.status === 'active').length === 0 ? (
+                    <option value="">NOTX</option>
+                  ) : (
+                    tenants.filter(t => t.status === 'active').map(t => (
+                      <option key={t.tenantId} value={t.tenantId}>
+                        {t.name}{t.shortCode && t.shortCode !== t.name ? ` (${t.shortCode})` : ''}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            </div>
+            <ChevronDown className="w-4 h-4 text-[var(--nb-secondary)] shrink-0 pointer-events-none" />
+          </div>
+
+          {/* Mobile Events Showcase Carousel */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between px-0.5">
+              <div>
+                <h2 className="mx-display text-lg text-[var(--nb-content)] leading-none">Department Events</h2>
+                <p className="font-mono text-[10px] text-[var(--nb-secondary)] mt-0.5">
+                  Active workshops, hackathons &amp; fests
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black">
+                {tenantEvents.length} LIVE
+              </span>
+            </div>
+
+            {tenantEvents.length === 0 ? (
+              <div className="p-6 rounded-[24px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] text-center space-y-2">
+                <Calendar className="w-7 h-7 text-[#0047FF] mx-auto" />
+                <h4 className="font-sans font-extrabold text-sm text-[var(--nb-content)]">No Active Events Yet</h4>
+                <p className="text-xs text-[var(--nb-secondary)] leading-relaxed">
+                  Upcoming department events will appear here. Tap <span className="font-bold text-[var(--nb-content)]">Sign In</span> above to access your portal.
+                </p>
+              </div>
+            ) : (
+              <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {tenantEvents.slice(0, 6).map((ev) => (
+                  <div
+                    key={ev.eventId}
+                    onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
+                    className="snap-start shrink-0 w-[260px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] rounded-[24px] overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition-transform"
+                  >
+                    <div className="h-32 w-full bg-[var(--nb-surface-accent)] relative overflow-hidden">
+                      {ev.posterImage ? (
+                        <img src={ev.posterImage} alt={ev.title} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Calendar className="w-7 h-7 text-[var(--nb-secondary)]" />
+                        </div>
+                      )}
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#0B0B0D]/85 text-[#DAFB71] font-mono text-[9px] font-bold uppercase backdrop-blur-xs">
+                        {ev.category}
+                      </span>
+                    </div>
+                    <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2">
+                      <h3 className="font-sans font-extrabold text-sm text-[var(--nb-content)] leading-snug line-clamp-2">
+                        {ev.title}
+                      </h3>
+                      <div className="space-y-1 text-[10px] font-mono text-[var(--nb-secondary)]">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3 h-3 text-[#0047FF] shrink-0" />
+                          <span className="truncate">{ev.date}{ev.startTime ? ` · ${ev.startTime}` : ''}</span>
+                        </div>
+                        {ev.venue && (
+                          <div className="flex items-center gap-1.5">
+                            <MapPin className="w-3 h-3 text-[#0047FF] shrink-0" />
+                            <span className="truncate">{ev.venue}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Mobile Wall of Fame Carousel */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between px-0.5">
+              <div>
+                <h2 className="mx-display text-lg text-[var(--nb-content)] leading-none">Wall of Fame</h2>
+                <p className="font-mono text-[10px] text-[var(--nb-secondary)] mt-0.5">
+                  Merit honorees &amp; winners
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full bg-[#0B0B0D] text-white font-mono text-[10px] font-bold flex items-center gap-1">
+                <Trophy className="w-3 h-3 text-[#DAFB71]" />
+                {tenantWinners.length}
+              </span>
+            </div>
+
+            {tenantWinners.length === 0 ? (
+              <div className="p-5 rounded-[24px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-2xl bg-[#DAFB71] text-[#0B0B0D] flex items-center justify-center shrink-0">
+                  <Trophy className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="font-sans font-extrabold text-sm text-[var(--nb-content)]">Achievers Being Verified</h4>
+                  <p className="text-[11px] text-[var(--nb-secondary)] leading-snug">
+                    Departmental hackathon &amp; fest winners will appear here.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {tenantWinners.slice(0, 8).map((w) => (
+                  <div
+                    key={w.winnerId}
+                    className="snap-start shrink-0 w-[185px] p-3.5 rounded-[22px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center space-y-2"
+                  >
+                    <span className="px-2 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[9px] font-black uppercase">
+                      {w.position || 'Honoree'}
+                    </span>
+                    <div className="w-12 h-12 rounded-full overflow-hidden bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] shrink-0">
+                      {w.studentPhoto ? (
+                        <img src={w.studentPhoto} alt={w.studentName} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center font-display text-base font-bold bg-[#0047FF] text-white">
+                          {w.studentName?.charAt(0) || 'U'}
+                        </div>
+                      )}
+                    </div>
+                    <div className="w-full min-w-0">
+                      <h4 className="font-sans font-extrabold text-xs text-[var(--nb-content)] truncate">{w.studentName}</h4>
+                      <p className="font-mono text-[9px] text-[var(--nb-secondary)] truncate">{w.prizeTitle || 'Merit'}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Bottom Portal Prompt Card */}
+          <div className="rounded-[26px] p-4 bg-[#0B0B0D] text-white flex items-center justify-between gap-3 shadow-[0_14px_30px_-8px_rgba(11,11,13,0.35)]">
+            <div className="min-w-0">
+              <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#DAFB71] block">
+                Student &amp; Admin Access
+              </span>
+              <p className="font-sans font-extrabold text-sm text-white truncate">
+                Ready to view passes &amp; certs?
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => { setLoginMode('admin'); setIsLoginModalOpen(true); }}
+                className="min-h-[40px] px-3 py-1.5 rounded-full bg-white/10 text-white font-mono text-[10px] font-bold uppercase cursor-pointer hover:bg-white/20 transition-colors"
+              >
+                Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
+                className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-sans text-xs font-black flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
+              >
+                <span>Sign In</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* ── MOBILE FOOTER ── */}
@@ -1574,11 +1714,11 @@ export default function LoginView({
       <div className="hidden lg:flex flex-col h-full min-h-0 flex-1 w-full bg-[var(--nb-bg)] text-[var(--nb-content)] select-none overflow-y-auto overflow-x-hidden">
 
         {/* ── DESKTOP STICKY TOP NAVBAR ── */}
-        <header className="sticky top-0 z-40 bg-[var(--nb-surface)] border-b-[2.5px] border-[var(--nb-ink)] shadow-[0_3px_0_var(--nb-divider)] px-8 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
+        <header className="sticky top-0 z-40 bg-[var(--nb-surface)]/95 backdrop-blur-md border-b border-[var(--nb-divider)] px-8 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
 
           {/* Left: Brand + Tenant Identity */}
           <div className="flex items-center gap-3.5">
-            <div className="p-1.5 rounded-lg bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex-shrink-0">
+            <div className="p-1.5 rounded-lg bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] flex-shrink-0">
               <BrandLogo branding={platformBranding} size="sm" />
             </div>
             <div>
@@ -1587,7 +1727,7 @@ export default function LoginView({
                   {platformBranding.appName || 'NOTX'}
                 </span>
                 <span
-                  className="font-mono font-bold text-[10px] uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1px_1px_0_var(--nb-ink)] bg-emerald-400 text-neutral-950"
+                  className="font-mono font-bold text-[10px] uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] bg-emerald-400 text-neutral-950"
                 >
                   MASTER OS
                 </span>
@@ -1600,7 +1740,7 @@ export default function LoginView({
 
           {/* Center: Department Switcher Dropdown */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)]">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)]">
               <Building2 className="w-3.5 h-3.5 text-[var(--nb-secondary)]" />
               <span className="font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)]">DEPT:</span>
               <select
@@ -1626,7 +1766,7 @@ export default function LoginView({
             <button
               type="button"
               onClick={() => { setLoginMode('admin'); setIsLoginModalOpen(true); }}
-              className="px-3.5 py-2.5 rounded-lg font-mono font-bold text-xs uppercase tracking-wider border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] hover:shadow-[4px_4px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-1.5 cursor-pointer bg-amber-400 text-neutral-950"
+              className="px-3.5 py-2.5 rounded-lg font-mono font-bold text-xs uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-1.5 cursor-pointer bg-amber-400 text-neutral-950"
               title="Dedicated Administrator Portal"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -1636,7 +1776,7 @@ export default function LoginView({
             <button
               type="button"
               onClick={() => { setLoginMode('student'); setIsLoginModalOpen(true); }}
-              className="px-5 py-2.5 rounded-lg font-mono font-extrabold text-xs uppercase tracking-wider border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] hover:shadow-[4.5px_4.5px_0_var(--nb-ink)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 rounded-lg font-mono font-extrabold text-xs uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 cursor-pointer"
               style={{
                 background: currentTheme.accent,
                 color: currentTheme.accentFg
@@ -1693,7 +1833,7 @@ export default function LoginView({
               </p>
 
               {/* Full Affiliated College Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[2px_2px_0_var(--nb-ink)] mt-2">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] mt-2">
                 <School className="w-4 h-4 flex-shrink-0" />
                 <span className="font-sans font-extrabold text-xs tracking-tight">
                   {selectedTenant?.institution || selectedTenant?.branding?.institution || 'NOTX Platform'}
@@ -1705,8 +1845,8 @@ export default function LoginView({
             <div className="grid grid-cols-3 gap-3.5 w-full md:w-auto flex-shrink-0">
 
               {/* Stat 1: Members */}
-              <div className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[3.5px_3.5px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-blue-100 dark:bg-blue-950 flex items-center justify-center mb-1.5 shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+              <div className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center justify-center text-center min-w-[125px]">
+                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-blue-100 dark:bg-blue-950 flex items-center justify-center mb-1.5 shadow-[var(--shadow-hard-sm)]">
                   <Users className="w-4 h-4 text-blue-700 dark:text-blue-300" />
                 </div>
                 <span className="font-display text-2xl font-black">{tenantMembersCount}</span>
@@ -1714,8 +1854,8 @@ export default function LoginView({
               </div>
 
               {/* Stat 2: Events */}
-              <div className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[3.5px_3.5px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-purple-100 dark:bg-purple-950 flex items-center justify-center mb-1.5 shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+              <div className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center justify-center text-center min-w-[125px]">
+                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-purple-100 dark:bg-purple-950 flex items-center justify-center mb-1.5 shadow-[var(--shadow-hard-sm)]">
                   <Calendar className="w-4 h-4 text-purple-700 dark:text-purple-300" />
                 </div>
                 <span className="font-display text-2xl font-black">{tenantEvents.length}</span>
@@ -1723,8 +1863,8 @@ export default function LoginView({
               </div>
 
               {/* Stat 3: Wall of Fame */}
-              <div className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[3.5px_3.5px_0_var(--nb-ink)] flex flex-col items-center justify-center text-center min-w-[125px]">
-                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-amber-100 dark:bg-amber-950 flex items-center justify-center mb-1.5 shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+              <div className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center justify-center text-center min-w-[125px]">
+                <div className="w-8 h-8 rounded-lg border border-[var(--nb-ink)] bg-amber-100 dark:bg-amber-950 flex items-center justify-center mb-1.5 shadow-[var(--shadow-hard-sm)]">
                   <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 </div>
                 <span className="font-display text-2xl font-black">{tenantWinners.length}</span>
@@ -1753,7 +1893,7 @@ export default function LoginView({
 
             {/* Event Cards Grid */}
             {tenantEvents.length === 0 ? (
-              <div className="p-8 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[4px_4px_0_var(--nb-ink)] text-center space-y-2">
+              <div className="p-8 rounded-xl border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] text-center space-y-2">
                 <Calendar className="w-8 h-8 text-[var(--nb-secondary)] mx-auto" />
                 <h4 className="nb-headline text-lg">No Active Events Announced</h4>
                 <p className="text-xs text-[var(--nb-secondary)] max-w-md mx-auto">
@@ -1765,7 +1905,7 @@ export default function LoginView({
                 {tenantEvents.slice(0, 6).map((ev) => (
                   <div
                     key={ev.eventId}
-                    className="flex flex-col bg-[var(--nb-surface)] border-[2.5px] border-[var(--nb-ink)] shadow-[4.5px_4.5px_0_var(--nb-ink)] rounded-xl overflow-hidden group hover:-translate-y-1 hover:shadow-[6px_6px_0_var(--nb-ink)] transition-all"
+                    className="flex flex-col bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] rounded-xl overflow-hidden group hover:-translate-y-1 hover:shadow-[var(--shadow-hard-sm)] transition-all"
                   >
                     {/* Poster thumbnail */}
                     <div className="w-full h-44 bg-neutral-200 relative overflow-hidden border-b-2 border-[var(--nb-ink)]">
@@ -1781,7 +1921,7 @@ export default function LoginView({
                         </div>
                       )}
                       <div className="absolute top-2.5 left-2.5">
-                        <span className="nb-pill-pink text-[9px] font-mono font-bold shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+                        <span className="nb-pill-pink text-[9px] font-mono font-bold shadow-[var(--shadow-hard-sm)]">
                           {ev.category}
                         </span>
                       </div>
@@ -1841,7 +1981,7 @@ export default function LoginView({
 
             {/* Winner Cards Grid */}
             {tenantWinners.length === 0 ? (
-              <div className="p-8 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[4px_4px_0_var(--nb-ink)] text-center space-y-2">
+              <div className="p-8 rounded-xl border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] text-center space-y-2">
                 <Trophy className="w-8 h-8 text-amber-500 mx-auto" />
                 <h4 className="nb-headline text-lg">Achievers Being Verified</h4>
                 <p className="text-xs text-[var(--nb-secondary)] max-w-md mx-auto">
@@ -1853,17 +1993,17 @@ export default function LoginView({
                 {tenantWinners.slice(0, 8).map((w) => (
                   <div
                     key={w.winnerId}
-                    className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[3.5px_3.5px_0_var(--nb-ink)] flex flex-col items-center text-center space-y-2.5 relative group hover:-translate-y-1 transition-transform"
+                    className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center space-y-2.5 relative group hover:-translate-y-1 transition-transform"
                   >
                     {/* Position Ribbon */}
                     <div className="absolute -top-2.5">
-                      <span className="nb-pill-yellow text-[9px] font-mono font-black text-black shadow-[1.5px_1.5px_0_var(--nb-ink)] px-2 py-0.5 uppercase">
+                      <span className="nb-pill-yellow text-[9px] font-mono font-black text-black shadow-[var(--shadow-hard-sm)] px-2 py-0.5 uppercase">
                         {w.position || 'Honoree'}
                       </span>
                     </div>
 
                     {/* Student Photo */}
-                    <div className="w-16 h-16 rounded-full border-2 border-[var(--nb-ink)] overflow-hidden bg-[var(--nb-surface-accent)] shadow-[2px_2px_0_var(--nb-ink)] flex-shrink-0 mt-1">
+                    <div className="w-16 h-16 rounded-full border border-black/10 overflow-hidden bg-[var(--nb-surface-accent)] shadow-[var(--shadow-hard-sm)] flex-shrink-0 mt-1">
                       {w.studentPhoto ? (
                         <img src={w.studentPhoto} alt={w.studentName} className="w-full h-full object-cover" />
                       ) : (
@@ -1904,22 +2044,25 @@ export default function LoginView({
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          3. DESKTOP SIGN-IN MODAL (Triggered when user clicks Sign In)
+          3. SIGN-IN MODAL / MOBILE SHEET (Triggered when user clicks Sign In)
          ───────────────────────────────────────────────────────────── */}
       {isLoginModalOpen && (
         <div
-          className="hidden lg:flex fixed inset-0 z-50 items-center justify-center p-6 bg-black/65 backdrop-blur-xs"
+          className="flex fixed inset-0 z-50 items-end sm:items-center justify-center p-0 sm:p-6 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={() => setIsLoginModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-md bg-[var(--nb-surface)] border-[2.5px] border-[var(--nb-ink)] shadow-[10px_10px_0_var(--nb-ink)] rounded-2xl p-7 max-h-[92vh] overflow-y-auto"
+            className="relative w-full sm:max-w-md bg-[var(--nb-surface)] border border-black/10 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-7 max-h-[92dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Mobile drag handle */}
+            <div className="sm:hidden w-10 h-1 rounded-full bg-[var(--nb-divider)] mx-auto mb-3" />
+
             {/* Close button */}
             <button
               type="button"
               onClick={() => setIsLoginModalOpen(false)}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all absolute top-4 right-4 z-20 shrink-0"
+              className="w-9 h-9 rounded-full bg-[var(--nb-surface-accent)] text-[var(--nb-content)] hover:bg-[var(--nb-divider)] flex items-center justify-center cursor-pointer transition-colors absolute top-4 right-4 z-20 shrink-0"
               title="Close"
               aria-label="Close login dialog"
             >
@@ -1942,7 +2085,7 @@ export default function LoginView({
           }}
         >
           <div
-            className="relative w-full max-w-md bg-[var(--nb-surface)] border-[2.5px] border-[var(--nb-ink)] shadow-[10px_10px_0_var(--nb-ink)] rounded-2xl p-6 sm:p-7 space-y-4"
+            className="relative w-full max-w-md bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] rounded-2xl p-6 sm:p-7 space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close button */}
@@ -1950,7 +2093,7 @@ export default function LoginView({
               type="button"
               disabled={googleAdminPasswordLoading}
               onClick={() => setPendingGoogleAdmin(null)}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all absolute top-4 right-4 z-20 shrink-0"
+              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all absolute top-4 right-4 z-20 shrink-0"
               title="Cancel"
             >
               <X className="w-4 h-4 stroke-[2.5]" />
@@ -1959,7 +2102,7 @@ export default function LoginView({
             {/* Header */}
             <div className="pb-3 border-b-2 border-[var(--nb-ink)]">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-400 border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] flex items-center justify-center text-black">
+                <div className="w-8 h-8 rounded-lg bg-amber-400 border border-black/10 shadow-[var(--shadow-hard-sm)] flex items-center justify-center text-black">
                   <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
                 </div>
                 <div>
@@ -2003,7 +2146,7 @@ export default function LoginView({
                     value={googleAdminPasswordInput}
                     onChange={(e) => setGoogleAdminPasswordInput(e.target.value)}
                     placeholder="Enter your administrator password"
-                    className="w-full py-2.5 pl-3 pr-10 text-xs sm:text-sm font-mono rounded-lg border-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)] focus:outline-none"
+                    className="w-full py-2.5 pl-3 pr-10 text-xs sm:text-sm font-mono rounded-lg border border-black/10 bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] focus:outline-none"
                     autoFocus
                     required
                   />
@@ -2022,14 +2165,14 @@ export default function LoginView({
                   type="button"
                   disabled={googleAdminPasswordLoading}
                   onClick={() => setPendingGoogleAdmin(null)}
-                  className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-surface-accent)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] cursor-pointer hover:bg-[var(--nb-surface)]"
+                  className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-[var(--nb-surface-accent)] border border-black/10 shadow-[var(--shadow-hard-sm)] cursor-pointer hover:bg-[var(--nb-surface)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={googleAdminPasswordLoading}
-                  className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-amber-400 text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] hover:bg-amber-300 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-lg font-mono font-bold text-xs uppercase bg-amber-400 text-neutral-900 border border-black/10 shadow-[var(--shadow-hard-sm)] hover:bg-amber-300 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   {googleAdminPasswordLoading ? (
                     <span className="w-4 h-4 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />

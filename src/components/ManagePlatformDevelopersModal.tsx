@@ -240,7 +240,7 @@ export default function ManagePlatformDevelopersModal({
                 <h3 className="nb-headline text-base tracking-normal text-white">
                   Manage Platform Developers
                 </h3>
-                <span className="bg-amber-400 text-neutral-900 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded shadow-[1px_1px_0_#000] uppercase tracking-wider">
+                <span className="bg-amber-400 text-neutral-900 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded shadow-[var(--shadow-hard-sm)] uppercase tracking-wider">
                   SUPER ADMIN ONLY
                 </span>
               </div>
@@ -252,7 +252,7 @@ export default function ManagePlatformDevelopersModal({
           <button 
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+            className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
             title="Close"
           >
             <X className="w-4 h-4 stroke-[2.5]" />
@@ -269,7 +269,7 @@ export default function ManagePlatformDevelopersModal({
               onClick={() => { setActiveTab('members'); setEditingMember(null); setIsAddingNew(false); }}
               className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'members'
-                  ? 'bg-[var(--nb-accent)] text-[var(--nb-bg)] shadow-[1.5px_1.5px_0_var(--nb-ink)]'
+                  ? 'bg-[var(--nb-accent)] text-[var(--nb-bg)] shadow-[var(--shadow-hard-sm)]'
                   : 'bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-bg)]'
               }`}
               style={{ border: '1.5px solid var(--nb-ink)' }}
@@ -281,7 +281,7 @@ export default function ManagePlatformDevelopersModal({
               onClick={() => { setActiveTab('settings'); setEditingMember(null); setIsAddingNew(false); }}
               className={`px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'settings'
-                  ? 'bg-[var(--nb-accent)] text-[var(--nb-bg)] shadow-[1.5px_1.5px_0_var(--nb-ink)]'
+                  ? 'bg-[var(--nb-accent)] text-[var(--nb-bg)] shadow-[var(--shadow-hard-sm)]'
                   : 'bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-bg)]'
               }`}
               style={{ border: '1.5px solid var(--nb-ink)' }}
@@ -576,7 +576,7 @@ export default function ManagePlatformDevelopersModal({
                                 {member.name}
                               </h5>
                               <span 
-                                className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded shadow-[1px_1px_0_#000] ${preset.badge}`}
+                                className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded shadow-[var(--shadow-hard-sm)] ${preset.badge}`}
                                 style={{ border: '1px solid #000' }}
                               >
                                 {member.badge || 'BUILDER'}
@@ -718,7 +718,7 @@ export default function ManagePlatformDevelopersModal({
                         <h4 className="nb-headline text-base tracking-normal text-white">
                           {sectionTitle || "Platform Builders & Developers"}
                         </h4>
-                        <span className="bg-amber-400 text-neutral-900 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded shadow-[1.5px_1.5px_0_#000] uppercase tracking-wider">
+                        <span className="bg-amber-400 text-neutral-900 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded shadow-[var(--shadow-hard-sm)] uppercase tracking-wider">
                           {badgeText || "DEV TEAM"}
                         </span>
                       </div>

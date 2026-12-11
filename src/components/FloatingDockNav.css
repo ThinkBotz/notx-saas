@@ -4,7 +4,7 @@
    Unified bold Electric Yellow active pill with black ink text/icon
    ───────────────────────────────────────────────────────────── */
 
-/* Wrapper: anchors floating capsule to bottom with safe-area spacing */
+/* Wrapper: anchors floating capsule above bottom with safe-area spacing */
 .floating-dock-wrapper {
   position: fixed;
   bottom: 0;
@@ -16,8 +16,8 @@
   align-items: center;
   z-index: 45;
   pointer-events: none;
-  padding: 0 14px;
-  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 0 12px;
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── Offline Banner (floats neatly right above dock) ── */
@@ -42,23 +42,25 @@
   white-space: nowrap;
 }
 
-/* ── Floating Capsule Container ── */
+/* ── Floating Capsule Container (Hyperactive Obsidian + Chartreuse) ── */
 .floating-dock-container {
   pointer-events: auto;
   touch-action: manipulation;
   isolation: isolate;
   position: relative;
   width: 100%;
-  max-width: 460px;
+  max-width: 410px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 3px;
-  padding: 5px 6px;
-  background: var(--nb-surface);
-  border: 2px solid var(--nb-ink);
-  border-radius: 16px;
-  box-shadow: 3.5px 3.5px 0 var(--nb-ink);
+  padding: 5px;
+  background: rgba(11, 11, 13, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+  box-shadow: 0 16px 36px -6px rgba(11, 11, 13, 0.38);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -70,40 +72,46 @@
 .floating-dock-item {
   position: relative;
   flex: 1;
+  min-width: 48px;
   min-height: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 2px;
-  border-radius: 10px;
+  gap: 2px;
+  padding: 5px 2px;
+  border-radius: 9999px;
   cursor: pointer;
   background: transparent;
   border: 1.5px solid transparent;
   touch-action: manipulation;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 0.15s ease, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  color: var(--nb-secondary);
+  color: #A1A1AA;
 }
 
 .floating-dock-item:hover:not(.is-active) {
-  background: var(--nb-surface-accent);
-  color: var(--nb-content);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
 }
 
 .floating-dock-item:active {
-  transform: scale(0.97);
+  transform: scale(0.94);
 }
 
-/* ── Unified Active State: Entire Item Becomes a Bold Signature Pill ── */
+/* ── Spring-Animated Active Pill (Neon Chartreuse #DAFB71) ── */
+.floating-dock-active-pill {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 9999px;
+  background: var(--mx-lime, #DAFB71);
+  border: 1.5px solid #0B0B0D;
+}
+
 .floating-dock-item.is-active {
-  background: var(--tenant-hero-bg, var(--nb-accent)) !important;
-  color: var(--tenant-hero-fg, #111111) !important;
-  border: 1.5px solid var(--nb-ink) !important;
-  box-shadow: 2px 2px 0 var(--nb-ink);
-  transform: translateY(-1px);
+  color: #0B0B0D !important;
 }
 
 /* Active indicator layer no longer needs a disjointed background square */
@@ -129,8 +137,8 @@
 }
 
 .floating-dock-item.is-active .floating-dock-icon {
-  color: var(--tenant-hero-fg, #111111) !important;
-  stroke-width: 2.3px;
+  color: #0B0B0D !important;
+  stroke-width: 2.4px;
 }
 
 /* ── Label ── */
@@ -138,7 +146,7 @@
   position: relative;
   z-index: 2;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 700;
   line-height: 1;
   text-transform: uppercase;
@@ -152,8 +160,8 @@
 }
 
 .floating-dock-item.is-active .floating-dock-label {
-  color: var(--tenant-hero-fg, #111111) !important;
-  font-weight: 800;
+  color: #0B0B0D !important;
+  font-weight: 900;
 }
 
 /* ── Unread Counter Badge ── */

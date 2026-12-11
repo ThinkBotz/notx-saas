@@ -256,7 +256,7 @@ export default function QRCameraScanner({ onScan, onError }: QRCameraScannerProp
 
               {/* Bottom Alignment Instruction */}
               <span 
-                className="absolute bottom-3 font-mono text-[9px] font-black text-black bg-[var(--nb-yellow)] px-3 py-1 rounded border-2 border-[var(--nb-ink)] uppercase tracking-wider shadow-[2px_2px_0_var(--nb-ink)]"
+                className="absolute bottom-3 font-mono text-[9px] font-black text-black bg-[var(--nb-yellow)] px-3 py-1 rounded border border-black/10 uppercase tracking-wider shadow-[var(--shadow-hard-sm)]"
               >
                 ALIGN QR TICKET IN RETICLE
               </span>
@@ -267,7 +267,7 @@ export default function QRCameraScanner({ onScan, onError }: QRCameraScannerProp
         {/* Scan Success Confirmation Flash */}
         {isFlashActive && (
           <div className="absolute inset-0 bg-emerald-500/40 z-20 pointer-events-none transition-all duration-200 flex items-center justify-center">
-            <div className="bg-[var(--nb-green)] text-black font-mono font-black text-xs px-4 py-2 rounded border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] animate-bounce">
+            <div className="bg-[var(--nb-green)] text-black font-mono font-black text-xs px-4 py-2 rounded border border-black/10 shadow-[var(--shadow-hard)] animate-bounce">
               ✓ CODE VERIFIED & ADMITTED
             </div>
           </div>
@@ -304,15 +304,14 @@ export default function QRCameraScanner({ onScan, onError }: QRCameraScannerProp
       </div>
 
       {/* Camera Controls & File Upload Bar */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2">
         {/* Camera Switcher */}
         {cameras.length > 1 && (
           <div className="flex-1 relative">
             <select
               value={selectedCameraId}
               onChange={(e) => setSelectedCameraId(e.target.value)}
-              className="w-full bg-[var(--nb-surface)] text-[11px] font-bold text-[var(--nb-content)] rounded-lg py-2 px-3 outline-none cursor-pointer truncate"
-              style={{ border: '2px solid var(--nb-ink)' }}
+              className="w-full min-h-[44px] bg-[var(--nb-surface)] text-xs font-bold text-[var(--nb-content)] rounded-xl py-2 px-3 outline-none cursor-pointer truncate border border-black/10 shadow-[var(--shadow-hard-sm)]"
             >
               {cameras.map((c, idx) => (
                 <option key={c.id} value={c.id}>
@@ -335,8 +334,7 @@ export default function QRCameraScanner({ onScan, onError }: QRCameraScannerProp
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isProcessingFile}
-          className="flex-1 flex items-center justify-center gap-1.5 nb-btn-ghost text-[11px] font-bold uppercase py-2 px-3 rounded-lg cursor-pointer"
-          style={{ border: '2px solid var(--nb-ink)' }}
+          className="flex-1 min-h-[44px] flex items-center justify-center gap-2 nb-btn-ghost text-xs font-bold uppercase py-2 px-3 rounded-xl cursor-pointer"
         >
           {isProcessingFile ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -354,7 +352,7 @@ export default function QRCameraScanner({ onScan, onError }: QRCameraScannerProp
           style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-md bg-black text-[#00D26A] flex items-center justify-center shrink-0 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
+            <div className="w-7 h-7 rounded-md bg-black text-[#00D26A] flex items-center justify-center shrink-0 border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
               <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
             </div>
             <div className="min-w-0">

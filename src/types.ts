@@ -389,7 +389,7 @@ export const DEFAULT_PLATFORM_BUILDERS: PlatformBuilder[] = [
     specialty: "Initiated the project idea and developed the core full-stack application.",
     bio: "Initiated the project idea, architected the multi-tenant SaaS platform, real-time database schema, dynamic QR pass scanner, and automated credentials.",
     badge: "ARCHITECT",
-    badgeStyle: "bg-amber-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badgeStyle: "bg-amber-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     badgeColor: "amber",
     accentBg: "bg-amber-400",
     accentColor: "text-amber-500",
@@ -407,7 +407,7 @@ export const DEFAULT_PLATFORM_BUILDERS: PlatformBuilder[] = [
     specialty: "Handled data verification, quality testing, and performance optimization.",
     bio: "Managed data integrity verification, multi-device cross-browser testing, load testing, and database query optimization.",
     badge: "TEST LEAD",
-    badgeStyle: "bg-rose-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badgeStyle: "bg-rose-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     badgeColor: "rose",
     accentBg: "bg-rose-400",
     accentColor: "text-rose-500",
@@ -424,7 +424,7 @@ export const DEFAULT_PLATFORM_BUILDERS: PlatformBuilder[] = [
     specialty: "Worked on UI/UX redesigns, design strategy, and website interface improvements.",
     bio: "Engineered Neobrutalist design tokens, responsive mobile views, accessibility enhancements, and interactive UI micro-animations.",
     badge: "UI/UX",
-    badgeStyle: "bg-sky-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badgeStyle: "bg-sky-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     badgeColor: "cyan",
     accentBg: "bg-sky-400",
     accentColor: "text-sky-500",
@@ -440,7 +440,7 @@ export const DEFAULT_PLATFORM_BUILDERS: PlatformBuilder[] = [
     specialty: "Contributed to technical planning, implementation strategy, and feature development.",
     bio: "Led feature requirement specifications, workflow planning, coordinator permission structures, and documentation.",
     badge: "STRATEGY",
-    badgeStyle: "bg-purple-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badgeStyle: "bg-purple-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     badgeColor: "violet",
     accentBg: "bg-purple-400",
     accentColor: "text-purple-500",
@@ -456,7 +456,7 @@ export const DEFAULT_PLATFORM_BUILDERS: PlatformBuilder[] = [
     specialty: "Worked on UI designs, frontend styling, and responsive layout optimization.",
     bio: "Built reusable component libraries, event registration cards, certificates verification modal, and mobile navigation docks.",
     badge: "FRONTEND",
-    badgeStyle: "bg-emerald-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badgeStyle: "bg-emerald-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     badgeColor: "emerald",
     accentBg: "bg-emerald-400",
     accentColor: "text-emerald-500",
@@ -474,32 +474,32 @@ export const DEFAULT_PLATFORM_DEV_CONFIG: PlatformDevConfig = {
 
 export const DEV_COLOR_PRESETS: Record<string, { badge: string; accentBg: string; accentColor: string }> = {
   amber: {
-    badge: "bg-amber-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badge: "bg-amber-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     accentBg: "bg-amber-400",
     accentColor: "text-amber-500"
   },
   rose: {
-    badge: "bg-rose-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badge: "bg-rose-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     accentBg: "bg-rose-400",
     accentColor: "text-rose-500"
   },
   cyan: {
-    badge: "bg-sky-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badge: "bg-sky-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     accentBg: "bg-sky-400",
     accentColor: "text-sky-500"
   },
   violet: {
-    badge: "bg-purple-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badge: "bg-purple-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     accentBg: "bg-purple-400",
     accentColor: "text-purple-500"
   },
   emerald: {
-    badge: "bg-emerald-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badge: "bg-emerald-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     accentBg: "bg-emerald-400",
     accentColor: "text-emerald-500"
   },
   teal: {
-    badge: "bg-teal-400 text-neutral-900 font-extrabold shadow-[1.5px_1.5px_0_#000]",
+    badge: "bg-teal-400 text-neutral-900 font-extrabold shadow-[var(--shadow-hard-sm)]",
     accentBg: "bg-teal-400",
     accentColor: "text-teal-500"
   }

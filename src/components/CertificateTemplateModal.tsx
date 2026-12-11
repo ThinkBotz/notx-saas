@@ -114,7 +114,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
         
         {/* Header */}
         <div 
-          className="px-5 py-4 border-b-2 border-[var(--nb-ink)] flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
+          className="px-5 py-4 border-b border-black/10 flex items-center justify-between bg-[var(--nb-surface-accent)] shrink-0"
         >
           <div className="flex items-center gap-2.5">
             <div 
@@ -161,7 +161,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
               title="Close"
             >
               <X className="w-4 h-4 stroke-[2.5]" />
@@ -172,7 +172,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
         {/* Feedback alert banner */}
         {feedback && (
           <div 
-            className={`px-5 py-2.5 text-xs font-bold font-mono flex items-center justify-between border-b-2 border-[var(--nb-ink)] ${
+            className={`px-5 py-2.5 text-xs font-bold font-mono flex items-center justify-between border-b border-black/10 ${
               feedback.type === 'success' 
                 ? 'bg-emerald-400 text-black' 
                 : 'bg-rose-500 text-white'
@@ -189,7 +189,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
         {/* Feature status callout banner */}
         {!isCertificatesEnabled && (
           <div 
-            className="bg-amber-400 text-black border-b-2 border-[var(--nb-ink)] px-5 py-2 text-xs font-bold flex items-center justify-between"
+            className="bg-amber-400 text-black border-b border-black/10 px-5 py-2 text-xs font-bold flex items-center justify-between"
           >
             <span>Notice: Certificate feature is currently PAUSED. Students cannot view or print certificates until you toggle it ON.</span>
             <button 
@@ -204,7 +204,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
 
         {/* Mobile View Switcher (Editor vs Live Preview) */}
         <div 
-          className="flex md:hidden border-b-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] px-4 py-2 gap-2"
+          className="flex md:hidden border-b border-black/10 bg-[var(--nb-surface)] px-4 py-2 gap-2"
         >
           <button
             onClick={() => setActiveTab('editor')}
@@ -279,7 +279,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
                 </div>
 
                 {/* Badge Seal Options & Accent Border Toggle */}
-                <div className="pt-2 border-t-2 border-[var(--nb-ink)] grid grid-cols-2 gap-3 text-xs">
+                <div className="pt-2 border-t border-black/10 grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <label className="nb-label text-[10px] text-[var(--nb-secondary)] block mb-1">BADGE SYMBOL</label>
                     <select
@@ -561,7 +561,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
             activeTab === 'editor' ? 'hidden md:flex' : 'flex'
           }`}>
             <div>
-              <div className="flex items-center justify-between border-b-2 border-[var(--nb-ink)] pb-3 mb-4">
+              <div className="flex items-center justify-between border-b border-black/10 pb-3 mb-4">
                 <div className="flex items-center gap-2">
                   <Eye className="w-4 h-4 text-[var(--nb-accent)]" />
                   <span className="nb-headline text-sm text-[var(--nb-content)]">Live Certificate Preview</span>
@@ -594,7 +594,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
             </div>
 
             {/* Bottom Actions in preview section for mobile */}
-            <div className="pt-3 border-t-2 border-[var(--nb-ink)] md:hidden flex gap-2">
+            <div className="pt-3 border-t border-black/10 md:hidden flex gap-2">
               <button
                 type="button"
                 onClick={() => setActiveTab('editor')}
@@ -610,7 +610,7 @@ export const CertificateTemplateModal: React.FC<CertificateTemplateModalProps> =
 
         {/* Modal Footer Controls */}
         <div 
-          className="px-5 py-3.5 border-t-2 border-[var(--nb-ink)] bg-[var(--nb-surface)] flex flex-wrap items-center justify-between gap-3 shrink-0"
+          className="px-5 py-3.5 border-t border-black/10 bg-[var(--nb-surface)] flex flex-wrap items-center justify-between gap-3 shrink-0"
         >
           <button
             type="button"

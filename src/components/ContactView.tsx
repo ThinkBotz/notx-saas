@@ -184,26 +184,25 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-5 pb-36 sm:pb-32 space-y-5 bg-[var(--nb-bg)] text-[var(--nb-content)]">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-5 pb-36 sm:pb-32 space-y-5 bg-transparent text-[var(--nb-content)]">
       
-      {/* Header */}
+      {/* Header (Hyperactive Cobalt Hero Card) */}
       <div 
-        className="p-4 rounded-lg bg-[var(--nb-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+        className="rounded-[24px] p-4 bg-[#0047FF] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_14px_30px_-8px_rgba(0,71,255,0.35)]"
       >
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[var(--nb-surface-accent)] text-[var(--nb-content)] border border-[var(--nb-ink)] mb-2">
-            <ShieldCheck className="w-3 h-3 text-[var(--nb-accent)]" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono font-bold bg-[#DAFB71] text-[#0B0B0D] mb-2">
+            <ShieldCheck className="w-3 h-3" />
             <span>{activeInfo.badge || 'OFFICIAL CHANNELS'}</span>
           </div>
-          <h3 className="nb-headline text-2xl leading-none">{activeInfo.title}</h3>
-          <p className="nb-label text-xs text-[var(--nb-secondary)] mt-1">{activeInfo.subtitle}</p>
+          <h3 className="mx-display text-2xl sm:text-3xl leading-none text-white">{activeInfo.title}</h3>
+          <p className="text-xs font-medium text-white/80 mt-1">{activeInfo.subtitle}</p>
         </div>
 
         {isAdmin && (
           <button
             onClick={() => setIsEditModalOpen(true)}
-            className="nb-btn-ghost text-xs !min-h-[38px] py-1.5 px-3 self-start sm:self-auto cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-bold text-xs min-h-[38px] py-1.5 px-3.5 self-start sm:self-auto cursor-pointer active:scale-95 transition-transform"
             title="Edit dynamic support box fields"
           >
             <Edit3 className="w-3.5 h-3.5" />
@@ -215,8 +214,7 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
       {/* Primary Contact Channels */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div 
-          className="bg-[var(--nb-surface)] p-4 rounded-lg flex items-center gap-3.5"
-          style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+          className="bg-[var(--nb-surface)] p-4 rounded-[20px] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex items-center gap-3.5"
         >
           <div 
             className="w-11 h-11 rounded-md bg-[var(--nb-surface-accent)] flex items-center justify-center text-[var(--nb-accent)] flex-shrink-0"
@@ -260,12 +258,10 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
       {/* Department Location & Timings Details */}
       {(activeInfo.location || activeInfo.timing) && (
         <div 
-          className="bg-[var(--nb-surface)] p-3.5 rounded-lg flex items-center gap-3"
-          style={{ border: '1.5px solid var(--nb-ink)' }}
+          className="bg-[var(--nb-surface)] p-3.5 rounded-[20px] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex items-center gap-3"
         >
           <div 
-            className="w-9 h-9 rounded bg-[var(--nb-surface-accent)] flex items-center justify-center text-[var(--nb-content)] flex-shrink-0"
-            style={{ border: '1.5px solid var(--nb-ink)' }}
+            className="w-9 h-9 rounded-xl bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] flex items-center justify-center text-[var(--nb-content)] flex-shrink-0"
           >
             <MapPin className="w-4 h-4 text-[var(--nb-accent)]" />
           </div>
@@ -285,11 +281,10 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
 
       {/* ── INTERACTIVE SUPPORT SYSTEM (Tabs: Submit Query / My Tickets) ── */}
       <div 
-        className="bg-[var(--nb-surface)] rounded-lg overflow-hidden space-y-0"
-        style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard)' }}
+        className="bg-[var(--nb-surface)] rounded-[24px] border border-[var(--nb-divider)] shadow-[var(--shadow-hard)] overflow-hidden space-y-0"
       >
         {/* Navigation Tabs Bar */}
-        <div className="flex items-center justify-between border-b-2 border-[var(--nb-ink)] p-2.5 sm:p-3 bg-[var(--nb-surface-accent)] gap-2 flex-wrap">
+        <div className="flex items-center justify-between border-b border-[var(--nb-divider)] p-2.5 sm:p-3 bg-[var(--nb-surface-accent)]/60 gap-2 flex-wrap">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -297,10 +292,10 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
                 setActiveTab('submit');
                 setCreatedTicket(null);
               }}
-              className={`py-1.5 px-3 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`min-h-[38px] py-1.5 px-3.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'submit'
-                  ? 'bg-[var(--nb-accent)] text-white border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
-                  : 'bg-[var(--nb-surface)] border border-[var(--nb-ink)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)]'
+                  ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-sm'
+                  : 'bg-[var(--nb-surface)] border border-[var(--nb-divider)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)]'
               }`}
             >
               <Send className="w-3 h-3" />
@@ -310,17 +305,17 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
             <button
               type="button"
               onClick={() => setActiveTab('my-tickets')}
-              className={`py-1.5 px-3 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 relative ${
+              className={`min-h-[38px] py-1.5 px-3.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 relative ${
                 activeTab === 'my-tickets'
-                  ? 'bg-[var(--nb-accent)] text-white border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
-                  : 'bg-[var(--nb-surface)] border border-[var(--nb-ink)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)]'
+                  ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-sm'
+                  : 'bg-[var(--nb-surface)] border border-[var(--nb-divider)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)]'
               }`}
             >
               <Inbox className="w-3 h-3" />
               <span>My Tickets & Responses</span>
               {myTickets.length > 0 && (
                 <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-mono font-black ${
-                  activeTab === 'my-tickets' ? 'bg-white text-[var(--nb-ink)]' : 'bg-[var(--nb-accent)] text-white'
+                  activeTab === 'my-tickets' ? 'bg-[#DAFB71] text-[#0B0B0D]' : 'bg-[var(--nb-accent)] text-white'
                 }`}>
                   {myTickets.length}
                 </span>
@@ -398,7 +393,7 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
                         onClick={() => setCategory(cat)}
                         className={`py-2 px-3 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer ${
                           category === cat
-                            ? 'bg-[var(--nb-accent)] text-white border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
+                            ? 'bg-[var(--nb-accent)] text-white border border-black/10 shadow-[var(--shadow-hard-sm)]'
                             : 'bg-[var(--nb-surface-accent)] border-[1.5px] border-[var(--nb-ink)] text-[var(--nb-content)] hover:bg-[var(--nb-surface)]'
                         }`}
                       >
@@ -500,8 +495,8 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
                   return (
                     <div 
                       key={t.id}
-                      className={`rounded-lg transition-all border-2 border-[var(--nb-ink)] ${
-                        isExpanded ? 'bg-[var(--nb-surface)] shadow-[3px_3px_0_var(--nb-ink)]' : 'bg-[var(--nb-surface-accent)] hover:bg-[var(--nb-surface)]'
+                      className={`rounded-lg transition-all border border-black/10 ${
+                        isExpanded ? 'bg-[var(--nb-surface)] shadow-[var(--shadow-hard)]' : 'bg-[var(--nb-surface-accent)] hover:bg-[var(--nb-surface)]'
                       }`}
                     >
                       {/* Ticket Summary Accordion Header */}
@@ -546,7 +541,7 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
 
                       {/* Expanded Conversation Thread */}
                       {isExpanded && (
-                        <div className="border-t-2 border-[var(--nb-ink)] p-3.5 sm:p-4 space-y-4 bg-[var(--nb-surface)]">
+                        <div className="border-t border-black/10 p-3.5 sm:p-4 space-y-4 bg-[var(--nb-surface)]">
                           {/* Original Query Box */}
                           <div className="p-3 rounded-md bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)]/30 space-y-1.5">
                             <div className="flex items-center justify-between text-[10px] font-mono text-[var(--nb-secondary)]">
@@ -580,7 +575,7 @@ export default function ContactView({ user, supportInfo, onSupportInfoUpdated }:
                                     key={rep.replyId}
                                     className={`p-3 rounded-lg border leading-relaxed space-y-1.5 ${
                                       isStaff
-                                        ? 'bg-[var(--nb-accent)]/10 border-[var(--nb-accent)] shadow-[1px_1px_0_var(--nb-ink)]'
+                                        ? 'bg-[var(--nb-accent)]/10 border-[var(--nb-accent)] shadow-[var(--shadow-hard-sm)]'
                                         : 'bg-[var(--nb-surface-accent)] border-[var(--nb-ink)]/40 ml-4'
                                     }`}
                                   >

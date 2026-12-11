@@ -1457,14 +1457,15 @@ export default function AdminPanelView({
       >
         {/* Header */}
         <div
-          className="flex justify-between items-center p-3 sm:p-4 bg-[var(--nb-surface-accent)] gap-2 sm:gap-3"
-          style={{ borderBottom: '2px solid var(--nb-ink)' }}
+          className="flex justify-between items-center p-3 sm:p-4 bg-[var(--nb-surface-accent)] gap-2 sm:gap-3 border-b border-black/10"
         >
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <BrandLogo branding={branding} size="sm" />
+            <div className="p-0.5 rounded-lg border border-black/10 shadow-[var(--shadow-hard-sm)] bg-[var(--nb-surface)] flex-shrink-0">
+              <BrandLogo branding={branding} size="sm" />
+            </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap">
-                <h2 className="nb-headline text-xs sm:text-base tracking-wide truncate">
+                <h2 className="mx-display text-base sm:text-xl tracking-wide truncate">
                   {branding.appName || 'NOTX'} Admin Console
                 </h2>
                 {branding.subtitle && (
@@ -1473,7 +1474,7 @@ export default function AdminPanelView({
                   </span>
                 )}
               </div>
-              <p className="nb-label text-[8px] sm:text-[10px] text-[var(--nb-secondary)] truncate">Elevated Privileges Active</p>
+              <p className="nb-label text-[9px] sm:text-[10px] text-[var(--nb-secondary)] truncate">Elevated Privileges Active</p>
             </div>
           </div>
 
@@ -1482,7 +1483,7 @@ export default function AdminPanelView({
             <button
               type="button"
               onClick={handleCopyInviteLink}
-              className="nb-btn-ghost px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer text-emerald-600 dark:text-emerald-400"
+              className="nb-btn-ghost min-h-[44px] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer text-emerald-600 dark:text-emerald-400"
               title="Copy student invite link for this department"
             >
               {copiedInviteLink ? (
@@ -1502,7 +1503,7 @@ export default function AdminPanelView({
               <button
                 type="button"
                 onClick={() => setIsEditBrandingModalOpen(true)}
-                className="nb-btn-ghost px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="nb-btn-ghost min-h-[44px] px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 title="Change brand name (NOTX) and logo dynamically"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--nb-accent)]" />
@@ -1512,8 +1513,9 @@ export default function AdminPanelView({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+              className="nb-btn-close"
               title="Close"
+              aria-label="Close Admin Console"
             >
               <X className="w-4 h-4 stroke-[2.5]" />
             </button>
@@ -1530,8 +1532,8 @@ export default function AdminPanelView({
                 <button
                   onClick={() => setActiveTab('associates')}
                   className={`py-1.5 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'associates'
-                      ? 'nb-pill-blue text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]'
-                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
+                      ? 'nb-pill-blue text-white border border-black/10 shadow-[var(--shadow-hard-sm)]'
+                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
                     }`}
                 >
                   Associates
@@ -1539,8 +1541,8 @@ export default function AdminPanelView({
                 <button
                   onClick={() => setActiveTab('coordinators')}
                   className={`py-1.5 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'coordinators'
-                      ? 'nb-pill-cyan text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]'
-                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
+                      ? 'nb-pill-cyan text-white border border-black/10 shadow-[var(--shadow-hard-sm)]'
+                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
                     }`}
                 >
                   Coordinators
@@ -1548,8 +1550,8 @@ export default function AdminPanelView({
                 <button
                   onClick={() => setActiveTab('students')}
                   className={`py-1.5 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'students'
-                      ? 'nb-pill-yellow text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]'
-                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
+                      ? 'nb-pill-yellow text-neutral-900 border border-black/10 shadow-[var(--shadow-hard-sm)]'
+                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
                     }`}
                 >
                   Students DB
@@ -1557,8 +1559,8 @@ export default function AdminPanelView({
                 <button
                   onClick={() => setActiveTab('certificates')}
                   className={`py-1.5 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${activeTab === 'certificates'
-                      ? 'nb-pill-purple text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]'
-                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
+                      ? 'nb-pill-purple text-white border border-black/10 shadow-[var(--shadow-hard-sm)]'
+                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
                     }`}
                 >
                   <Award className={`w-3.5 h-3.5 ${activeTab === 'certificates' ? 'text-white' : 'text-[var(--nb-accent)]'}`} />
@@ -1568,8 +1570,8 @@ export default function AdminPanelView({
                 <button
                   onClick={() => setActiveTab('settings')}
                   className={`py-1.5 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${activeTab === 'settings'
-                      ? 'nb-pill-coral text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]'
-                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
+                      ? 'nb-pill-coral text-white border border-black/10 shadow-[var(--shadow-hard-sm)]'
+                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
                     }`}
                 >
                   <Settings className="w-3.5 h-3.5" />
@@ -1578,8 +1580,8 @@ export default function AdminPanelView({
                 <button
                   onClick={() => setActiveTab('tickets')}
                   className={`py-1.5 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap relative ${activeTab === 'tickets'
-                      ? 'nb-pill-green text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)] font-black'
-                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
+                      ? 'nb-pill-green text-neutral-900 border border-black/10 shadow-[var(--shadow-hard-sm)] font-black'
+                      : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
                     }`}
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
@@ -1597,8 +1599,8 @@ export default function AdminPanelView({
               <button
                 onClick={() => setActiveTab('attendance')}
                 className={`py-1.5 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded-md transition-all cursor-pointer shrink-0 whitespace-nowrap ${activeTab === 'attendance'
-                    ? 'nb-pill-green text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]'
-                    : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
+                    ? 'nb-pill-green text-neutral-900 border border-black/10 shadow-[var(--shadow-hard-sm)]'
+                    : 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)]'
                   }`}
               >
                 Attendance &amp; Registry
@@ -2423,7 +2425,7 @@ export default function AdminPanelView({
                       <div className="overflow-x-auto scrollbar-none touch-pan-x">
                         <table className="w-full min-w-[540px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[var(--nb-surface-accent)] border-b-2 border-[var(--nb-ink)]">
+                            <tr className="bg-[var(--nb-surface-accent)] border-b border-black/10">
                               <th className="py-2.5 px-2 nb-label text-[10px] text-[var(--nb-content)]">ROLL NO.</th>
                               <th className="py-2.5 px-2 nb-label text-[10px] text-[var(--nb-content)]">NAME</th>
                               <th className="py-2.5 px-2 nb-label text-[10px] text-[var(--nb-content)]">TYPE</th>
@@ -2660,8 +2662,8 @@ export default function AdminPanelView({
                         type="button"
                         onClick={() => setPasswordOption('roll')}
                         className={`text-xs font-bold p-2 rounded-md transition-all text-center flex flex-col items-center justify-center gap-0.5 cursor-pointer active:translate-x-0.5 active:translate-y-0.5 ${passwordOption === 'roll'
-                            ? 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:shadow-none'
-                            : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border-2 border-[var(--nb-ink)]/30 hover:border-[var(--nb-ink)]'
+                            ? 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:shadow-none'
+                            : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border border-black/10/30 hover:border-[var(--nb-ink)]'
                           }`}
                       >
                         <span className="font-bold">Same as Roll</span>
@@ -2671,8 +2673,8 @@ export default function AdminPanelView({
                         type="button"
                         onClick={() => setPasswordOption('preset')}
                         className={`text-xs font-bold p-2 rounded-md transition-all text-center flex flex-col items-center justify-center gap-0.5 cursor-pointer active:translate-x-0.5 active:translate-y-0.5 ${passwordOption === 'preset'
-                            ? 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:shadow-none'
-                            : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border-2 border-[var(--nb-ink)]/30 hover:border-[var(--nb-ink)]'
+                            ? 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:shadow-none'
+                            : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border border-black/10/30 hover:border-[var(--nb-ink)]'
                           }`}
                       >
                         <span className="font-bold">Preset Code</span>
@@ -2682,8 +2684,8 @@ export default function AdminPanelView({
                         type="button"
                         onClick={() => setPasswordOption('random')}
                         className={`text-xs font-bold p-2 rounded-md transition-all text-center flex flex-col items-center justify-center gap-0.5 cursor-pointer active:translate-x-0.5 active:translate-y-0.5 ${passwordOption === 'random'
-                            ? 'bg-[var(--nb-surface)] text-[var(--nb-content)] border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:shadow-none'
-                            : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border-2 border-[var(--nb-ink)]/30 hover:border-[var(--nb-ink)]'
+                            ? 'bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] active:shadow-none'
+                            : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border border-black/10/30 hover:border-[var(--nb-ink)]'
                           }`}
                       >
                         <span className="font-bold">Random Alpha</span>
@@ -2733,7 +2735,7 @@ export default function AdminPanelView({
                   className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 p-2.5 bg-white"
                   style={{ border: '2px solid var(--nb-ink)', boxShadow: '3px 3px 0px 0px var(--nb-ink)' }}
                 >
-                  <div className="flex items-center gap-2 flex-1 min-w-[200px] border-2 border-[var(--nb-ink)] px-2.5 py-1.5 bg-[var(--nb-surface)] shadow-[2px_2px_0px_0px_var(--nb-ink)]">
+                  <div className="flex items-center gap-2 flex-1 min-w-[200px] border border-black/10 px-2.5 py-1.5 bg-[var(--nb-surface)] shadow-[2px_2px_0px_0px_var(--nb-ink)]">
                     <Search className="w-3.5 h-3.5 text-[var(--nb-secondary)] flex-shrink-0" />
                     <input
                       type="text"
@@ -2760,7 +2762,7 @@ export default function AdminPanelView({
                       <select
                         value={studentYearFilter}
                         onChange={(e) => setStudentYearFilter(e.target.value)}
-                        className="text-xs font-black bg-white border-2 border-[var(--nb-ink)] px-2 py-1 shadow-[2px_2px_0px_0px_var(--nb-ink)] outline-none cursor-pointer"
+                        className="text-xs font-black bg-white border border-black/10 px-2 py-1 shadow-[2px_2px_0px_0px_var(--nb-ink)] outline-none cursor-pointer"
                       >
                         <option value="All">All Years</option>
                         <option value="I Year">I Year</option>
@@ -2779,7 +2781,7 @@ export default function AdminPanelView({
                       <select
                         value={studentSectionFilter}
                         onChange={(e) => setStudentSectionFilter(e.target.value)}
-                        className="text-xs font-black bg-white border-2 border-[var(--nb-ink)] px-2 py-1 shadow-[2px_2px_0px_0px_var(--nb-ink)] outline-none cursor-pointer"
+                        className="text-xs font-black bg-white border border-black/10 px-2 py-1 shadow-[2px_2px_0px_0px_var(--nb-ink)] outline-none cursor-pointer"
                       >
                         <option value="All">All Sec</option>
                         <option value="A">Section A</option>
@@ -2797,7 +2799,7 @@ export default function AdminPanelView({
                           setStudentSectionFilter('All');
                           setStudentSearch('');
                         }}
-                        className="px-2 py-1 text-[10px] font-black uppercase bg-rose-100 text-rose-700 border-2 border-[var(--nb-ink)] hover:bg-rose-200 transition-colors cursor-pointer"
+                        className="px-2 py-1 text-[10px] font-black uppercase bg-rose-100 text-rose-700 border border-black/10 hover:bg-rose-200 transition-colors cursor-pointer"
                         style={{ border: '2px solid var(--nb-ink)', boxShadow: '3px 3px 0px 0px var(--nb-ink)' }}
                         title="Reset all filters"
                       >
@@ -2817,7 +2819,7 @@ export default function AdminPanelView({
                       type="checkbox" 
                       id="selectAll"
                       ref={masterCheckboxRef}
-                      className="w-4 h-4 cursor-pointer accent-amber-400 rounded-none border-2 border-[var(--nb-ink)]"
+                      className="w-4 h-4 cursor-pointer accent-amber-400 rounded-none border border-black/10"
                       checked={
                         filteredStudents.length > 0 && 
                         filteredStudents.every(s => selectedStudentIds.includes(s.uid))
@@ -2838,13 +2840,13 @@ export default function AdminPanelView({
 
                     {selectedStudentIds.length > 0 && (
                       <div className="flex items-center gap-2 ml-1">
-                        <span className="px-2 py-0.5 text-[10px] font-black font-mono uppercase bg-amber-300 text-black border-2 border-[var(--nb-ink)] shadow-[2px_2px_0px_0px_var(--nb-ink)]">
+                        <span className="px-2 py-0.5 text-[10px] font-black font-mono uppercase bg-amber-300 text-black border border-black/10 shadow-[2px_2px_0px_0px_var(--nb-ink)]">
                           {selectedStudentIds.length} SELECTED
                         </span>
                         <button
                           type="button"
                           onClick={() => setSelectedStudentIds([])}
-                          className="px-2 py-0.5 rounded bg-[var(--nb-surface)] text-[var(--nb-content)] text-[10px] font-mono font-bold uppercase border-2 border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] cursor-pointer transition-all"
+                          className="px-2 py-0.5 rounded bg-[var(--nb-surface)] text-[var(--nb-content)] text-[10px] font-mono font-bold uppercase border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none hover:bg-[var(--nb-surface-accent)] cursor-pointer transition-all"
                         >
                           Deselect All
                         </button>
@@ -2863,7 +2865,7 @@ export default function AdminPanelView({
                             setExpandedGroupKeys(allGroupKeys);
                           }
                         }}
-                        className="px-2.5 py-1 text-[11px] font-black uppercase bg-white text-black border-2 border-[var(--nb-ink)] shadow-[2px_2px_0px_0px_var(--nb-ink)] hover:translate-x-0.5 hover:translate-y-0.5 transition-all cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-black uppercase bg-white text-black border border-black/10 shadow-[2px_2px_0px_0px_var(--nb-ink)] hover:translate-x-0.5 hover:translate-y-0.5 transition-all cursor-pointer"
                         title={isAllGroupsExpanded ? "Collapse all sections" : "Expand all sections"}
                       >
                         {isAllGroupsExpanded ? "Collapse All" : "Expand All"}
@@ -2938,7 +2940,7 @@ export default function AdminPanelView({
                         <div 
                           onClick={() => toggleGroupExpansion(groupKey)}
                           className={`flex justify-between items-center cursor-pointer select-none flex-wrap gap-2 ${
-                            isGroupExpanded ? 'border-b-2 border-[var(--nb-ink)] pb-3' : ''
+                            isGroupExpanded ? 'border-b border-black/10 pb-3' : ''
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
@@ -2955,7 +2957,7 @@ export default function AdminPanelView({
                                     setSelectedStudentIds(prev => prev.filter(id => !groupSet.has(id)));
                                   }
                                 }}
-                                className="w-4 h-4 cursor-pointer accent-amber-400 rounded-none border-2 border-[var(--nb-ink)]"
+                                className="w-4 h-4 cursor-pointer accent-amber-400 rounded-none border border-black/10"
                                 title={`Select all in ${groupKey}`}
                               />
                             </div>
@@ -2965,11 +2967,11 @@ export default function AdminPanelView({
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className="nb-tag text-[11px] font-mono font-black border-2 border-[var(--nb-ink)] bg-white shadow-[2px_2px_0px_0px_var(--nb-ink)]">
+                            <span className="nb-tag text-[11px] font-mono font-black border border-black/10 bg-white shadow-[2px_2px_0px_0px_var(--nb-ink)]">
                               {studentsInGroup.length} Students
                             </span>
                             <span 
-                              className="px-2 py-0.5 text-xs font-mono font-black border-2 border-[var(--nb-ink)] bg-[var(--nb-yellow)] text-black shadow-[1.5px_1.5px_0px_0px_var(--nb-ink)]"
+                              className="px-2 py-0.5 text-xs font-mono font-black border border-black/10 bg-[var(--nb-yellow)] text-black shadow-[1.5px_1.5px_0px_0px_var(--nb-ink)]"
                             >
                               {isGroupExpanded ? '▲ HIDE' : '▼ SHOW'}
                             </span>
@@ -3012,17 +3014,17 @@ export default function AdminPanelView({
                                   </span>
                                   <h5 className="nb-headline text-xs text-[var(--nb-content)] truncate">{student.name}</h5>
                                   {student.role === 'associate' && (
-                                    <span className="nb-pill-purple text-[8.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded shadow-[1px_1px_0_var(--nb-ink)]">
+                                    <span className="nb-pill-purple text-[8.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded shadow-[var(--shadow-hard-sm)]">
                                       {student.position || 'Associate'}
                                     </span>
                                   )}
                                   {student.role === 'coordinator' && (
-                                    <span className="nb-pill-cyan text-[8.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded shadow-[1px_1px_0_var(--nb-ink)]">
+                                    <span className="nb-pill-cyan text-[8.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded shadow-[var(--shadow-hard-sm)]">
                                       Coordinator
                                     </span>
                                   )}
                                   {student.role === 'president' && (
-                                    <span className="nb-pill-yellow text-[8.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded text-neutral-900 shadow-[1px_1px_0_var(--nb-ink)]">
+                                    <span className="nb-pill-yellow text-[8.5px] font-mono font-bold uppercase px-1.5 py-0.5 rounded text-neutral-900 shadow-[var(--shadow-hard-sm)]">
                                       President
                                     </span>
                                   )}
@@ -3323,7 +3325,7 @@ export default function AdminPanelView({
                       <button
                         onClick={() => setBatchEventStatusFilter('pending')}
                         className={`px-3 py-1.5 rounded text-xs font-bold uppercase transition-all cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${batchEventStatusFilter === 'pending'
-                            ? 'bg-amber-400 text-black border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
+                            ? 'bg-amber-400 text-black border border-black/10 shadow-[var(--shadow-hard-sm)]'
                             : 'nb-btn-ghost'
                           }`}
                         style={{ border: '1.5px solid var(--nb-ink)' }}
@@ -3335,7 +3337,7 @@ export default function AdminPanelView({
                       <button
                         onClick={() => setBatchEventStatusFilter('completed')}
                         className={`px-3 py-1.5 rounded text-xs font-bold uppercase transition-all cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap ${batchEventStatusFilter === 'completed'
-                            ? 'bg-emerald-400 text-black border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]'
+                            ? 'bg-emerald-400 text-black border border-black/10 shadow-[var(--shadow-hard-sm)]'
                             : 'nb-btn-ghost'
                           }`}
                         style={{ border: '1.5px solid var(--nb-ink)' }}
@@ -3580,7 +3582,7 @@ export default function AdminPanelView({
                                 >
                                   <table className="w-full min-w-[560px] text-left border-collapse text-xs">
                                     <thead>
-                                      <tr className="bg-[var(--nb-surface-accent)] border-b-2 border-[var(--nb-ink)] text-[10px] font-bold text-[var(--nb-content)] uppercase">
+                                      <tr className="bg-[var(--nb-surface-accent)] border-b border-black/10 text-[10px] font-bold text-[var(--nb-content)] uppercase">
                                         <th className="py-2 px-3 w-8"></th>
                                         <th className="py-2 px-3 nb-label">STUDENT</th>
                                         <th className="py-2 px-3 nb-label">ROLL NUMBER</th>
@@ -3906,7 +3908,7 @@ export default function AdminPanelView({
                         className="bg-[var(--nb-surface)] rounded-lg overflow-hidden"
                         style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
                       >
-                        <div className="px-4 py-3 border-b-2 border-[var(--nb-ink)] flex items-center justify-between bg-[var(--nb-surface-accent)] text-[11px] text-[var(--nb-secondary)] font-bold">
+                        <div className="px-4 py-3 border-b border-black/10 flex items-center justify-between bg-[var(--nb-surface-accent)] text-[11px] text-[var(--nb-secondary)] font-bold">
                           <span>Showing <strong className="text-[var(--nb-content)]">{filtered.length}</strong> certificates</span>
                           <span className="nb-label text-[10px]">CLICK "WHO ELSE GOT THIS" TO VIEW FELLOW RECIPIENTS</span>
                         </div>
@@ -4129,7 +4131,7 @@ export default function AdminPanelView({
                     className="bg-[var(--nb-surface)] rounded-lg p-5 space-y-4"
                     style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
                   >
-                    <div className="flex items-center justify-between border-b-2 border-[var(--nb-ink)] pb-3">
+                    <div className="flex items-center justify-between border-b border-black/10 pb-3">
                       <div>
                         <h4 className="nb-headline text-sm text-[var(--nb-content)]">Current Live Template</h4>
                         <p className="nb-label text-[10px] text-[var(--nb-secondary)]">THIS IS THE DESIGN STUDENTS RECEIVE WHEN OPENING THEIR CERTIFICATES</p>
@@ -4610,7 +4612,7 @@ export default function AdminPanelView({
                           onClick={() => setSelectedTicketId(t.id)}
                           className={`p-3 rounded-lg border-2 transition-all cursor-pointer text-left space-y-1.5 ${
                             isSelected
-                              ? 'bg-[var(--nb-surface)] border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)]'
+                              ? 'bg-[var(--nb-surface)] border-[var(--nb-ink)] shadow-[var(--shadow-hard)]'
                               : 'bg-[var(--nb-surface)] border-[var(--nb-ink)]/30 hover:border-[var(--nb-ink)] hover:bg-[var(--nb-surface-accent)]'
                           }`}
                         >
@@ -4665,10 +4667,10 @@ export default function AdminPanelView({
                   <div className="lg:col-span-7">
                     {selectedTicket ? (
                       <div 
-                        className="bg-[var(--nb-surface)] rounded-lg border-2 border-[var(--nb-ink)] shadow-[3px_3px_0_var(--nb-ink)] overflow-hidden flex flex-col"
+                        className="bg-[var(--nb-surface)] rounded-lg border border-black/10 shadow-[var(--shadow-hard)] overflow-hidden flex flex-col"
                       >
                         {/* Top bar */}
-                        <div className="p-3.5 bg-[var(--nb-surface-accent)] border-b-2 border-[var(--nb-ink)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="p-3.5 bg-[var(--nb-surface-accent)] border-b border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap mb-1">
                               <span className="font-mono text-xs font-black text-[var(--nb-accent)]">
@@ -4761,7 +4763,7 @@ export default function AdminPanelView({
                                   key={rep.replyId}
                                   className={`p-2.5 rounded border leading-relaxed space-y-1 ${
                                     isStaff
-                                      ? 'bg-emerald-500/10 border-emerald-500/40 shadow-[1px_1px_0_var(--nb-ink)]'
+                                      ? 'bg-emerald-500/10 border-emerald-500/40 shadow-[var(--shadow-hard-sm)]'
                                       : 'bg-[var(--nb-surface-accent)] border-[var(--nb-ink)]/30 ml-3'
                                   }`}
                                 >
@@ -4792,7 +4794,7 @@ export default function AdminPanelView({
                         </div>
 
                         {/* Reply Form */}
-                        <form onSubmit={handleSendDeptReply} className="p-3 bg-[var(--nb-surface-accent)] border-t-2 border-[var(--nb-ink)] space-y-2">
+                        <form onSubmit={handleSendDeptReply} className="p-3 bg-[var(--nb-surface-accent)] border-t border-black/10 space-y-2">
                           <label className="nb-label text-[9.5px] block">
                             Department Official Response (Visible to student in their Support Box):
                           </label>
@@ -4902,7 +4904,7 @@ export default function AdminPanelView({
             className="bg-[var(--nb-surface)] rounded-lg w-full max-w-md p-5 space-y-4"
             style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard)' }}
           >
-            <div className="flex items-center justify-between border-b-2 border-[var(--nb-ink)] pb-3">
+            <div className="flex items-center justify-between border-b border-black/10 pb-3">
               <div className="flex items-center gap-2">
                 <div
                   className="w-8 h-8 rounded bg-[var(--nb-surface-accent)] flex items-center justify-center text-[var(--nb-accent)]"
@@ -4976,7 +4978,7 @@ export default function AdminPanelView({
                 <p className="text-[10px] text-[var(--nb-secondary)]">A unique tamper-evident verification ID will be generated upon issuance.</p>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t-2 border-[var(--nb-ink)]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-black/10">
                 <button
                   type="button"
                   onClick={() => setShowManualIssueModal(false)}
@@ -5004,7 +5006,7 @@ export default function AdminPanelView({
             className="bg-[var(--nb-surface)] rounded-lg max-w-xl w-full p-4 sm:p-6 space-y-4"
             style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard)' }}
           >
-            <div className="flex items-center justify-between border-b-2 border-[var(--nb-ink)] pb-2">
+            <div className="flex items-center justify-between border-b border-black/10 pb-2">
               <div>
                 <h4 className="nb-headline text-xs text-[var(--nb-content)]">Certificate Preview</h4>
                 <p className="nb-label text-[10px] text-[var(--nb-secondary)]">ID: {activePreviewCert.certificateId}</p>

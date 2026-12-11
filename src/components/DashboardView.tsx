@@ -5,6 +5,7 @@ import {
   Award, 
   BookOpen, 
   ChevronRight, 
+  ArrowUpRight,
   Volume2, 
   Sparkles, 
   AlertCircle, 
@@ -110,45 +111,31 @@ export default function DashboardView({
   
   if (isLoading) {
     return (
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-36 sm:pb-32 space-y-4 select-none">
+      <div className="flex-1 overflow-y-auto px-3 sm:px-4 pt-4 pb-36 sm:pb-32 space-y-5 select-none">
         {/* Shimmer Welcoming Card */}
-        <div className="relative rounded-lg bg-[var(--nb-surface)] p-4 border-2 border-[var(--nb-ink)] overflow-hidden animate-pulse">
-          <div className="flex items-center justify-between gap-3.5">
-            <div className="flex items-center gap-3.5 min-w-0 flex-1">
-              <div className="w-13 h-13 rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)]" />
-              <div className="flex-1 min-w-0 space-y-2">
-                <div className="h-4.5 w-36 bg-surface-accent rounded-md" />
-                <div className="flex items-center gap-1.5">
-                  <div className="h-4 w-16 bg-surface-accent rounded-lg" />
-                  <div className="h-4 w-20 bg-surface-accent/60 rounded-lg" />
-                  <div className="h-4 w-24 bg-surface-accent/60 rounded-lg" />
-                </div>
+        <div className="relative rounded-2xl bg-[var(--nb-surface)] p-5 border border-black/10 shadow-[var(--shadow-hard-sm)] overflow-hidden">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-xl mx-skeleton border border-black/10 flex-shrink-0" />
+            <div className="flex-1 min-w-0 space-y-2.5">
+              <div className="h-3 w-24 mx-skeleton rounded" />
+              <div className="h-7 w-48 mx-skeleton rounded-md" />
+              <div className="flex items-center gap-2">
+                <div className="h-5 w-16 mx-skeleton rounded-full" />
+                <div className="h-5 w-24 mx-skeleton rounded-full" />
               </div>
             </div>
-            <div className="hidden sm:block w-10 h-10 rounded-xl bg-surface-accent/60" />
           </div>
         </div>
 
-        {/* Shimmer Upcoming Events Carousel */}
-        <div>
-          <div className="flex justify-between items-center mb-2.5">
-            <div className="h-3 w-28 bg-surface-accent rounded animate-pulse" />
-            <div className="h-3 w-12 bg-surface-accent/60 rounded animate-pulse" />
-          </div>
-          <div className="flex gap-3.5 overflow-x-auto pb-2 scrollbar-none">
-            {[1, 2].map((i) => (
-              <div key={i} className="w-[240px] flex-shrink-0 bg-[var(--nb-surface)] rounded-lg border-2 border-[var(--nb-ink)] overflow-hidden animate-pulse">
-                <div className="h-24 bg-surface-accent" />
-                <div className="p-3 space-y-2">
-                  <div className="h-3.5 w-3/4 bg-surface-accent rounded" />
-                  <div className="flex justify-between items-center pt-1">
-                    <div className="h-2.5 w-16 bg-surface-accent/60 rounded" />
-                    <div className="h-3 w-16 bg-surface-accent/60 rounded" />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+        {/* Shimmer 2x2 / 4-col KPI Bento Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 rounded-xl bg-[var(--nb-surface)] border border-black/10 shadow-[var(--shadow-hard-sm)] p-3.5 flex flex-col justify-between">
+              <div className="h-3 w-20 mx-skeleton rounded" />
+              <div className="h-9 w-14 mx-skeleton rounded" />
+              <div className="h-2.5 w-24 mx-skeleton rounded" />
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -178,126 +165,207 @@ export default function DashboardView({
     .slice(0, 3);
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 pt-4 pb-4 space-y-5 bg-[var(--nb-bg)] text-[var(--nb-content)]">
+    <div className="flex-1 overflow-y-auto px-3 sm:px-4 pt-4 pb-6 space-y-6 bg-transparent text-[var(--nb-content)]">
 
-      {/* ── WELCOME HERO STRIP (BOLD DYNAMIC MULTI-TENANT BRAND BLOCK) ── */}
-      <div
-        className="flex items-center gap-4 p-4 sm:p-5 rounded-lg nb-tenant-hero"
-      >
-        {/* Avatar */}
-        <div className="relative flex-shrink-0">
-          <div
-            className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-[var(--nb-surface-accent)]"
-          >
-            <img
-              src={user.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${user.rollNumber || user.uid}`}
-              alt={user.name}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          {/* Online dot */}
-          <span
-            className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center"
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--nb-surface)]" />
-          </span>
-        </div>
+      {/* ── CULTVIBE × HYPERACTIVE HERO + BENTO KPI COMPOSITION ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Welcome Hero Card (7 cols on desktop) */}
+        <div
+          className="lg:col-span-7 relative overflow-hidden rounded-[28px] p-5 sm:p-6 nb-tenant-hero flex flex-col justify-between gap-5"
+        >
+          <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="relative flex-shrink-0">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-white shadow-md">
+                  <img
+                    src={user.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${user.rollNumber || user.uid}`}
+                    alt={user.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <span
+                  className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white"
+                  title="Active Session"
+                />
+              </div>
 
-        {/* Text */}
-        <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs font-extrabold tracking-wider uppercase opacity-90" style={{ color: 'var(--tenant-hero-fg)' }}>
-            GOOD {new Date().getHours() < 12 ? 'MORNING' : new Date().getHours() < 18 ? 'AFTERNOON' : 'EVENING'}
-          </p>
-          <h2
-            className="nb-headline leading-none truncate"
-            style={{ fontSize: 'clamp(1.5rem, 5vw, 2.2rem)', color: 'var(--tenant-hero-fg)' }}
-          >
-            {user.name}!
-          </h2>
-          {/* Badge row */}
-          <div className="flex items-center gap-2 flex-wrap mt-2">
-            <span className={`nb-pill-${user.role === 'admin' ? 'coral' : user.role === 'associate' ? 'purple' : 'blue'} text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-bold text-white border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]`}>
-              {user.role === 'admin' ? <ShieldCheck className="w-3 h-3 text-white" /> : user.role === 'associate' ? <Award className="w-3 h-3 text-white" /> : <GraduationCap className="w-3 h-3 text-white" />}
-              {user.role.toUpperCase()}
-            </span>
-            {user.rollNumber && (
-              <span className="nb-pill-green text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-mono font-bold text-neutral-900 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                <Hash className="w-3 h-3 text-neutral-900" />
-                {user.rollNumber}
+              <div className="min-w-0">
+                <p
+                  className="font-mono text-[10px] font-bold tracking-wider uppercase opacity-80 mb-1"
+                  style={{ color: 'var(--tenant-hero-fg)' }}
+                >
+                  Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 18 ? 'Afternoon' : 'Evening'}
+                </p>
+                <h2
+                  className="mx-display leading-tight truncate"
+                  style={{ fontSize: 'clamp(1.65rem, 5.5vw, 2.5rem)', color: 'var(--tenant-hero-fg)' }}
+                >
+                  Hello, {user.name.split(' ')[0]}!
+                </h2>
+                <p
+                  className="text-xs font-medium opacity-75 truncate mt-0.5"
+                  style={{ color: 'var(--tenant-hero-fg)' }}
+                >
+                  {user.name}
+                </p>
+              </div>
+            </div>
+
+            {activeTenant?.shortCode && (
+              <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[10px] font-bold uppercase tracking-wider flex-shrink-0">
+                {activeTenant.shortCode}
               </span>
             )}
-            {user.role === 'student' && (user.year || user.section) ? (
-              <span className="nb-pill-pink text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-bold text-white border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                <BookOpen className="w-3 h-3 text-white" />
-                {user.year}{user.section ? ` · SEC ${user.section}` : ''}
-              </span>
-            ) : user.position ? (
-              <span className="nb-pill-cyan text-[10px] px-2 py-0.5 rounded flex items-center gap-1 font-bold text-neutral-900 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)]">
-                <Award className="w-3 h-3 text-neutral-900" />
-                {user.position}
-              </span>
-            ) : null}
           </div>
+
+          {/* Identity Pills & Quick Shortcuts */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/10">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className={`nb-pill-${user.role === 'admin' ? 'coral' : user.role === 'associate' ? 'purple' : 'blue'} text-[10px] px-2.5 py-1 rounded-full flex items-center gap-1 font-bold text-white`}>
+                {user.role === 'admin' ? <ShieldCheck className="w-3 h-3 text-white" /> : user.role === 'associate' ? <Award className="w-3 h-3 text-white" /> : <GraduationCap className="w-3 h-3 text-white" />}
+                {user.role.toUpperCase()}
+              </span>
+              {user.rollNumber && (
+                <span className="px-2.5 py-1 rounded-full bg-white/85 text-[#0B0B0D] flex items-center gap-1 font-mono text-[10px] font-bold">
+                  <Hash className="w-3 h-3" />
+                  {user.rollNumber}
+                </span>
+              )}
+              {user.role === 'student' && (user.year || user.section) ? (
+                <span className="px-2.5 py-1 rounded-full bg-black/10 flex items-center gap-1 font-semibold text-[10px]" style={{ color: 'var(--tenant-hero-fg)' }}>
+                  <BookOpen className="w-3 h-3" />
+                  {user.year}{user.section ? ` · Sec ${user.section}` : ''}
+                </span>
+              ) : user.position ? (
+                <span className="px-2.5 py-1 rounded-full bg-black/10 flex items-center gap-1 font-semibold text-[10px]" style={{ color: 'var(--tenant-hero-fg)' }}>
+                  <Award className="w-3 h-3" />
+                  {user.position}
+                </span>
+              ) : null}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('events')}
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[10px] font-bold uppercase active:scale-95 transition-transform cursor-pointer"
+            >
+              <span>Explore Arena</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* 2x2 Hyperactive Colour-Blocked KPI Bento Grid (5 cols on desktop) */}
+        <div className="lg:col-span-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => onNavigate('events')}
+            className="nb-card-blue p-4 rounded-[22px] flex flex-col justify-between text-left cursor-pointer transition-transform hover:-translate-y-0.5 active:scale-95 select-none min-h-[112px]"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span className="font-mono text-[10px] font-bold tracking-wider text-white/90 uppercase">Events</span>
+              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                <Calendar className="w-4 h-4 text-white" />
+              </div>
+            </div>
+            <div>
+              <div className="mx-metric text-3xl sm:text-4xl text-white">{events.length}</div>
+              <span className="text-[10px] font-semibold text-white/80 font-mono">Campus Arena →</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('events')}
+            className="nb-card-green p-4 rounded-[22px] flex flex-col justify-between text-left cursor-pointer transition-transform hover:-translate-y-0.5 active:scale-95 select-none min-h-[112px]"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span className="font-mono text-[10px] font-bold tracking-wider text-[#DAFB71]/90 uppercase">My Passes</span>
+              <div className="w-8 h-8 rounded-full bg-[#DAFB71]/15 flex items-center justify-center">
+                <CheckCircle2 className="w-4 h-4 text-[#DAFB71]" />
+              </div>
+            </div>
+            <div>
+              <div className="mx-metric text-3xl sm:text-4xl text-[#DAFB71]">{myRegs.length}</div>
+              <span className="text-[10px] font-semibold text-white/75 font-mono">Registered →</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('announcements')}
+            className="nb-card-coral p-4 rounded-[22px] flex flex-col justify-between text-left cursor-pointer transition-transform hover:-translate-y-0.5 active:scale-95 select-none min-h-[112px]"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span className="font-mono text-[10px] font-bold tracking-wider text-white/90 uppercase">Notices</span>
+              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                <Volume2 className="w-4 h-4 text-white" />
+              </div>
+            </div>
+            <div>
+              <div className="mx-metric text-3xl sm:text-4xl text-white">{announcements.length}</div>
+              <span className="text-[10px] font-semibold text-white/80 font-mono">Bulletins →</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById('wall-of-champions');
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            }}
+            className="nb-card-purple p-4 rounded-[22px] flex flex-col justify-between text-left cursor-pointer transition-transform hover:-translate-y-0.5 active:scale-95 select-none min-h-[112px]"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span className="font-mono text-[10px] font-bold tracking-wider text-white/90 uppercase">Champions</span>
+              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                <Trophy className="w-4 h-4 text-white" />
+              </div>
+            </div>
+            <div>
+              <div className="mx-metric text-3xl sm:text-4xl text-white">{winners.length}</div>
+              <span className="text-[10px] font-semibold text-white/80 font-mono">Wall of Fame →</span>
+            </div>
+          </button>
         </div>
       </div>
 
-      {/* ── 4-CARD BOLD COLOR STATS GRID ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div 
-          onClick={() => onNavigate('events')}
-          className="nb-card-blue p-3.5 rounded-lg flex flex-col justify-between cursor-pointer transition-transform hover:-translate-y-0.5 select-none"
+      {/* ── HYPERACTIVE-INSPIRED UPCOMING EVENT SPOTLIGHT ── */}
+      {upcomingEvents.length > 0 && (
+        <div
+          onClick={() => onSelectEvent(upcomingEvents[0])}
+          className="mx-panel p-3 sm:p-4 flex items-center justify-between gap-3 cursor-pointer hover:-translate-y-0.5 transition-transform bg-[var(--nb-surface)]"
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10px] font-black tracking-wider text-white uppercase">TOTAL EVENTS</span>
-            <Calendar className="w-4 h-4 text-white stroke-[2.5]" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border border-black/10 bg-[var(--nb-surface-accent)] flex-shrink-0">
+              <img
+                src={upcomingEvents[0].posterImage}
+                alt={upcomingEvents[0].title}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1 font-mono text-[9.5px] font-black uppercase tracking-wider text-[var(--nb-accent)]">
+                <Sparkles className="w-3 h-3" />
+                NEXT UPCOMING • {upcomingEvents[0].date}
+              </span>
+              <h4 className="mx-display text-lg sm:text-xl text-[var(--nb-content)] truncate mt-0.5">
+                {upcomingEvents[0].title}
+              </h4>
+              <p className="font-mono text-[10px] font-bold text-[var(--nb-secondary)] truncate">
+                {upcomingEvents[0].venue}
+              </p>
+            </div>
           </div>
-          <div className="nb-headline text-2xl sm:text-3xl text-white">{events.length}</div>
-          <span className="text-[10px] font-bold text-white mt-1 uppercase font-mono tracking-wider">Campus Events →</span>
+          <span className="mx-circle-cta" aria-hidden="true">
+            <ArrowUpRight className="w-5 h-5 stroke-[2.5]" />
+          </span>
         </div>
+      )}
 
-        <div 
-          onClick={() => onNavigate('events')}
-          className="nb-card-green p-3.5 rounded-lg flex flex-col justify-between cursor-pointer transition-transform hover:-translate-y-0.5 select-none"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10px] font-black tracking-wider text-white uppercase">REGISTERED</span>
-            <CheckCircle2 className="w-4 h-4 text-white stroke-[2.5]" />
-          </div>
-          <div className="nb-headline text-2xl sm:text-3xl text-white">{myRegs.length}</div>
-          <span className="text-[10px] font-bold text-white mt-1 uppercase font-mono tracking-wider">My Passes →</span>
-        </div>
-
-        <div 
-          onClick={() => onNavigate('announcements')}
-          className="nb-card-coral p-3.5 rounded-lg flex flex-col justify-between cursor-pointer transition-transform hover:-translate-y-0.5 select-none"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10px] font-black tracking-wider text-white uppercase">NOTICES</span>
-            <Volume2 className="w-4 h-4 text-white stroke-[2.5]" />
-          </div>
-          <div className="nb-headline text-2xl sm:text-3xl text-white">{announcements.length}</div>
-          <span className="text-[10px] font-bold text-white mt-1 uppercase font-mono tracking-wider">Bulletins →</span>
-        </div>
-
-        <div 
-          onClick={() => {
-            const el = document.getElementById('wall-of-champions');
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-          }}
-          className="nb-card-purple p-3.5 rounded-lg flex flex-col justify-between cursor-pointer transition-transform hover:-translate-y-0.5 select-none"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-mono text-[10px] font-black tracking-wider text-white uppercase">CHAMPIONS</span>
-            <Trophy className="w-4 h-4 text-white stroke-[2.5]" />
-          </div>
-          <div className="nb-headline text-2xl sm:text-3xl text-white">{winners.length}</div>
-          <span className="text-[10px] font-bold text-white mt-1 uppercase font-mono tracking-wider">Wall of Fame →</span>
-        </div>
-      </div>
-
-      {/* â”€â”€ WALL OF CHAMPIONS â”€â”€ */}
+      {/* ── WALL OF CHAMPIONS ── */}
       <div id="wall-of-champions" className="space-y-3">
         {/* Section header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -344,7 +412,7 @@ export default function DashboardView({
                 type="text"
                 value={winnerSearch}
                 onChange={(e) => setWinnerSearch(e.target.value)}
-                placeholder="Search by name, roll no, eventâ€¦"
+                placeholder="Search by name, roll no, event..."
                 className="nb-input !pl-9 !pr-8 text-[13px] py-2"
               />
               {winnerSearch && (
@@ -362,10 +430,10 @@ export default function DashboardView({
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
               {[
                 { id: 'all', label: 'All' },
-                { id: '1st', label: 'ðŸ† 1st' },
-                { id: '2nd', label: 'ðŸ¥ˆ 2nd' },
-                { id: '3rd', label: 'ðŸ¥‰ 3rd' },
-                { id: 'Special', label: 'ðŸŒŸ Special' },
+                { id: '1st', label: '🏆 1st' },
+                { id: '2nd', label: '🥈 2nd' },
+                { id: '3rd', label: '🥉 3rd' },
+                { id: 'Special', label: '🌟 Special' },
               ].map(f => (
                 <button
                   key={f.id}
@@ -390,7 +458,7 @@ export default function DashboardView({
             className="p-8 sm:p-10 text-center rounded-xl bg-[var(--nb-surface)] relative overflow-hidden"
             style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard)' }}
           >
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full nb-pill-purple text-white text-[10px] font-mono font-bold tracking-wider uppercase border-1.5 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full nb-pill-purple text-white text-[10px] font-mono font-bold tracking-wider uppercase border-1.5 border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
               <span>★ PODIUM SPOTLIGHT ★</span>
             </div>
 
@@ -476,15 +544,15 @@ export default function DashboardView({
           };
 
           return (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-3 px-3 pb-2 scrollbar-none sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 md:grid-cols-3">
               {filteredWinners.map((winner) => {
                 const rs = rankStyle(winner.position);
                 return (
                   <div
                     key={winner.winnerId}
                     onClick={() => setWinnerToView(winner)}
-                    className="nb-card flex flex-col justify-between cursor-pointer group"
-                    style={{ borderTop: rs.borderTop, borderLeft: '2px solid var(--nb-ink)', borderRight: '2px solid var(--nb-ink)', borderBottom: '2px solid var(--nb-ink)' }}
+                    className="nb-card w-[272px] sm:w-auto flex-shrink-0 snap-start flex flex-col justify-between cursor-pointer group"
+                    style={{ borderTop: rs.borderTop }}
                   >
                     {/* Top row */}
                     <div className="flex items-center justify-between gap-2 mb-3">
@@ -604,13 +672,15 @@ export default function DashboardView({
       </div>
 
       {/* ── UPCOMING EVENTS ── */}
-      <div>
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="nb-headline text-sm" style={{ color: 'var(--nb-content)' }}>Upcoming Events</h3>
+      <div className="space-y-3">
+        <div className="flex justify-between items-center pb-1">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0047FF]" />
+            <h3 className="mx-display text-lg sm:text-xl text-[var(--nb-content)]">Upcoming Events</h3>
+          </div>
           <button
             onClick={() => onNavigate('events')}
-            className="nb-label flex items-center gap-1 cursor-pointer font-bold"
-            style={{ color: 'var(--nb-accent)' }}
+            className="min-h-[36px] px-3 py-1 rounded-full bg-[var(--nb-surface-accent)] font-mono text-[10px] font-bold uppercase flex items-center gap-1 cursor-pointer active:scale-95 transition-transform text-[var(--nb-content)]"
           >
             See All <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -624,17 +694,17 @@ export default function DashboardView({
             <p className="nb-body" style={{ color: 'var(--nb-secondary)' }}>No upcoming events listed right now.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-3 px-3 pb-2 scrollbar-none sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 md:grid-cols-3">
             {upcomingEvents.map((event) => {
               const isRegistered = myRegs.some(r => r.eventId === event.eventId);
               return (
                 <div
                   key={event.eventId}
                   onClick={() => onSelectEvent(event)}
-                  className="nb-card flex flex-col cursor-pointer group"
+                  className="nb-card w-[256px] sm:w-auto flex-shrink-0 snap-start flex flex-col cursor-pointer group"
                 >
                   {/* Poster */}
-                  <div className="relative -mx-4 -mt-4 mb-3 h-28 sm:h-32 overflow-hidden rounded-t-[7px]" style={{ marginLeft: '-1rem', marginRight: '-1rem', marginTop: '-1rem' }}>
+                  <div className="relative -mx-4.5 -mt-4.5 mb-3 h-32 overflow-hidden rounded-t-[20px]">
                     <img
                       src={event.posterImage}
                       alt={event.title}
@@ -642,7 +712,7 @@ export default function DashboardView({
                     />
                     {/* Category tag */}
                     <span
-                      className={`absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded font-mono font-bold border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
+                      className={`absolute top-2 left-2 text-[10px] px-2 py-0.5 rounded font-mono font-bold border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] uppercase ${
                         event.category === 'Workshops' ? 'nb-pill-blue' :
                         event.category === 'Hackathons' ? 'nb-pill-purple' :
                         event.category === 'Seminars' ? 'nb-pill-green' :
@@ -678,13 +748,15 @@ export default function DashboardView({
       </div>
 
       {/* ── LATEST BULLETINS ── */}
-      <div>
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="nb-headline text-sm" style={{ color: 'var(--nb-content)' }}>Latest Bulletins</h3>
+      <div className="space-y-3">
+        <div className="flex justify-between items-center pb-1">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#EE3D5A]" />
+            <h3 className="mx-display text-lg sm:text-xl text-[var(--nb-content)]">Latest Bulletins</h3>
+          </div>
           <button
             onClick={() => onNavigate('announcements')}
-            className="nb-label flex items-center gap-1 cursor-pointer font-bold"
-            style={{ color: 'var(--nb-accent)' }}
+            className="min-h-[36px] px-3 py-1 rounded-full bg-[var(--nb-surface-accent)] font-mono text-[10px] font-bold uppercase flex items-center gap-1 cursor-pointer active:scale-95 transition-transform text-[var(--nb-content)]"
           >
             All Bulletins <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -698,7 +770,7 @@ export default function DashboardView({
               className="nb-card flex gap-3 items-start cursor-pointer hover:bg-[var(--nb-surface-accent)] transition-colors"
             >
               <div
-                className={`w-8 h-8 rounded flex items-center justify-center flex-shrink-0 mt-0.5 border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] ${
+                className={`w-8 h-8 rounded flex items-center justify-center flex-shrink-0 mt-0.5 border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] ${
                   announce.category === 'Exam' ? 'nb-pill-coral' :
                   announce.category === 'Workshop' ? 'nb-pill-blue' :
                   announce.category === 'Result' ? 'nb-pill-green' :
@@ -709,7 +781,7 @@ export default function DashboardView({
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-baseline">
-                  <span className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
+                  <span className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] uppercase ${
                     announce.category === 'Exam' ? 'nb-pill-coral' :
                     announce.category === 'Workshop' ? 'nb-pill-blue' :
                     announce.category === 'Result' ? 'nb-pill-green' :
@@ -788,7 +860,7 @@ export default function DashboardView({
               />
               <div className="min-w-0">
                 <div className="text-xs font-bold truncate" style={{ color: 'var(--nb-content)' }}>{winnerToDelete.studentName}</div>
-                <div className="nb-label text-[10px]" style={{ color: 'var(--nb-secondary)' }}>{winnerToDelete.rollNumber} Â· {winnerToDelete.position}</div>
+                <div className="nb-label text-[10px]" style={{ color: 'var(--nb-secondary)' }}>{winnerToDelete.rollNumber} · {winnerToDelete.position}</div>
               </div>
             </div>
             <div className="flex items-center gap-2">

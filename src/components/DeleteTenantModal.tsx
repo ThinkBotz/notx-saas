@@ -155,13 +155,13 @@ export default function DeleteTenantModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="w-full max-w-xl bg-[var(--nb-surface)] border-2 border-[var(--nb-ink)] rounded-2xl shadow-[6px_6px_0_var(--nb-ink)] overflow-hidden flex flex-col max-h-[92vh]"
+        className="w-full max-w-xl bg-[var(--nb-surface)] border border-black/10 rounded-2xl shadow-[var(--shadow-hard-lg)] overflow-hidden flex flex-col max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Warning Indicator */}
-        <div className="p-4 sm:p-5 border-b-2 border-[var(--nb-ink)] bg-rose-500/10 flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-black/10 bg-rose-500/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-rose-500 text-white border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+            <div className="p-2.5 rounded-xl bg-rose-500 text-white border border-black/10 shadow-[var(--shadow-hard-sm)]">
               <Trash2 className="w-5 h-5" />
             </div>
             <div>
@@ -236,11 +236,11 @@ export default function DeleteTenantModal({
               {currentStep === 'impact' && (
                 <div className="space-y-4">
                   {/* Tenant Identity Card */}
-                  <div className="p-4 rounded-xl border-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] space-y-3">
+                  <div className="p-4 rounded-xl border border-black/10 bg-[var(--nb-surface-accent)] space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
                         <div 
-                          className="w-10 h-10 rounded-xl border-2 border-[var(--nb-ink)] flex items-center justify-center text-white font-black font-mono shadow-[2px_2px_0_var(--nb-ink)]"
+                          className="w-10 h-10 rounded-xl border border-black/10 flex items-center justify-center text-white font-black font-mono shadow-[var(--shadow-hard-sm)]"
                           style={{ background: themeConfig.accent }}
                         >
                           {(tenant.shortCode || tenant.name.substring(0, 3)).toUpperCase()}
@@ -267,7 +267,7 @@ export default function DeleteTenantModal({
                       Associated Fleet Resources to be Cascaded:
                     </div>
                     <div className="grid grid-cols-3 gap-2.5 text-center">
-                      <div className="p-3 rounded-xl border border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)]">
+                      <div className="p-3 rounded-xl border border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)]">
                         <Users className="w-4 h-4 mx-auto text-blue-500 mb-1" />
                         <div className="text-lg font-black font-display text-[var(--nb-content)]">
                           {stats ? stats.users : 0}
@@ -275,7 +275,7 @@ export default function DeleteTenantModal({
                         <div className="text-[10px] font-mono text-[var(--nb-secondary)] uppercase">User Profiles</div>
                       </div>
 
-                      <div className="p-3 rounded-xl border border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)]">
+                      <div className="p-3 rounded-xl border border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)]">
                         <Calendar className="w-4 h-4 mx-auto text-violet-500 mb-1" />
                         <div className="text-lg font-black font-display text-[var(--nb-content)]">
                           {stats ? stats.events : 0}
@@ -283,7 +283,7 @@ export default function DeleteTenantModal({
                         <div className="text-[10px] font-mono text-[var(--nb-secondary)] uppercase">Dept Events</div>
                       </div>
 
-                      <div className="p-3 rounded-xl border border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)]">
+                      <div className="p-3 rounded-xl border border-[var(--nb-ink)] bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)]">
                         <Ticket className="w-4 h-4 mx-auto text-emerald-500 mb-1" />
                         <div className="text-lg font-black font-display text-[var(--nb-content)]">
                           {stats ? stats.registrations : 0}
@@ -463,7 +463,7 @@ export default function DeleteTenantModal({
               {/* STEP 4: EXECUTING LIVE STEPS */}
               {currentStep === 'executing' && (
                 <div className="py-6 space-y-6 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border-2 border-rose-500 text-rose-500 flex items-center justify-center mx-auto shadow-[4px_4px_0_var(--nb-ink)] animate-pulse">
+                  <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border-2 border-rose-500 text-rose-500 flex items-center justify-center mx-auto shadow-[var(--shadow-hard)] animate-pulse">
                     <RefreshCw className="w-7 h-7 animate-spin" />
                   </div>
 
@@ -540,7 +540,7 @@ export default function DeleteTenantModal({
               {/* STEP 5: COMPLETED */}
               {currentStep === 'completed' && (
                 <div className="py-6 space-y-5 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mx-auto border-2 border-[var(--nb-ink)] shadow-[4px_4px_0_var(--nb-ink)] animate-in zoom-in-50 duration-200">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mx-auto border border-black/10 shadow-[var(--shadow-hard)] animate-in zoom-in-50 duration-200">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
 
@@ -572,7 +572,7 @@ export default function DeleteTenantModal({
         </div>
 
         {/* Modal Sticky Footer */}
-        <div className="p-4 sm:p-5 border-t-2 border-[var(--nb-ink)] bg-[var(--nb-surface-accent)]/60 flex items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-t border-black/10 bg-[var(--nb-surface-accent)]/60 flex items-center justify-between gap-3">
           {isDefaultTenant ? (
             <div className="w-full flex justify-end">
               <button
@@ -661,7 +661,7 @@ export default function DeleteTenantModal({
                   disabled={!isMatch || isDeleting}
                   className={`nb-btn py-2 px-5 text-xs font-black uppercase flex items-center gap-1.5 ${
                     isMatch && !isDeleting
-                      ? 'cursor-pointer bg-rose-600 text-white shadow-[2px_2px_0_var(--nb-ink)]' 
+                      ? 'cursor-pointer bg-rose-600 text-white shadow-[var(--shadow-hard-sm)]' 
                       : 'opacity-40 cursor-not-allowed bg-neutral-300 dark:bg-neutral-700'
                   }`}
                 >

@@ -96,60 +96,48 @@ export default function AnnouncementsView({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-[var(--nb-bg)] text-[var(--nb-content)]">
-      {/* Header and filters */}
-      <div className="px-4 pt-4 pb-3 space-y-3 flex-shrink-0 border-b border-[var(--nb-divider)] bg-[var(--nb-surface)]">
-        <div className="flex justify-between items-center gap-3">
-          <div>
-            <h3 className="nb-headline text-xl leading-none">Bulletin Board</h3>
-            <p className="nb-label text-[11px] mt-1 text-[var(--nb-secondary)]">Department &amp; Association Circulars</p>
+      {/* Compact Header and filters (CultVibe Electric Lime) */}
+      <div className="px-3.5 pt-3 pb-3 space-y-2 flex-shrink-0 bg-[#DAFB71] text-[#0B0B0D] rounded-b-[24px] shadow-[0_10px_24px_-6px_rgba(218,251,113,0.40)]">
+        <div className="flex justify-between items-center gap-2">
+          <div className="min-w-0">
+            <h3 className="mx-display text-xl sm:text-2xl leading-none truncate text-[#0B0B0D]">Bulletin Board</h3>
+            <p className="text-[11px] font-semibold mt-0.5 text-[#0B0B0D]/70 truncate">Department Circulars & Updates</p>
           </div>
           {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
             <button 
               onClick={() => setShowAddForm(true)}
-              className="nb-btn text-xs py-2 px-3.5 !min-h-[38px] cursor-pointer"
+              className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-sans text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition-transform cursor-pointer flex-shrink-0"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>Add Notice</span>
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>Add</span>
             </button>
           )}
         </div>
 
         {/* Search Bar */}
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-tertiary)]" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#52525B]" />
           <input 
             type="text" 
-            placeholder="Search circulars, titles, keywords..."
+            placeholder="Search circulars, keywords..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="nb-input !pl-10 text-xs !min-h-[40px] rounded-md"
+            className="w-full min-h-[38px] pl-9 pr-4 text-xs rounded-full bg-white text-[#0B0B0D] placeholder:text-[#71717A] shadow-sm focus:outline-none"
           />
         </div>
 
         {/* Categories Tab Bar */}
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none pt-0.5">
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
           {categories.map((cat) => {
             const isSelected = activeCategory === cat;
-            const getSelectedAnnounceCatClass = (category: string) => {
-              switch (category) {
-                case 'All': return 'nb-pill-yellow text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Notice': return 'nb-pill-cyan text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Exam': return 'nb-pill-coral text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Workshop': return 'nb-pill-blue text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'Result': return 'nb-pill-green text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                case 'News': return 'nb-pill-pink text-white border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-                default: return 'nb-pill-yellow text-neutral-900 border-2 border-[var(--nb-ink)] shadow-[2.5px_2.5px_0_var(--nb-ink)]';
-              }
-            };
-
             return (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`flex-shrink-0 text-xs font-mono font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-md transition-all cursor-pointer ${
+                className={`flex-shrink-0 min-h-[32px] text-[11px] font-sans font-bold px-3 py-1 rounded-full transition-all cursor-pointer ${
                   isSelected 
-                    ? getSelectedAnnounceCatClass(cat)
-                    : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border-1.5 border-[var(--nb-divider)] hover:border-[var(--nb-ink)] hover:text-[var(--nb-content)]'
+                    ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-sm'
+                    : 'bg-black/10 text-[#0B0B0D] hover:bg-black/15'
                 }`}
               >
                 {cat}
@@ -170,7 +158,7 @@ export default function AnnouncementsView({
             }}
           >
             {/* Top decorative badge */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full nb-pill-cyan text-neutral-900 text-[10px] font-mono font-bold tracking-wider uppercase border-1.5 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)]">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-4 rounded-full nb-pill-cyan text-neutral-900 text-[10px] font-mono font-bold tracking-wider uppercase border-1.5 border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
               <span>★ BULLETIN RADAR ★</span>
             </div>
 
@@ -229,7 +217,7 @@ export default function AnnouncementsView({
                 }}
               >
                 <div className="flex justify-between items-start gap-2">
-                  <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[1.5px_1.5px_0_var(--nb-ink)] uppercase ${
+                  <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] uppercase ${
                     item.category === 'Exam' 
                       ? 'nb-pill-coral' 
                       : item.category === 'Workshop' 
@@ -339,7 +327,7 @@ export default function AnnouncementsView({
               <button 
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+                className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
                 title="Close"
               >
                 <X className="w-4 h-4 stroke-[2.5]" />
@@ -439,7 +427,7 @@ export default function AnnouncementsView({
             <button 
               type="button"
               onClick={() => setActiveImage(null)}
-              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border-2 border-[var(--nb-ink)] shadow-[2px_2px_0_var(--nb-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
+              className="w-8 h-8 rounded-md bg-[var(--nb-surface)] text-[var(--nb-content)] hover:bg-[var(--nb-surface-accent)] flex items-center justify-center border border-black/10 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none cursor-pointer transition-all shrink-0"
               title="Close"
             >
               <X className="w-4 h-4 stroke-[2.5]" />

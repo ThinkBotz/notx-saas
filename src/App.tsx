@@ -597,7 +597,7 @@ export default function App() {
         <p className="nb-label mt-1" style={{ color: 'var(--nb-tertiary)' }}>
           {currentBranding.subtitle || 'Multi-Tenant Academic Association Platform'}
         </p>
-        <div className="mt-8 flex items-center gap-2 px-4 py-2 border border-[var(--nb-divider)] rounded-md bg-[var(--nb-surface)] shadow-[2px_2px_0_var(--nb-ink)]">
+        <div className="mt-8 flex items-center gap-2 px-4 py-2 border border-[var(--nb-divider)] rounded-md bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)]">
           <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'var(--nb-accent)' }} />
           <span className="nb-label font-mono font-bold text-xs" style={{ color: 'var(--nb-secondary)' }}>
             {brandName.toUpperCase()} • LOADING...
