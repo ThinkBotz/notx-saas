@@ -232,6 +232,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  touch-action: pan-x pan-y;
 }
 
 html {
@@ -241,6 +242,9 @@ html {
   padding: 0;
   overflow: hidden;
   background-color: var(--nb-bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: pan-x pan-y;
 }
 
 body {
@@ -259,7 +263,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-user-select: none;
   user-select: none;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   overscroll-behavior-y: none;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -294,7 +298,16 @@ select {
   -webkit-user-select: auto;
   user-select: auto;
   font-size: 16px;
+  touch-action: manipulation;
   /* Prevents auto-zoom on iOS Safari */
+}
+
+@media (max-width: 1024px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────

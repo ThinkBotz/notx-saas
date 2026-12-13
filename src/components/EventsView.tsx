@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Plus, Calendar, MapPin, Clock, Users, X, Check, Award, Download, Tag, FileText, Image as ImageIcon, ChevronLeft, ChevronRight, Sparkles, Layers, RotateCw, Lock, Unlock, CheckCircle, ShieldCheck, Zap, UserMinus, Ticket, GraduationCap } from 'lucide-react';
 import ImageUploader from './ImageUploader';
+import UserAvatar from './UserAvatar';
 import FlipCard from './FlipCard';
 import HoldButton from './HoldButton';
 import EventTicketModal from './EventTicketModal';
 import { fireConfetti } from '../utils/confetti';
 import { notifyUser } from '../utils/notify';
+import { isDeadlineExpired } from '../utils/dateUtils';
 import { UserProfile, DepartmentEvent, EventRegistration, IssuedCertificate, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS } from '../types';
 
 import { createEvent, createRegistration, updateRegistrationStatus, updateRegistrationTeamMembers, deleteRegistration, deleteCertificate, deleteEvent, updateEvent, subscribeToCertificates, generateBatchCertificatesForEvent, findUserForLogin, sendAppNotification } from '../firebase';
@@ -24,6 +26,7 @@ interface EventsViewProps {
   branding?: AppBranding;
   activeTenantId?: string;
   activeTenant?: Tenant | null;
+  isCertificatesEnabled?: boolean;
 }
 
 // Helper: Convert "10:00 AM" or "10:00" to 24h "10:00" or "14:00" for input[type="time"]
@@ -136,7 +139,8 @@ export default function EventsView({
   onMessageCoordinator,
   branding = DEFAULT_BRANDING,
   activeTenantId,
-  activeTenant
+  activeTenant,
+  isCertificatesEnabled = true
 }: EventsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [eventImageIdx, setEventImageIdx] = useState(0);
@@ -490,8 +494,24 @@ export default function EventsView({
     user.uid === 'user_admin_syed'
   );
 
+  const isStaffViewer = Boolean(
+    user.isSuperAdmin ||
+    SUPER_ADMIN_EMAILS.includes(user.email?.toLowerCase() || '') ||
+    ['admin', 'president', 'associate', 'coordinator'].includes(user.role)
+  );
+
+  const getEventRegCount = (ev?: DepartmentEvent | null): number => {
+    if (!ev) return 0;
+    const loadedCount = registrations.filter(r => r.eventId === ev.eventId).length;
+    if (!isStaffViewer && typeof ev.currentRegistrations === 'number') {
+      return Math.max(ev.currentRegistrations, loadedCount);
+    }
+    return loadedCount;
+  };
+
   // Participant list for currently selected event
   const eventRegistrations = selectedEvent ? registrations.filter(r => r.eventId === selectedEvent.eventId) : [];
+  const selectedEventTotalRegs = getEventRegCount(selectedEvent);
   const userRegistration = selectedEvent ? registrations.find(r => {
     if (r.eventId !== selectedEvent.eventId) return false;
     if (r.studentId === user.uid) return true;
@@ -506,12 +526,8 @@ export default function EventsView({
   const [isWithdrawing, setIsWithdrawing] = useState(false);
 
   // Capacity & Deadline validations
-  const isCapacityFull = Boolean(selectedEvent?.maxParticipants && selectedEvent.maxParticipants > 0 && eventRegistrations.length >= selectedEvent.maxParticipants);
-  const isDeadlinePassed = (() => {
-    if (!selectedEvent?.registrationDeadline) return false;
-    const deadline = new Date(selectedEvent.registrationDeadline);
-    return !isNaN(deadline.getTime()) && new Date() > deadline;
-  })();
+  const isCapacityFull = Boolean(selectedEvent?.maxParticipants && selectedEvent.maxParticipants > 0 && selectedEventTotalRegs >= selectedEvent.maxParticipants);
+  const isDeadlinePassed = isDeadlineExpired(selectedEvent?.registrationDeadline);
 
   // Registration Open/Close permissions & toggle helper
   const canToggleRegistration = (targetEvent?: DepartmentEvent | null): boolean => {
@@ -844,7 +860,7 @@ export default function EventsView({
               </button>
             </div>
 
-            {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageEvents)) && (
+            {(user.role === 'admin' || user.role === 'president' || (user.role === 'associate' && user.powers?.canManageEvents)) && (
               <button
                 onClick={openCreateForm}
                 className="min-h-[34px] px-3 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-sans text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition-transform cursor-pointer"
@@ -1010,7 +1026,7 @@ export default function EventsView({
                     return eDate.getMonth() === month && eDate.getFullYear() === year;
                   })
                   .map(e => {
-                    const regCount = registrations.filter(r => r.eventId === e.eventId).length;
+                    const regCount = getEventRegCount(e);
                     return (
                       <div
                         key={e.eventId}
@@ -1114,7 +1130,7 @@ export default function EventsView({
                 </button>
               )}
 
-              {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageEvents)) && (
+              {(user.role === 'admin' || user.role === 'president' || (user.role === 'associate' && user.powers?.canManageEvents)) && (
                 <button
                   type="button"
                   onClick={openCreateForm}
@@ -1139,7 +1155,7 @@ export default function EventsView({
                 }
                 return false;
               });
-              const regCount = registrations.filter(r => r.eventId === event.eventId).length;
+              const regCount = getEventRegCount(event);
 
               const isTeammate = myReg && user.rollNumber && myReg.studentId !== user.uid;
               const teammateObj = isTeammate && myReg ? myReg.teamMembers?.find(m => m.rollNumber?.toLowerCase() === user.rollNumber?.toLowerCase()) : null;
@@ -1295,6 +1311,14 @@ export default function EventsView({
                               Due: <strong className="text-[#DAFB71]">{event.registrationDeadline || 'Open'}</strong>
                             </span>
                             {myReg?.status === 'Attended' ? (() => {
+                              if (!isCertificatesEnabled) {
+                                return (
+                                  <span className="font-bold flex items-center gap-1 shrink-0 text-amber-300">
+                                    <Lock className="w-2.5 h-2.5" />
+                                    Certs Paused
+                                  </span>
+                                );
+                              }
                               const myCert = dbCertificates.find(c => c.eventId === event.eventId && (c.studentId === user.uid || (user.rollNumber && c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase())));
                               const isCertUnlocked = Boolean(myCert && myCert.status !== 'Revoked');
                               return (
@@ -1557,10 +1581,10 @@ export default function EventsView({
 
               {/* Real-time Seats & Capacity Progress Meter */}
               {(() => {
-                const modalRegs = registrations.filter(r => r.eventId === selectedEvent.eventId);
+                const currentCount = selectedEventTotalRegs;
                 const maxCap = selectedEvent.maxParticipants || 100;
-                const fillPercent = Math.min(100, Math.round((modalRegs.length / maxCap) * 100));
-                const spotsLeft = Math.max(0, maxCap - modalRegs.length);
+                const fillPercent = Math.min(100, Math.round((currentCount / maxCap) * 100));
+                const spotsLeft = Math.max(0, maxCap - currentCount);
                 const isHouseFull = spotsLeft === 0;
 
                 return (
@@ -1596,7 +1620,7 @@ export default function EventsView({
                     </div>
 
                     <div className="flex justify-between items-center text-[10.5px] font-mono text-[var(--nb-secondary)]">
-                      <span>✓ {modalRegs.length} Students Joined</span>
+                      <span>✓ {currentCount} Students Joined</span>
                       <span>Total Capacity: {maxCap}</span>
                     </div>
                   </div>
@@ -1637,8 +1661,9 @@ export default function EventsView({
                           style={{ border: '1px solid var(--nb-ink)' }}
                         >
                           <div className="flex items-center gap-2.5">
-                            <img
-                              src={coord.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${coord.rollNumber || coord.uid}`}
+                            <UserAvatar
+                              src={coord.profile_pic}
+                              name={coord.name}
                               alt={coord.name}
                               className="w-8 h-8 rounded bg-[var(--nb-surface-accent)] object-cover"
                             />
@@ -1762,7 +1787,7 @@ export default function EventsView({
                           Account: {user.isSuperAdmin ? 'Super Admin' : 'Admin'}
                         </span>
                         <span className="nb-tag font-mono text-[9px] font-bold uppercase bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
-                          Enrolled: {eventRegistrations.length}{selectedEvent.maxParticipants ? ` / ${selectedEvent.maxParticipants}` : ''}
+                          Enrolled: {selectedEventTotalRegs}{selectedEvent.maxParticipants ? ` / ${selectedEvent.maxParticipants}` : ''}
                         </span>
                       </div>
                     </div>
@@ -1865,6 +1890,22 @@ export default function EventsView({
                         )}
 
                         {userRegistration?.status === 'Attended' && (() => {
+                          if (!isCertificatesEnabled) {
+                            return (
+                              <div
+                                className="mt-3 w-full p-3 rounded text-left text-xs space-y-1"
+                                style={{ border: '1.5px solid var(--nb-ink)', backgroundColor: 'var(--nb-surface)' }}
+                              >
+                                <div className="flex items-center gap-1.5 font-bold text-xs">
+                                  <Lock className="w-4 h-4 text-amber-500 shrink-0" />
+                                  <span>E-Certificates Temporarily Paused</span>
+                                </div>
+                                <p className="text-[10px] text-[var(--nb-secondary)] leading-relaxed">
+                                  Department administration has paused certificate viewing and issuance. Check back soon.
+                                </p>
+                              </div>
+                            );
+                          }
                           const myCert = dbCertificates.find(c => c.eventId === selectedEvent.eventId && (c.studentId === user.uid || (user.rollNumber && c.rollNumber.toUpperCase() === user.rollNumber.toUpperCase())));
                           const isCertUnlocked = Boolean(myCert && myCert.status !== 'Revoked');
                           return (
@@ -2160,9 +2201,9 @@ export default function EventsView({
                         <button
                           type="button"
                           onClick={() => handleGenerateBatchInModal(selectedEvent.eventId)}
-                          disabled={isGeneratingBatch || !eventRegistrations.some(r => r.status === 'Attended')}
+                          disabled={!isCertificatesEnabled || isGeneratingBatch || !eventRegistrations.some(r => r.status === 'Attended')}
                           className="nb-btn px-3 py-1.5 text-[10px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-40"
-                          title="Generate batch certificates for all attended students of this event"
+                          title={isCertificatesEnabled ? "Generate batch certificates for all attended students of this event" : "Certificates are currently paused in Admin Settings"}
                         >
                           <Zap className={`w-3 h-3 ${isGeneratingBatch ? 'animate-spin' : ''}`} />
                           <span>{isGeneratingBatch ? 'Generating...' : '⚡ Generate Batch Certs'}</span>
@@ -2277,7 +2318,7 @@ export default function EventsView({
                 )}
 
               {/* ADMIN ACTIONS (EDIT / DELETE EVENT) */}
-              {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageEvents)) && (
+              {(user.role === 'admin' || user.role === 'president' || (user.role === 'associate' && user.powers?.canManageEvents)) && (
                 <div className="border-t border-[var(--nb-ink)]/20 pt-4 mt-3 flex flex-col gap-2">
                   <div
                     className="bg-[var(--nb-surface)] rounded-lg p-3.5 flex flex-col items-center text-center"
@@ -3100,8 +3141,9 @@ export default function EventsView({
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-8 h-8 rounded-xl bg-surface-accent overflow-hidden shrink-0 border border-divider">
-                            <img
-                              src={u.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${u.rollNumber || u.uid}`}
+                            <UserAvatar
+                              src={u.profile_pic}
+                              name={u.name}
                               alt=""
                               className="w-full h-full object-cover"
                             />

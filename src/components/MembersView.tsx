@@ -13,6 +13,7 @@ import {
   DEV_COLOR_PRESETS
 } from '../types';
 import { subscribeToPlatformDevConfig } from '../firebase';
+import UserAvatar from './UserAvatar';
 
 export { DEV_COLOR_PRESETS };
 
@@ -90,8 +91,9 @@ const LeaderMemberCard = ({ member }: { member: UserProfile }) => {
       <div 
         className="w-12 h-12 rounded-md overflow-hidden shrink-0 bg-[var(--nb-surface-accent)] mt-0.5"
       >
-        <img 
-          src={member.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${member.rollNumber || member.uid}`} 
+        <UserAvatar 
+          src={member.profile_pic} 
+          name={cleanName}
           alt={cleanName} 
           className="w-full h-full object-cover" 
         />
@@ -349,7 +351,7 @@ export default function MembersView({
                   u => (u.rollNumber && builder.rollNumber && u.rollNumber.toUpperCase() === builder.rollNumber.toUpperCase()) ||
                        (u.name && builder.name && u.name.toLowerCase().includes(builder.name.toLowerCase()))
                 );
-                const avatar = builder.profilePic || matchingUser?.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${builder.rollNumber || builder.name || idx}`;
+                const avatar = builder.profilePic || matchingUser?.profile_pic || '';
                 const email = builder.email || matchingUser?.email;
                 const linkedin = builder.linkedin || matchingUser?.linkedin;
                 const github = builder.github || (matchingUser as any)?.github;
@@ -371,8 +373,9 @@ export default function MembersView({
                     <div 
                       className="w-12 h-12 rounded-md overflow-hidden shrink-0 bg-[var(--nb-surface-accent)] mt-0.5"
                     >
-                      <img 
+                      <UserAvatar 
                         src={avatar} 
+                        name={builder.name}
                         alt={builder.name} 
                         className="w-full h-full object-cover" 
                       />
@@ -480,8 +483,9 @@ export default function MembersView({
                 <div 
                   className="w-12 h-12 rounded-md overflow-hidden shrink-0 bg-[var(--nb-surface-accent)] mt-0.5"
                 >
-                  <img 
-                    src={member.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${member.rollNumber || member.uid}`} 
+                  <UserAvatar 
+                    src={member.profile_pic} 
+                    name={member.name}
                     alt={member.name} 
                     className="w-full h-full object-cover" 
                   />
@@ -678,8 +682,9 @@ export default function MembersView({
                           <div 
                             className="w-11 h-11 rounded-md overflow-hidden shrink-0 bg-[var(--nb-surface)] mt-0.5"
                           >
-                            <img 
-                              src={member.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${member.rollNumber || member.uid}`} 
+                            <UserAvatar 
+                              src={member.profile_pic} 
+                              name={cleanName}
                               alt={cleanName} 
                               className="w-full h-full object-cover" 
                             />
@@ -870,8 +875,9 @@ export default function MembersView({
                     <div 
                       className="w-10 h-10 rounded overflow-hidden flex-shrink-0 bg-[var(--nb-surface-accent)]"
                     >
-                      <img 
-                        src={member.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${member.rollNumber || member.uid}`} 
+                      <UserAvatar 
+                        src={member.profile_pic} 
+                        name={displayName}
                         alt={member.name} 
                         className="w-full h-full object-cover" 
                       />

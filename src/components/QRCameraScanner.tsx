@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, CameraDevice } from 'html5-qrcode';
 import { Camera, Image, RefreshCw, AlertCircle, CheckCircle2, ScanLine } from 'lucide-react';
-import { fireConfetti } from '../utils/confetti';
 
 interface QRCameraScannerProps {
   onScan: (decodedText: string) => void;
@@ -111,9 +110,6 @@ export default function QRCameraScanner({ onScan, onError }: QRCameraScannerProp
         setLastScanned(decodedText);
         setIsFlashActive(true);
         setTimeout(() => setIsFlashActive(false), 400);
-        try {
-          fireConfetti(1600);
-        } catch (_) {}
         if (onScanRef.current) {
           onScanRef.current(decodedText);
         }
@@ -191,9 +187,6 @@ export default function QRCameraScanner({ onScan, onError }: QRCameraScannerProp
       setLastScanned(decodedResult);
       setIsFlashActive(true);
       setTimeout(() => setIsFlashActive(false), 400);
-      try {
-        fireConfetti(1600);
-      } catch (_) {}
       if (onScanRef.current) {
         onScanRef.current(decodedResult);
       }

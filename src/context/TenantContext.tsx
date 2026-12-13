@@ -39,3 +39,8 @@ export function useTenantContext(): TenantContextType {
   }
   return context;
 }
+
+/** Optional accessor for routes (e.g. public `/associates`) that render outside `TenantProvider`. */
+export function useOptionalTenantContext(): TenantContextType | null {
+  return useContext(TenantContext);
+}

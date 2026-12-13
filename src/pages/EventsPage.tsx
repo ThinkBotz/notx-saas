@@ -16,7 +16,8 @@ export default function EventsPage() {
     isDataLoading,
     activeTenantId,
     activeTenant,
-    currentBranding
+    currentBranding,
+    appConfig
   } = useTenantContext();
 
   const { eventId } = useParams<{ eventId?: string }>();
@@ -56,6 +57,7 @@ export default function EventsPage() {
       activeTenantId={activeTenantId}
       activeTenant={activeTenant}
       branding={currentBranding}
+      isCertificatesEnabled={appConfig?.isCertificatesEnabled ?? true}
     />
   );
 }

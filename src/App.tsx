@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { 
   Routes, 
   Route, 
@@ -43,6 +43,8 @@ import {
   getTenant
 } from './firebase';
 import { isSessionExpired, recordUserActivity, clearUserSession } from './utils/auth';
+import { getLocalDayDiff, getLocalTodayKey } from './utils/dateUtils';
+import { flushOfflineAttendanceQueue } from './utils/offlineQueue';
 
 import { PWAUpdateToast } from './components/PWAUpdateToast';
 import { GlobalNotificationToast } from './components/GlobalNotificationToast';
@@ -535,15 +537,37 @@ export default function App() {
     }
   };
 
-  const handleLoginSuccess = (user: UserProfile) => {
-    setCurrentUser(user);
-    localStorage.setItem('notx_user', JSON.stringify(user));
-    const targetTenant = user.tenantId || activeTenantId;
-    if (user.tenantId) {
-      setActiveTenantId(user.tenantId);
-      localStorage.setItem('notx_active_tenant', user.tenantId);
+  const activeTenantIdRef = useRef(activeTenantId);
+  activeTenantIdRef.current = activeTenantId;
+  const refreshAllDataRef = useRef(refreshAllData);
+  refreshAllDataRef.current = refreshAllData;
+
+  const handlePublicSelectTenant = useCallback((tId: string) => {
+    const cleanNext = (tId || '').trim();
+    if (!cleanNext) return;
+    if (cleanNext !== activeTenantIdRef.current) {
+      setActiveTenantId(cleanNext);
+      refreshAllDataRef.current(cleanNext);
     }
-    const isSuper = user.isSuperAdmin || SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase());
+  }, []);
+
+  const handlePublicRefreshUsers = useCallback(() => {
+    refreshAllDataRef.current(activeTenantIdRef.current);
+  }, []);
+
+  const handleLoginSuccess = (user: UserProfile) => {
+    const cleanUser = { ...user };
+    if (cleanUser.password) {
+      delete cleanUser.password;
+    }
+    setCurrentUser(cleanUser);
+    localStorage.setItem('notx_user', JSON.stringify(cleanUser));
+    const targetTenant = cleanUser.tenantId || activeTenantId;
+    if (cleanUser.tenantId) {
+      setActiveTenantId(cleanUser.tenantId);
+      localStorage.setItem('notx_active_tenant', cleanUser.tenantId);
+    }
+    const isSuper = cleanUser.isSuperAdmin || SUPER_ADMIN_EMAILS.includes(cleanUser.email.toLowerCase());
     const targetRoute = isSuper ? '/superadmin' : (targetTenant ? `/${targetTenant}` : '/');
     if (isSuper) {
       setIsOverseeingTenant(false);
@@ -551,7 +575,7 @@ export default function App() {
     } else {
       navigate(targetRoute);
     }
-    refreshAllData(targetTenant, user);
+    refreshAllData(targetTenant, cleanUser);
   };
 
   const handleLogout = async () => {
@@ -583,14 +607,32 @@ export default function App() {
       });
     };
 
-    const onOnline = () => {
+    const onOnline = async () => {
       void notifyUser({
         title: 'Back Online',
         message: 'Connection restored — syncing latest events & passes.',
         tone: 'emerald',
         durationMs: 3200,
       });
+      if (currentUser?.uid) {
+        const { syncedCount } = await flushOfflineAttendanceQueue();
+        if (syncedCount > 0) {
+          void notifyUser({
+            title: 'Offline Scans Synced',
+            message: `Synced ${syncedCount} offline attendance check-in(s) to database.`,
+            tone: 'lime',
+            durationMs: 4000,
+          });
+          refreshAllDataRef.current();
+        }
+      }
     };
+
+    if (currentUser?.uid && navigator.onLine) {
+      void flushOfflineAttendanceQueue().then(({ syncedCount }) => {
+        if (syncedCount > 0) refreshAllDataRef.current();
+      });
+    }
 
     const onOffline = () => {
       void notifyUser({
@@ -615,9 +657,7 @@ export default function App() {
   useEffect(() => {
     if (!currentUser?.uid || events.length === 0) return;
 
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const todayKey = todayStart.toISOString().split('T')[0];
+    const todayKey = getLocalTodayKey();
     const storageKey = `notx_reminders_${currentUser.uid}_${todayKey}`;
 
     let sentKeys: Record<string, boolean> = {};
@@ -636,19 +676,11 @@ export default function App() {
     const tid = activeTenantId || currentUser.tenantId || 'cse-aiml';
     let changed = false;
 
-    const getDayDiff = (dateStr?: string): number | null => {
-      if (!dateStr) return null;
-      const parsed = new Date(dateStr);
-      if (Number.isNaN(parsed.getTime())) return null;
-      const targetDay = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-      return Math.round((targetDay.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
-    };
-
     events.forEach((ev) => {
       if (ev.tenantId && tid && ev.tenantId.toLowerCase() !== tid.toLowerCase()) return;
 
       // 1. Reminder before Event Start (Today or Tomorrow for registered students)
-      const startDiff = getDayDiff(ev.date);
+      const startDiff = getLocalDayDiff(ev.date);
       const startKey = `start_${ev.eventId}`;
       if (registeredIds.has(ev.eventId) && startDiff !== null && (startDiff === 0 || startDiff === 1) && !sentKeys[startKey]) {
         sentKeys[startKey] = true;
@@ -666,7 +698,7 @@ export default function App() {
       }
 
       // 2. Registration Deadline Alert (Today or Tomorrow for unregistered students)
-      const deadlineDiff = getDayDiff(ev.registrationDeadline);
+      const deadlineDiff = getLocalDayDiff(ev.registrationDeadline);
       const deadlineKey = `deadline_${ev.eventId}`;
       if (
         !ev.isRegistrationClosed &&
@@ -759,6 +791,7 @@ export default function App() {
           initialId={verifyCertId}
           template={appConfig?.certificateTemplate}
           activeTenant={activeTenant}
+          isCertificatesEnabled={appConfig?.isCertificatesEnabled ?? true}
         />
       </React.Suspense>
     );
@@ -790,13 +823,10 @@ export default function App() {
           <LoginView 
             branding={currentBranding}
             activeTenantId={activeTenantId}
-            onSelectTenant={(tId) => {
-              setActiveTenantId(tId);
-              refreshAllData(tId);
-            }}
+            onSelectTenant={handlePublicSelectTenant}
             onLoginSuccess={handleLoginSuccess} 
             allUsers={allUsers}
-            refreshUsers={() => refreshAllData(activeTenantId)}
+            refreshUsers={handlePublicRefreshUsers}
           />
         </React.Suspense>
       </>

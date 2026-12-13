@@ -103,7 +103,7 @@ export default function AnnouncementsView({
             <h3 className="mx-display text-xl sm:text-2xl leading-none truncate text-[#0B0B0D]">Bulletin Board</h3>
             <p className="text-[11px] font-semibold mt-0.5 text-[#0B0B0D]/70 truncate">Department Circulars & Updates</p>
           </div>
-          {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
+          {(user.role === 'admin' || user.role === 'president' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
             <button 
               onClick={() => setShowAddForm(true)}
               className="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-sans text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition-transform cursor-pointer flex-shrink-0"
@@ -193,7 +193,7 @@ export default function AnnouncementsView({
                 </button>
               )}
 
-              {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
+              {(user.role === 'admin' || user.role === 'president' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
                 <button
                   type="button"
                   onClick={() => setShowAddForm(true)}
@@ -272,7 +272,7 @@ export default function AnnouncementsView({
                     <User className="w-3.5 h-3.5 text-[var(--nb-accent)] flex-shrink-0" />
                     <span className="truncate">By: <strong className="text-[var(--nb-content)] font-bold">{item.author}</strong></span>
                   </div>
-                  {(user.role === 'admin' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
+                  {(user.role === 'admin' || user.role === 'president' || (user.role === 'associate' && user.powers?.canManageAnnouncements)) && (
                     <div>
                       <HoldButton
                         size="sm"

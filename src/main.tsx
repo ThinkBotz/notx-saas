@@ -42,6 +42,26 @@ if (typeof window !== 'undefined') {
 // Initialize automatic PWA updates for iOS Home Screen, Android PWA/APK & browsers
 initPWAAutoUpdate();
 
+// Prevent pinch-zoom & double-tap zoom inside iOS standalone PWA and mobile WebViews/APKs
+if (typeof window !== 'undefined' && !(window as unknown as { __notxZoomLockInit?: boolean }).__notxZoomLockInit) {
+  (window as unknown as { __notxZoomLockInit?: boolean }).__notxZoomLockInit = true;
+  const preventGesture = (e: Event) => {
+    e.preventDefault();
+  };
+  document.addEventListener('gesturestart', preventGesture, { passive: false });
+  document.addEventListener('gesturechange', preventGesture, { passive: false });
+  document.addEventListener('gestureend', preventGesture, { passive: false });
+  document.addEventListener(
+    'touchmove',
+    (e: TouchEvent) => {
+      if (e.touches.length > 1 && e.cancelable) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <GlobalErrorBoundary>

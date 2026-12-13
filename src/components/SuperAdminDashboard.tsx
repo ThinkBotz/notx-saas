@@ -123,6 +123,7 @@ import ImageUploader from './ImageUploader';
 import { THEME_PRESETS, ThemePresetKey, TenantThemeConfig, resolveTenantTheme } from '../utils/themePresets';
 import ManagePlatformDevelopersModal from './ManagePlatformDevelopersModal';
 import DeleteTenantModal from './DeleteTenantModal';
+import UserAvatar from './UserAvatar';
 
 interface SuperAdminDashboardProps {
   currentUser: UserProfile;
@@ -1101,7 +1102,10 @@ export default function SuperAdminDashboard({
     >
       
       {/* ── 1. MASTER COMMAND HEADER ── */}
-      <header className="border-b border-black/10 bg-[var(--nb-surface)] sticky top-0 z-30 shadow-[var(--shadow-hard-sm)]">
+      <header
+        className="border-b border-black/10 bg-[var(--nb-surface)] sticky top-0 z-30 shadow-[var(--shadow-hard-sm)]"
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+      >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-[64px] py-2 flex items-center justify-between gap-2 sm:gap-3">
           {/* Logo & Operational Status */}
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
@@ -2120,7 +2124,6 @@ export default function SuperAdminDashboard({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {(platformDevConfig.members && platformDevConfig.members.length > 0 ? platformDevConfig.members : DEFAULT_PLATFORM_BUILDERS).map((builder, index) => {
                   const preset = builder.badgeColor && DEV_COLOR_PRESETS[builder.badgeColor] ? DEV_COLOR_PRESETS[builder.badgeColor] : DEV_COLOR_PRESETS.amber;
-                  const avatar = builder.profilePic || `https://api.dicebear.com/9.x/notionists/svg?seed=${builder.rollNumber || builder.name || index}`;
 
                   return (
                     <div 
@@ -2135,8 +2138,9 @@ export default function SuperAdminDashboard({
                         <div 
                           className="w-14 h-14 rounded-md overflow-hidden shrink-0 bg-[var(--nb-surface-accent)] mt-0.5"
                         >
-                          <img 
-                            src={avatar} 
+                          <UserAvatar 
+                            src={builder.profilePic} 
+                            name={builder.name}
                             alt={builder.name} 
                             className="w-full h-full object-cover" 
                           />

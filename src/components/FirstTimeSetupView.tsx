@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { UserProfile } from '../types';
 import { updateUserProfile, auth } from '../firebase';
 import { updatePassword } from 'firebase/auth';
 import { hashPassword, recordUserActivity } from '../utils/auth';
 import { notifyUser } from '../utils/notify';
+import ImageUploader from './ImageUploader';
+import UserAvatar, { DEFAULT_PROFILE_AVATAR_URL, isUploadedProfileImage } from './UserAvatar';
 import { Sparkles, Phone, ShieldCheck, Loader2, Eye, EyeOff, Lock, CheckCircle2, User, Mail } from 'lucide-react';
 
 interface FirstTimeSetupViewProps {
@@ -21,10 +23,16 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
   const [phone, setPhone] = useState(user.phone || '');
   const [year, setYear] = useState(user.year || '3rd Year');
   const [section, setSection] = useState(user.section || 'A');
+  const [profilePic, setProfilePic] = useState(isUploadedProfileImage(user.profile_pic) ? (user.profile_pic || '') : '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const uploadedPhotoInitial = useMemo(
+    () => (isUploadedProfileImage(profilePic) ? [profilePic.trim()] : []),
+    [profilePic]
+  );
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -85,6 +93,11 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
       if (phone && phone.trim()) updates.phone = phone.trim();
       if (year) updates.year = year;
       if (section && section.trim()) updates.section = section.trim().toUpperCase();
+      if (isUploadedProfileImage(profilePic)) {
+        updates.profile_pic = profilePic.trim();
+      } else if (!isUploadedProfileImage(user.profile_pic)) {
+        updates.profile_pic = DEFAULT_PROFILE_AVATAR_URL;
+      }
       
       await updateUserProfile(user.uid, updates);
       
@@ -108,7 +121,10 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
   };
 
   return (
-    <div className="h-full w-full bg-[var(--nb-bg)] mx-dot-grid flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div
+      className="h-full w-full bg-[var(--nb-bg)] mx-dot-grid flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      style={{ paddingTop: 'max(12px, env(safe-area-inset-top, 0px))' }}
+    >
       <div 
         className="w-full max-w-md mx-panel-layered p-5 sm:p-7 relative overflow-hidden my-auto"
       >
@@ -137,6 +153,33 @@ export default function FirstTimeSetupView({ user, onComplete }: FirstTimeSetupV
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isPasswordResetOnly && (
             <>
+              <div
+                className="p-3 rounded-xl bg-[var(--nb-surface-accent)] flex items-center gap-3.5"
+                style={{ border: '1.5px solid var(--nb-ink)' }}
+              >
+                <div
+                  className="w-16 h-16 rounded-full overflow-hidden shrink-0 bg-[#0B0B0D]"
+                  style={{ border: '2px solid var(--nb-ink)' }}
+                >
+                  <UserAvatar
+                    src={profilePic}
+                    name={fullName || user.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="nb-label text-[9px] text-[var(--nb-secondary)]">
+                    PROFILE PHOTO (OPTIONAL)
+                  </div>
+                  <ImageUploader
+                    maxFiles={1}
+                    buttonLabel="Upload Photo"
+                    initialImages={uploadedPhotoInitial}
+                    onUploadSuccess={(urls) => setProfilePic(urls[0] || '')}
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block nb-label text-[10px] text-[var(--nb-secondary)] mb-1">FULL NAME *</label>
                 <div className="relative">

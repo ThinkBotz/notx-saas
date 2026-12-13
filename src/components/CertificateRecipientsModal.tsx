@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { IssuedCertificate, CertificateTemplate, DEFAULT_CERTIFICATE_TEMPLATE, DepartmentEvent } from '../types';
 import CertificateCard from './CertificateCard';
+import UserAvatar from './UserAvatar';
 
 interface CertificateRecipientsModalProps {
   isOpen: boolean;
@@ -143,7 +144,6 @@ export const CertificateRecipientsModal: React.FC<CertificateRecipientsModalProp
             </div>
           ) : (
             filteredCerts.map((cert, index) => {
-              const seed = cert.studentName || cert.rollNumber || 'student';
               return (
                 <div 
                   key={cert.certificateId || index}
@@ -153,12 +153,16 @@ export const CertificateRecipientsModal: React.FC<CertificateRecipientsModalProp
                   {/* Student Info */}
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="relative shrink-0">
-                      <img 
-                        src={`https://api.dicebear.com/9.x/bottts/svg?seed=${encodeURIComponent(seed)}`}
-                        alt={cert.studentName}
-                        className="w-10 h-10 rounded bg-[var(--nb-surface-accent)] p-0.5 object-cover"
+                      <div
+                        className="w-10 h-10 rounded bg-[var(--nb-surface-accent)] overflow-hidden"
                         style={{ border: '1px solid var(--nb-ink)' }}
-                      />
+                      >
+                        <UserAvatar
+                          name={cert.studentName}
+                          alt={cert.studentName}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
                       <div 
                         className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center text-white"
                         style={{ border: '1px solid var(--nb-ink)' }}

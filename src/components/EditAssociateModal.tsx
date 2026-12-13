@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
-  X, Save, Upload, RefreshCw, AlertCircle, 
+  X, Save, RefreshCw, AlertCircle, 
   Trash2, UserPlus, Sparkles 
 } from 'lucide-react';
 import { AssociateMember } from '../types';
-import { uploadToCloudinary } from '../cloudinary';
 import { createAssociate, updateAssociate, deleteAssociate } from '../firebase';
+import ImageUploader from './ImageUploader';
+import UserAvatar, { DEFAULT_PROFILE_AVATAR_URL, isUploadedProfileImage } from './UserAvatar';
 
 interface EditAssociateModalProps {
   member?: AssociateMember | null;
@@ -37,27 +38,18 @@ export default function EditAssociateModal({
   const [responsibilities, setResponsibilities] = useState(member?.responsibilities || '');
   const [skills, setSkills] = useState(member?.skills || '');
   const [linkedin, setLinkedin] = useState(member?.linkedin || '');
-  const [profilePic, setProfilePic] = useState(member?.profile_pic || '');
+  const [profilePic, setProfilePic] = useState(
+    isUploadedProfileImage(member?.profile_pic) ? (member?.profile_pic || '') : ''
+  );
   
-  const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handlePhotoUpload = async (file: File) => {
-    if (!file) return;
-    setIsUploading(true);
-    setError(null);
-    try {
-      const url = await uploadToCloudinary(file);
-      setProfilePic(url);
-    } catch (err: any) {
-      console.error('Cloudinary photo upload failed:', err);
-      setError(err.message || 'Failed to upload photo to Cloudinary.');
-    } finally {
-      setIsUploading(false);
-    }
-  };
+  const uploadedPhotoInitial = useMemo(
+    () => (isUploadedProfileImage(profilePic) ? [profilePic.trim()] : []),
+    [profilePic]
+  );
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,7 +78,7 @@ export default function EditAssociateModal({
         responsibilities: responsibilities.trim(),
         skills: skills.trim(),
         linkedin: linkedin.trim(),
-        profile_pic: profilePic.trim(),
+        profile_pic: isUploadedProfileImage(profilePic) ? profilePic.trim() : DEFAULT_PROFILE_AVATAR_URL,
         created_at: member?.created_at || new Date().toISOString()
       };
 
@@ -122,8 +114,6 @@ export default function EditAssociateModal({
       setIsDeleting(false);
     }
   };
-
-  const previewAvatar = profilePic || `https://api.dicebear.com/9.x/notionists/svg?seed=${rollNumber || member?.id || 'assoc'}`;
 
   return (
     <div className="fixed inset-0 z-50 bg-neutral-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
@@ -163,11 +153,12 @@ export default function EditAssociateModal({
             </div>
           )}
 
-          {/* Photo & Cloudinary Uploader */}
+          {/* Photo & ImageUploader */}
           <div className="p-3.5 bg-neutral-100 rounded-lg border-2 border-neutral-950 flex flex-col sm:flex-row items-center gap-4">
-            <div className="w-20 h-24 rounded-md bg-neutral-200 border-2 border-neutral-950 shrink-0 overflow-hidden shadow-[var(--shadow-hard-sm)] relative">
-              <img 
-                src={previewAvatar} 
+            <div className="w-20 h-24 rounded-md bg-[#0B0B0D] border-2 border-neutral-950 shrink-0 overflow-hidden shadow-[var(--shadow-hard-sm)] relative">
+              <UserAvatar 
+                src={profilePic} 
+                name={name}
                 alt="Preview" 
                 className="w-full h-full object-cover" 
               />
@@ -179,47 +170,26 @@ export default function EditAssociateModal({
             <div className="flex-1 w-full space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-black uppercase text-neutral-600">
-                  OFFICIAL ID PHOTO (CLOUDINARY)
+                  OFFICIAL ID PHOTO (IMAGE UPLOADER)
                 </span>
-                {profilePic && (
+                {isUploadedProfileImage(profilePic) && (
                   <span className="font-mono text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded border border-emerald-400">
                     CUSTOM PHOTO SET
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="cursor-pointer">
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handlePhotoUpload(file);
-                    }}
-                    disabled={isUploading || isSaving}
-                  />
-                  <div className="inline-flex items-center gap-1.5 font-mono text-xs font-black px-3 py-1.5 rounded bg-amber-400 hover:bg-amber-500 text-neutral-950 border-2 border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer">
-                    {isUploading ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>UPLOADING TO CLOUDINARY...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>UPLOAD PHOTO (CLOUDINARY)</span>
-                      </>
-                    )}
-                  </div>
-                </label>
-              </div>
+              <ImageUploader
+                maxFiles={1}
+                buttonLabel="Upload Photo"
+                initialImages={uploadedPhotoInitial}
+                onUploadSuccess={(urls) => setProfilePic(urls[0] || '')}
+              />
 
               <div>
                 <input
                   type="text"
-                  value={profilePic}
+                  value={isUploadedProfileImage(profilePic) ? profilePic : ''}
                   onChange={(e) => setProfilePic(e.target.value)}
                   placeholder="Or enter direct image URL (https://res.cloudinary.com/...)"
                   className="w-full px-2.5 py-1.5 bg-white rounded border-2 border-neutral-950 font-mono text-xs focus:outline-none focus:border-amber-500"
@@ -399,7 +369,7 @@ export default function EditAssociateModal({
               </button>
               <button
                 type="submit"
-                disabled={isSaving || isUploading || isDeleting}
+                disabled={isSaving || isDeleting}
                 className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-amber-400 hover:bg-amber-500 text-neutral-950 font-mono text-xs font-black border-2 border-neutral-950 shadow-[var(--shadow-hard-sm)] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-50"
               >
                 {isSaving ? (

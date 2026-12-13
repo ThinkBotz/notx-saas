@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { EventWinner, UserProfile, Tenant } from '../types';
 import HoldButton from './HoldButton';
+import UserAvatar from './UserAvatar';
 
 interface WinnerDetailsModalProps {
   winner: EventWinner | null;
@@ -120,8 +121,9 @@ export default function WinnerDetailsModal({
               className="relative w-16 h-16 rounded overflow-hidden shrink-0 bg-[var(--nb-surface)]"
               style={{ border: '2px solid var(--nb-ink)' }}
             >
-              <img
-                src={winner.studentPhoto || `https://api.dicebear.com/9.x/notionists/svg?seed=${winner.rollNumber || winner.studentId}`}
+              <UserAvatar
+                src={winner.studentPhoto}
+                name={winner.studentName}
                 alt={winner.studentName}
                 className="w-full h-full object-cover"
               />

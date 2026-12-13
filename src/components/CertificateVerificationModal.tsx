@@ -24,6 +24,7 @@ interface CertificateVerificationModalProps {
   initialId?: string;
   template?: CertificateTemplate;
   activeTenant?: Tenant | null;
+  isCertificatesEnabled?: boolean;
 }
 
 export const CertificateVerificationModal: React.FC<CertificateVerificationModalProps> = ({
@@ -31,7 +32,8 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
   onClose,
   initialId = '',
   template = DEFAULT_CERTIFICATE_TEMPLATE,
-  activeTenant
+  activeTenant,
+  isCertificatesEnabled = true
 }) => {
   const [certIdInput, setCertIdInput] = useState(initialId);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -46,6 +48,13 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
     if (e) e.preventDefault();
     const cleanId = certIdInput.trim();
     if (!cleanId) return;
+
+    if (!isCertificatesEnabled) {
+      setErrorMsg('Department administration has temporarily paused certificate viewing and verification.');
+      setHasSearched(true);
+      setVerifiedCert(null);
+      return;
+    }
 
     setIsVerifying(true);
     setErrorMsg(null);

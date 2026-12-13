@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   Search,
   ArrowLeft,
@@ -19,7 +19,7 @@ import {
   getTenant 
 } from '../firebase';
 import { AssociateMember, Tenant, SUPER_ADMIN_EMAILS } from '../types';
-import { useTenantContext } from '../context/TenantContext';
+import { useOptionalTenantContext } from '../context/TenantContext';
 import AssociateIdCard from '../components/AssociateIdCard';
 import EditAssociateModal from '../components/EditAssociateModal';
 
@@ -40,12 +40,26 @@ const getExecutiveRank = (position?: string): number => {
 
 export default function AssociatesPage() {
   const { tenantId: routeTenantId } = useParams<{ tenantId?: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
 
-  // If accessed directly at /associates, default to 'auraml-aitk' or saved active tenant
-  const targetTenantId = (routeTenantId || localStorage.getItem('notx_active_tenant') || 'auraml-aitk').toLowerCase().trim();
+  const tenantContext = useOptionalTenantContext();
+  const currentUser = tenantContext?.currentUser ?? null;
 
-  const { currentUser } = useTenantContext();
+  const pathSegments = location.pathname.split('/').filter(Boolean);
+  const inferredPathTenant =
+    pathSegments.length >= 2 && (pathSegments[1].toLowerCase() === 'associates' || pathSegments[1].toLowerCase() === 'associate')
+      ? pathSegments[0]
+      : '';
+
+  // Resolve tenant cleanly whether rendered inside /:tenantId/associates or public /associates
+  const targetTenantId = (
+    routeTenantId ||
+    inferredPathTenant ||
+    tenantContext?.activeTenantId ||
+    localStorage.getItem('notx_active_tenant') ||
+    'auraml-aitk'
+  ).toLowerCase().trim();
 
   const [associates, setAssociates] = useState<AssociateMember[]>([]);
   const [tenant, setTenant] = useState<Tenant | null>(null);
@@ -206,7 +220,10 @@ export default function AssociatesPage() {
     >
 
       {/* 1. Industrial Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#FFFDF8] border-b-[3px] border-[#111111] px-4 sm:px-8 py-3.5 shadow-[var(--shadow-hard-sm)]">
+      <header
+        className="sticky top-0 z-40 bg-[#FFFDF8] border-b-[3px] border-[#111111] px-4 sm:px-8 pb-3.5 shadow-[var(--shadow-hard-sm)]"
+        style={{ paddingTop: 'max(14px, env(safe-area-inset-top, 0px))' }}
+      >
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
 
           {/* Left: Back / Brand */}

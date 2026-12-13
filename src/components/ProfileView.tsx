@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   User, Mail, Phone, Code, Award, Edit, Save, X, Eye, Lock, 
-  FileBadge, Calendar, Settings, ArrowRight, QrCode, 
-  MessageSquare, Camera, Sparkles, Grid, CheckCircle2, Clock, MapPin,
+  FileBadge, Calendar, Settings, ArrowRight, QrCode,
+  MessageSquare, Camera, Sparkles, CheckCircle2, Clock, MapPin,
   PhoneCall, Edit3, ShieldCheck, Users, Smartphone, RefreshCw, Copy, ExternalLink,
-  Upload, Shield, ChevronDown
+  Shield, ChevronDown
 } from 'lucide-react';
 import { checkForAppUpdates } from '../pwaUpdateManager';
 import { UserProfile, EventRegistration, DepartmentEvent, SupportInfo, DEFAULT_SUPPORT_INFO, CertificateTemplate, DEFAULT_CERTIFICATE_TEMPLATE, IssuedCertificate, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS } from '../types';
@@ -13,12 +13,12 @@ import {
   updateUserProfile,
   auth,
   subscribeToCertificates,
-  generateCertificateId
+  generateCertificateId,
+  createOrUpdateAdminAuthRecord
 } from '../firebase';
 import { GoogleAuthProvider, signInWithPopup, updatePassword } from 'firebase/auth';
-import { CRAFTWORK_SPECIAL_DATA_URL } from '../lib/craftworkAvatar';
-import { uploadToCloudinary } from '../cloudinary';
-import { AvatarGalleryModal } from './AvatarGalleryModal';
+import ImageUploader from './ImageUploader';
+import UserAvatar, { DEFAULT_PROFILE_AVATAR_URL, isUploadedProfileImage } from './UserAvatar';
 import EditSupportBoxModal from './EditSupportBoxModal';
 import CertificateRecipientsModal from './CertificateRecipientsModal';
 import CertificateVerificationModal from './CertificateVerificationModal';
@@ -104,33 +104,33 @@ export default function ProfileView({
   const [skills, setSkills] = useState(user.skills || '');
   const [linkedin, setLinkedin] = useState(user.linkedin || '');
   const [responsibilities, setResponsibilities] = useState(memberResponsibilities());
-  const [profilePic, setProfilePic] = useState(user.profile_pic || '');
-  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [profilePic, setProfilePic] = useState(isUploadedProfileImage(user.profile_pic) ? (user.profile_pic || '') : '');
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [updateMessage, setUpdateMessage] = useState<string | null>(null);
 
-  // Check if user is an associate, admin, or super admin (elevated roles get official Cloudinary photo upload)
-  const isElevatedRole = Boolean(
-    user.isSuperAdmin ||
-    user.role === 'admin' ||
-    user.role === 'president' ||
-    user.role === 'associate' ||
-    user.role === 'coordinator' ||
-    (user.email && SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase()))
+  const uploadedPhotoInitial = useMemo(
+    () => (isUploadedProfileImage(profilePic) ? [profilePic.trim()] : []),
+    [profilePic]
   );
 
-  const handleCloudinaryUpload = async (file: File) => {
-    if (!file) return;
-    setIsUploadingPhoto(true);
+  const handleProfilePhotoChange = async (urls: string[]) => {
+    const nextUrl = urls[0] || '';
+    const persistedUrl = nextUrl || DEFAULT_PROFILE_AVATAR_URL;
+    setProfilePic(nextUrl);
     try {
-      const url = await uploadToCloudinary(file);
-      setProfilePic(url);
+      await updateUserProfile(user.uid, { profile_pic: persistedUrl });
+      setUser({ ...user, profile_pic: persistedUrl });
+      refreshUsers();
+      void notifyUser({
+        title: nextUrl ? 'Profile Photo Updated' : 'Profile Photo Removed',
+        message: nextUrl
+          ? 'Your profile photo was uploaded via ImageUploader and saved.'
+          : 'Reverted to default profile avatar.',
+        tone: nextUrl ? 'emerald' : 'cobalt',
+      });
     } catch (err: any) {
-      console.error('Cloudinary photo upload error:', err);
-      alert(err.message || 'Failed to upload photo to Cloudinary.');
-    } finally {
-      setIsUploadingPhoto(false);
+      console.error('Profile photo update error:', err);
+      alert(err?.message || 'Failed to update profile photo.');
     }
   };
 
@@ -138,23 +138,6 @@ export default function ProfileView({
     window.matchMedia('(display-mode: standalone)').matches || 
     (window.navigator as unknown as { standalone?: boolean }).standalone === true
   );
-
-  // Craftwork / Userpic preset avatars
-  const seed = user.rollNumber || user.uid || 'notx';
-  const craftworkUserpics = [
-    { label: 'Craftwork Special', url: CRAFTWORK_SPECIAL_DATA_URL },
-    { label: 'Notionist 1', url: `https://api.dicebear.com/9.x/notionists/svg?seed=${seed}` },
-    { label: 'Notionist 2', url: `https://api.dicebear.com/9.x/notionists/svg?seed=${seed}-v2` },
-    { label: 'Lorelei', url: `https://api.dicebear.com/9.x/lorelei/svg?seed=${seed}` },
-    { label: 'Open Peeps', url: `https://api.dicebear.com/9.x/open-peeps/svg?seed=${seed}` },
-    { label: 'Avataaars', url: `https://api.dicebear.com/9.x/avataaars/svg?seed=${seed}` },
-    { label: 'Adventurer', url: `https://api.dicebear.com/9.x/adventurer/svg?seed=${seed}` },
-    { label: 'Micah', url: `https://api.dicebear.com/9.x/micah/svg?seed=${seed}` },
-    { label: 'Personas', url: `https://api.dicebear.com/9.x/personas/svg?seed=${seed}` },
-    { label: 'Bottts', url: `https://api.dicebear.com/9.x/bottts/svg?seed=${seed}` },
-    { label: 'Big Smile', url: `https://api.dicebear.com/9.x/big-smile/svg?seed=${seed}` },
-    { label: 'Miniavs', url: `https://api.dicebear.com/9.x/miniavs/svg?seed=${seed}` },
-  ];
   
   // Certificate view state & DB subscriptions
   const [activeCertEvent, setActiveCertEvent] = useState<DepartmentEvent | null>(null);
@@ -249,7 +232,7 @@ export default function ProfileView({
         section,
         skills,
         linkedin,
-        profile_pic: profilePic,
+        profile_pic: isUploadedProfileImage(profilePic) ? profilePic.trim() : DEFAULT_PROFILE_AVATAR_URL,
         ...(user.role !== 'student' ? { responsibilities } : {})
       };
 
@@ -259,7 +242,10 @@ export default function ProfileView({
           alert('New password must be at least 6 characters long.');
           return;
         }
-        if (auth.currentUser) {
+        const hasEmailPasswordProvider = Boolean(
+          auth.currentUser?.providerData?.some((p) => p.providerId === 'password')
+        );
+        if (auth.currentUser && hasEmailPasswordProvider) {
           try {
             await updatePassword(auth.currentUser, cleanPass);
           } catch (passErr: any) {
@@ -267,15 +253,26 @@ export default function ProfileView({
               alert('Security requirement: Please sign in again before changing your password.');
               return;
             }
-            console.error('Password update in Firebase Auth failed:', passErr);
-            alert('Failed to update password in authentication. Please re-authenticate and try again.');
-            return;
+            console.warn('Password update in Firebase Auth note:', passErr);
           }
         }
         // Securely hash and synchronize password to Firestore profile as well
         const hashed = await hashPassword(cleanPass);
         updates.password = hashed;
         updates.isFirstLogin = false;
+
+        if (user.role === 'admin' || user.isSuperAdmin) {
+          const cleanEmail = (user.email || '').trim().toLowerCase();
+          if (cleanEmail) {
+            await createOrUpdateAdminAuthRecord({
+              email: cleanEmail,
+              role: user.isSuperAdmin ? 'superadmin' : 'admin',
+              tenantId: activeTenantId || user.tenantId || '',
+              passwordHash: hashed,
+              updated_at: new Date().toISOString()
+            }).catch(console.warn);
+          }
+        }
       }
 
       await updateUserProfile(user.uid, updates);
@@ -301,8 +298,7 @@ export default function ProfileView({
     }
   };
 
-  const defaultAvatar = `https://api.dicebear.com/9.x/notionists/svg?seed=${user.rollNumber || user.uid}`;
-  const currentAvatar = isEditing ? (profilePic || defaultAvatar) : (user.profile_pic || defaultAvatar);
+  const currentAvatar = isEditing ? profilePic : (user.profile_pic || '');
 
   return (
     <div className="flex-1 overflow-y-auto px-3 sm:px-4 pt-4 pb-36 sm:pb-32 space-y-3.5 bg-transparent">
@@ -314,17 +310,23 @@ export default function ProfileView({
         <div className="relative pt-1 flex flex-col items-center">
           <button 
             type="button"
-            onClick={() => setIsEditing(true)}
+            onClick={() => {
+              setIsEditing(true);
+              setOpenSections((prev) => ({ ...prev, details: true }));
+            }}
             className="relative group cursor-pointer"
-            title="Click to edit profile & change avatar"
+            title="Click to edit profile & upload photo"
           >
             <div 
               className="w-24 h-24 rounded-full overflow-hidden p-1 bg-white shadow-lg"
             >
-              <img 
-                src={currentAvatar} 
-                alt={user.name} 
+              <UserAvatar
+                src={currentAvatar}
+                name={user.name}
+                rollNumber={user.rollNumber}
+                alt={user.name}
                 className="w-full h-full rounded-full object-cover transition-transform group-hover:scale-105"
+                fallbackTextClassName="text-2xl"
               />
             </div>
             <div 
@@ -375,7 +377,11 @@ export default function ProfileView({
       </div>
 
       {/* EXECUTIVE COMMAND CENTER QUICK LINK */}
-      {user.role !== 'student' && (
+      {(user.role === 'admin' ||
+        user.role === 'president' ||
+        user.role === 'coordinator' ||
+        user.isSuperAdmin ||
+        (user.role === 'associate' && user.powers?.canViewRegistrations)) && (
         <button 
           onClick={onOpenAdminPanel}
           className="w-full rounded-[22px] bg-[#0B0B0D] text-white py-3.5 px-4 text-xs font-bold flex items-center justify-between gap-2 shadow-md active:scale-[0.99] transition-transform cursor-pointer"
@@ -430,7 +436,10 @@ export default function ProfileView({
               <div className="flex gap-1.5">
                 <button 
                   type="button"
-                  onClick={() => setIsEditing(false)}
+                  onClick={() => {
+                    setProfilePic(isUploadedProfileImage(user.profile_pic) ? (user.profile_pic || '') : '');
+                    setIsEditing(false);
+                  }}
                   className="min-h-[36px] px-3 py-1 rounded-full bg-[var(--nb-surface-accent)] text-[var(--nb-content)] text-[11px] font-bold cursor-pointer"
                 >
                   Cancel
@@ -460,114 +469,31 @@ export default function ProfileView({
 
         {(openSections.details || isEditing) && (
           <div className="px-4 pb-4 pt-1 space-y-3 border-t border-[var(--nb-divider)]">
-        {/* Avatar Section: Elevated roles (Associates / Admins) get Cloudinary Photo Upload; Students get Avatar Models */}
-        {isEditing && isElevatedRole && (
+        {/* Profile Photo Upload (ImageUploader — available for all users) */}
+        {isEditing && (
           <div className="pb-3 border-b border-[var(--nb-ink)]/20 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="nb-label text-[10px] text-[var(--nb-accent)]">OFFICIAL PROFILE PHOTO (CLOUDINARY)</span>
-              <span className="text-[10px] font-mono font-bold bg-amber-400 text-neutral-950 px-2 py-0.5 rounded border border-black shadow-[var(--shadow-hard-sm)]">
-                {user.role?.toUpperCase() || 'ASSOCIATE'} PHOTO
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="nb-label text-[10px] text-[var(--nb-accent)]">PROFILE PHOTO (IMAGE UPLOADER)</span>
             </div>
-            
+
             <div className="p-3 bg-[var(--nb-surface-accent)] rounded-lg border border-black/10 space-y-2.5">
-              <label className="block cursor-pointer">
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleCloudinaryUpload(file);
-                  }}
-                  disabled={isUploadingPhoto}
-                />
-                <div className="nb-btn py-2.5 px-3 text-xs font-bold text-center flex items-center justify-center gap-2 cursor-pointer shadow-[var(--shadow-hard-sm)]">
-                  {isUploadingPhoto ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin text-[var(--nb-accent)]" />
-                      <span>Uploading to Cloudinary...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-4 h-4" />
-                      <span>Upload Official Photo from Device</span>
-                    </>
-                  )}
-                </div>
-              </label>
+              <ImageUploader
+                maxFiles={1}
+                buttonLabel="Upload Profile Photo"
+                initialImages={uploadedPhotoInitial}
+                onUploadSuccess={handleProfilePhotoChange}
+              />
 
               <div>
-                <label className="nb-label text-[9px] text-[var(--nb-secondary)] block mb-1">Or Photo URL (Cloudinary / Web)</label>
+                <label className="nb-label text-[9px] text-[var(--nb-secondary)] block mb-1">Or Photo URL (Optional)</label>
                 <input
                   type="text"
-                  value={profilePic}
+                  value={isUploadedProfileImage(profilePic) ? profilePic : ''}
                   onChange={(e) => setProfilePic(e.target.value)}
                   placeholder="https://res.cloudinary.com/..."
                   className="nb-input py-1 text-xs w-full font-mono"
                 />
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* Craftwork / Userpic Avatar Picker when Editing (Students only) */}
-        {isEditing && !isElevatedRole && (
-          <div className="pb-3 border-b border-[var(--nb-ink)]/20 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="nb-label text-[10px] text-[var(--nb-accent)]">CHOOSE AVATAR MODEL</span>
-              <button
-                type="button"
-                onClick={() => setIsGalleryOpen(true)}
-                className="nb-btn px-2.5 py-1 text-[10px] font-bold cursor-pointer"
-              >
-                <Grid className="w-3 h-3" />
-                Browse 120+ Models
-              </button>
-            </div>
-            
-            <div className="grid grid-cols-6 gap-2 pt-1">
-              {craftworkUserpics.map((pic) => {
-                const isSelected = profilePic === pic.url || (!profilePic && pic.url === defaultAvatar);
-                return (
-                  <button
-                    key={pic.label}
-                    type="button"
-                    onClick={() => setProfilePic(pic.url)}
-                    className="relative rounded-md overflow-hidden aspect-square transition-transform p-1 bg-[var(--nb-surface-accent)] cursor-pointer"
-                    style={{ 
-                      border: isSelected ? '2px solid var(--nb-accent)' : '1.5px solid var(--nb-ink)',
-                      transform: isSelected ? 'scale(1.05)' : 'none'
-                    }}
-                    title={pic.label}
-                  >
-                    <img src={pic.url} alt={pic.label} className="w-full h-full object-cover rounded" />
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="pt-2 flex items-center justify-between gap-2">
-              <div className="flex-1">
-                <label className="nb-label text-[9px] text-[var(--nb-secondary)] block mb-1">Custom Photo / Avatar URL</label>
-                <input
-                  type="text"
-                  value={profilePic}
-                  onChange={(e) => setProfilePic(e.target.value)}
-                  placeholder="https://..."
-                  className="nb-input py-1 text-xs w-full font-mono"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsGalleryOpen(true)}
-                className="mt-4 nb-btn-ghost py-1 px-2.5 text-xs font-semibold cursor-pointer"
-                style={{ border: '1.5px solid var(--nb-ink)' }}
-              >
-                <Sparkles className="w-3 h-3 text-[var(--nb-accent)]" />
-                Full Gallery
-              </button>
             </div>
           </div>
         )}
@@ -1529,15 +1455,7 @@ export default function ProfileView({
         initialId={verifyInitialId}
         template={certificateTemplate || DEFAULT_CERTIFICATE_TEMPLATE}
         activeTenant={activeTenant}
-      />
-
-      {/* Avatar Gallery Modal */}
-      <AvatarGalleryModal
-        isOpen={isGalleryOpen}
-        onClose={() => setIsGalleryOpen(false)}
-        onSelectAvatar={(url) => setProfilePic(url)}
-        currentUrl={profilePic || defaultAvatar}
-        userSeed={seed}
+        isCertificatesEnabled={isCertificatesEnabled}
       />
 
       {activeTicket && (

@@ -37,7 +37,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
     if (!album) return false;
     return Boolean(
       isAdminOrCoordinator || 
-      (album.uploadedBy && album.uploadedBy.toLowerCase() === user.name.toLowerCase())
+      (album.uploadedByUid && album.uploadedByUid === user.uid)
     );
   };
   
@@ -131,6 +131,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
         images,
         category,
         uploadedBy: user.name,
+        uploadedByUid: user.uid,
         createdAt: new Date().toISOString()
       };
       
@@ -965,7 +966,7 @@ export default function GalleryView({ user, albums, refreshData, activeTenantId 
                 </span>
                 
                 <ImageUploader 
-                  maxFiles={25} 
+                  maxFiles={Math.max(1, 25 - editImages.length)} 
                   onUploadSuccess={(urls) => {
                     setEditImages(prev => {
                       const combined = [...prev];

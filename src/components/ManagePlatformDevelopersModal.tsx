@@ -31,6 +31,8 @@ import {
   DEV_COLOR_PRESETS
 } from '../types';
 import { updatePlatformDevConfig } from '../firebase';
+import ImageUploader from './ImageUploader';
+import UserAvatar, { isUploadedProfileImage } from './UserAvatar';
 
 interface ManagePlatformDevelopersModalProps {
   isOpen: boolean;
@@ -489,15 +491,23 @@ export default function ManagePlatformDevelopersModal({
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-[11px] font-bold mb-1 text-[var(--nb-content)]">
-                        Custom Avatar URL (Optional - leaves blank to auto-use student profile picture or Dicebear avatar)
+                    <div className="space-y-2">
+                      <label className="block text-[11px] font-bold text-[var(--nb-content)]">
+                        Developer Profile Photo (Image Uploader or Optional URL)
                       </label>
+                      <ImageUploader
+                        maxFiles={1}
+                        buttonLabel="Upload Developer Photo"
+                        initialImages={isUploadedProfileImage(editingMember.profilePic) ? [editingMember.profilePic!.trim()] : []}
+                        onUploadSuccess={(urls) =>
+                          setEditingMember((prev) => (prev ? { ...prev, profilePic: urls[0] || '' } : prev))
+                        }
+                      />
                       <input
                         type="url"
-                        value={editingMember.profilePic || ''}
+                        value={isUploadedProfileImage(editingMember.profilePic) ? (editingMember.profilePic || '') : ''}
                         onChange={e => setEditingMember({ ...editingMember, profilePic: e.target.value })}
-                        placeholder="https://images.unsplash.com/... or Cloudinary URL"
+                        placeholder="https://res.cloudinary.com/... or https://..."
                         className="w-full px-2.5 py-1 text-xs bg-[var(--nb-bg)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] outline-none"
                       />
                     </div>
@@ -545,7 +555,6 @@ export default function ManagePlatformDevelopersModal({
                 ) : (
                   members.map((member, index) => {
                     const preset = DEV_COLOR_PRESETS[member.badgeColor || 'amber'] || DEV_COLOR_PRESETS.amber;
-                    const avatar = member.profilePic || `https://api.dicebear.com/9.x/notionists/svg?seed=${member.rollNumber || member.name || index}`;
 
                     return (
                       <div
@@ -565,7 +574,7 @@ export default function ManagePlatformDevelopersModal({
                             <div 
                               className="w-10 h-10 rounded overflow-hidden shrink-0 bg-[var(--nb-surface-accent)]"
                             >
-                              <img src={avatar} alt={member.name} className="w-full h-full object-cover" />
+                              <UserAvatar src={member.profilePic} name={member.name} alt={member.name} className="w-full h-full object-cover" />
                             </div>
                           </div>
 

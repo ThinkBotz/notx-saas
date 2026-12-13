@@ -102,8 +102,11 @@ import ResetAssociationModal from './ResetAssociationModal';
 import EditBrandingModal from './EditBrandingModal';
 import BrandLogo from './BrandLogo';
 import HoldButton from './HoldButton';
+import UserAvatar from './UserAvatar';
 import { AppBranding, DEFAULT_BRANDING } from '../types';
 import { hashPassword, verifyTicketSignature } from '../utils/auth';
+import { fireConfetti } from '../utils/confetti';
+import { flushOfflineAttendanceQueue, queueOfflineAttendance } from '../utils/offlineQueue';
 
 // Helper: Check if today is strictly before the event date (local date comparison)
 function isBeforeEventDate(eventDateStr?: string): boolean {
@@ -318,51 +321,24 @@ export default function AdminPanelView({
   }, [activeTenantIdResolved]);
 
   useEffect(() => {
-    const syncOfflineAttendanceQueue = async () => {
-      const queueKey = 'notx_offline_attendance_queue';
-      try {
-        const rawQueue = localStorage.getItem(queueKey);
-        if (!rawQueue) return;
-        const queue: Array<{ registrationId: string; status: 'Attended'; verifiedBy?: string }> = JSON.parse(rawQueue);
-        if (!queue || queue.length === 0) return;
-
-        const remainingQueue: typeof queue = [];
-        let syncedCount = 0;
-
-        for (const item of queue) {
-          try {
-            await updateRegistrationStatus(item.registrationId, item.status, item.verifiedBy);
-            syncedCount++;
-          } catch (e) {
-            remainingQueue.push(item);
-          }
-        }
-
-        if (remainingQueue.length > 0) {
-          localStorage.setItem(queueKey, JSON.stringify(remainingQueue));
-        } else {
-          localStorage.removeItem(queueKey);
-        }
-
-        if (syncedCount > 0) {
-          setFeedbackMsg(`Synced ${syncedCount} offline attendance check-ins to database!`);
-          setTimeout(() => setFeedbackMsg(''), 4000);
-          refreshData();
-        }
-      } catch (e) {
-        console.warn('Error processing offline attendance queue:', e);
+    const syncQueue = async () => {
+      const { syncedCount } = await flushOfflineAttendanceQueue();
+      if (syncedCount > 0) {
+        setFeedbackMsg(`Synced ${syncedCount} offline attendance check-ins to database!`);
+        setTimeout(() => setFeedbackMsg(''), 4000);
+        refreshData();
       }
     };
 
-    window.addEventListener('online', syncOfflineAttendanceQueue);
+    window.addEventListener('online', syncQueue);
     if (navigator.onLine) {
-      syncOfflineAttendanceQueue();
+      void syncQueue();
     }
 
     return () => {
-      window.removeEventListener('online', syncOfflineAttendanceQueue);
+      window.removeEventListener('online', syncQueue);
     };
-  }, []);
+  }, [refreshData]);
 
 
   const handleToggleCertificates = async (newVal?: boolean) => {
@@ -765,13 +741,14 @@ export default function AdminPanelView({
         .filter(ev => updatedAssignments.includes(ev.eventId))
         .map(ev => ev.title);
       const eventSummary = assignedNames.length > 0 ? assignedNames.join(', ') : 'None';
+      const targetTenant = coord.tenantId || activeTenantIdResolved || '';
       sendAppNotification({
-        tenantId: coord.tenantId || activeTenantIdResolved || '',
+        tenantId: targetTenant,
         userId: coord.uid,
         type: 'assignment',
         title: '📅 Event Assignments Updated',
         message: `Your coordinator responsibilities have been updated. Active events: ${eventSummary}.`,
-        link: '/admin',
+        link: targetTenant ? `/${targetTenant}/admin` : '/admin',
         metadata: { assignedEvents: updatedAssignments }
       }).catch(console.warn);
       refreshData();
@@ -835,23 +812,34 @@ export default function AdminPanelView({
       return;
     }
 
-    let csv = "Roll Number,Name,Phone,Section,Team Name,Applied At,Attendance Status\n";
+    const csvEscape = (value: unknown) => {
+      const str = String(value ?? '');
+      const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${neutralized.replace(/"/g, '""')}"`;
+    };
+
+    let csv = "Roll Number,Name,Phone,Section,Team Name,Teammates,Applied At,Attendance Status\n";
 
     eventRegs.forEach(reg => {
-      const profile = allUsers.find(u => u.uid === reg.studentId);
-      if (!profile) return;
-      const roll = profile.rollNumber || "Unknown";
-      const name = profile.name || "Unknown";
-      const phone = profile.phone || "N/A";
-      const section = profile.section || "N/A";
-      const team = reg.teamName ? `"${reg.teamName}"` : "N/A";
+      const profile = allUsers.find(u =>
+        u.uid === reg.studentId ||
+        (u.rollNumber && reg.rollNumber && u.rollNumber.toUpperCase() === reg.rollNumber.toUpperCase())
+      );
+      const roll = profile?.rollNumber || reg.rollNumber || "Unknown";
+      const name = profile?.name || reg.studentName || "Unknown";
+      const phone = profile?.phone || reg.phone || "N/A";
+      const section = profile?.section || "N/A";
+      const team = reg.teamName || "N/A";
+      const teammates = reg.teamMembers?.length
+        ? reg.teamMembers.map(m => `${m.name} (${m.rollNumber}) [${m.status || 'Pending'}]`).join(' | ')
+        : "N/A";
       const appliedAt = reg.appliedAt ? new Date(reg.appliedAt).toLocaleString() : "Unknown";
       const status = reg.status === 'Attended' ? "Present" : "Absent";
 
-      csv += `${roll},${name},${phone},${section},${team},${appliedAt},${status}\n`;
+      csv += [roll, name, phone, section, team, teammates, appliedAt, status].map(csvEscape).join(',') + '\n';
     });
 
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -972,13 +960,14 @@ export default function AdminPanelView({
         .filter(ev => coordAssignedEvents.includes(ev.eventId))
         .map(ev => ev.title);
       const eventSummary = assignedNames.length > 0 ? ` for: ${assignedNames.join(', ')}` : '';
+      const coordTenant = student.tenantId || activeTenantIdResolved || '';
       sendAppNotification({
-        tenantId: student.tenantId || activeTenantIdResolved || '',
+        tenantId: coordTenant,
         userId: student.uid,
         type: 'promotion',
         title: '🎯 Appointed Event Coordinator!',
         message: `Congratulations ${student.name}! You have been appointed as Student Event Coordinator${eventSummary}. Check your coordinator dashboard.`,
-        link: '/admin',
+        link: coordTenant ? `/${coordTenant}/admin` : '/admin',
         metadata: { assignedEvents: coordAssignedEvents, newRole: 'coordinator' }
       }).catch(console.warn);
       setShowCreateCoordinator(false);
@@ -1190,11 +1179,13 @@ export default function AdminPanelView({
   };
 
   // QR Check-in scanner processor
-  const handleQRCheckIn = async (rollToScan: string) => {
+  const handleQRCheckIn = async (rollToScan: string, options?: { fromCamera?: boolean }) => {
     if (!rollToScan || !rollToScan.trim()) return;
 
-    // Smart decode: handles raw roll numbers, ticket numbers, JSON payloads, or URL query parameters
+    // Smart decode: signed JSON pass from camera or manual roll number/registration ID
     let parsed = rollToScan.trim();
+    let hasVerifiedSignedTicket = false;
+
     if (parsed.startsWith('{') && parsed.endsWith('}')) {
       try {
         const obj = JSON.parse(parsed);
@@ -1208,7 +1199,7 @@ export default function AdminPanelView({
         }
 
         // 2. Cross-tenant check: prevent using a pass from another department
-        const currentTid = (activeTenantId || currentUser.tenantId || '').trim().toLowerCase();
+        const currentTid = (activeTenantIdResolved || currentUser.tenantId || '').trim().toLowerCase();
         if (obj.tenantId && currentTid && obj.tenantId.trim().toLowerCase() !== currentTid) {
           setScanResultMsg("Invalid Pass: This QR pass belongs to a different department.");
           setScanResultType('error');
@@ -1216,24 +1207,44 @@ export default function AdminPanelView({
           return;
         }
 
-        // 3. Cryptographic signature verification for signed passes
-        if (obj.sig && obj.regId && obj.eventId && obj.roll && obj.tenantId) {
-          const isValidSig = await verifyTicketSignature(obj.regId, obj.eventId, obj.roll, obj.tenantId, obj.sig);
-          if (!isValidSig) {
-            setScanResultMsg("Fraud Warning: Cryptographic pass signature is invalid. Pass may be tampered.");
-            setScanResultType('error');
-            playFeedbackChime('error');
-            return;
-          }
+        // 3. Cryptographic signature verification for JSON passes
+        if (!obj.sig || !obj.regId || !obj.eventId || !obj.roll || !obj.tenantId) {
+          setScanResultMsg("Invalid Pass: Unsigned or incomplete QR ticket data.");
+          setScanResultType('error');
+          playFeedbackChime('error');
+          return;
         }
 
-        parsed = obj.regId || obj.registrationId || obj.rollNumber || obj.roll || obj.uid || parsed;
-      } catch (e) { }
+        const isValidSig = await verifyTicketSignature(obj.regId, obj.eventId, obj.roll, obj.tenantId, obj.sig);
+        if (!isValidSig) {
+          setScanResultMsg("Fraud Warning: Cryptographic pass signature is invalid. Pass may be tampered.");
+          setScanResultType('error');
+          playFeedbackChime('error');
+          return;
+        }
+
+        hasVerifiedSignedTicket = true;
+        parsed = obj.regId || obj.roll || parsed;
+      } catch {
+        if (options?.fromCamera) {
+          setScanResultMsg("Invalid Pass: Unreadable QR ticket payload.");
+          setScanResultType('error');
+          playFeedbackChime('error');
+          return;
+        }
+      }
     } else if (parsed.startsWith('http://') || parsed.startsWith('https://')) {
       try {
         const url = new URL(parsed);
         parsed = url.searchParams.get('data') || url.searchParams.get('roll') || url.searchParams.get('reg') || parsed;
       } catch (e) { }
+    }
+
+    if (options?.fromCamera && !hasVerifiedSignedTicket) {
+      setScanResultMsg("Unsigned QR Rejected: Please present your official encrypted QR pass from NOTX Connect or enter Roll Number manually.");
+      setScanResultType('error');
+      playFeedbackChime('error');
+      return;
     }
 
     const cleanInput = parsed.trim().toUpperCase();
@@ -1256,12 +1267,14 @@ export default function AdminPanelView({
       return;
     }
 
-    // 1. Check if already in active registrations
-    const reg = activeRegistrations.find(r =>
+    const matchesRegOrTeammate = (r: EventRegistration) =>
       r.rollNumber?.trim().toUpperCase() === cleanInput ||
       r.registrationId?.trim().toUpperCase() === cleanInput ||
-      r.studentId?.toUpperCase() === cleanInput
-    );
+      r.studentId?.toUpperCase() === cleanInput ||
+      Boolean(r.teamMembers?.some(m => m.rollNumber?.trim().toUpperCase() === cleanInput && m.status !== 'Declined'));
+
+    // 1. Check if already in active registrations (leader or accepted teammate)
+    const reg = activeRegistrations.find(matchesRegOrTeammate);
 
     if (reg) {
       if (reg.status === 'Attended') {
@@ -1276,14 +1289,12 @@ export default function AdminPanelView({
         setScanResultMsg(`Check-in Successful! ${reg.studentName} (${reg.rollNumber || cleanInput}) marked as Present.`);
         setScanResultType('success');
         playFeedbackChime('success');
+        try { fireConfetti(1600); } catch {}
         refreshData();
       } catch (err) {
         console.warn('Network write failed, queuing attendance scan offline:', err);
         try {
-          // Store offline queued check-in to localStorage for automatic sync
-          const queueKey = 'notx_offline_attendance_queue';
-          const existingQueue = JSON.parse(localStorage.getItem(queueKey) || '[]');
-          existingQueue.push({
+          queueOfflineAttendance({
             registrationId: reg.registrationId,
             status: 'Attended',
             verifiedBy: currentUser.email,
@@ -1291,7 +1302,6 @@ export default function AdminPanelView({
             rollNumber: reg.rollNumber || cleanInput,
             timestamp: new Date().toISOString()
           });
-          localStorage.setItem(queueKey, JSON.stringify(existingQueue));
           setScanResultMsg(`Saved Offline: ${reg.studentName} (${reg.rollNumber || cleanInput}) queued. Will sync automatically when online.`);
           setScanResultType('info');
           playFeedbackChime('success');
@@ -1321,7 +1331,7 @@ export default function AdminPanelView({
 
       if (!studentProfile) {
         try {
-          studentProfile = (await findUserForLogin(cleanInput)) || undefined;
+          studentProfile = (await findUserForLogin(cleanInput, activeTenantIdResolved)) || undefined;
         } catch (e) {
           console.warn("Live user lookup error:", e);
         }
@@ -1330,10 +1340,11 @@ export default function AdminPanelView({
       if (studentProfile) {
         // Auto spot-register
         try {
-          const newRegId = `reg_${Date.now()}`;
+          const newRegId = `reg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
           const newReg = {
             registrationId: newRegId,
             eventId: selectedEventId,
+            tenantId: activeEv?.tenantId || activeTenantIdResolved,
             studentId: studentProfile.uid,
             studentName: studentProfile.name,
             rollNumber: studentProfile.rollNumber || '',
@@ -1346,6 +1357,7 @@ export default function AdminPanelView({
           setScanResultMsg(`Spot Auto-Registration: ${studentProfile.name} (${studentProfile.rollNumber}) registered & marked Present!`);
           setScanResultType('success');
           playFeedbackChime('success');
+          try { fireConfetti(1600); } catch {}
           refreshData();
         } catch (err) {
           console.error(err);
@@ -1365,10 +1377,11 @@ export default function AdminPanelView({
   const handleSpotRegister = async () => {
     if (!spotRegisterStudent || !selectedEventId || !activeEvent) return;
     try {
-      const newRegId = `reg_${Date.now()}`;
+      const newRegId = `reg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const newReg: EventRegistration = {
         registrationId: newRegId,
         eventId: selectedEventId,
+        tenantId: activeEvent.tenantId || activeTenantIdResolved,
         studentId: spotRegisterStudent.uid,
         studentName: spotRegisterStudent.name,
         rollNumber: spotRegisterStudent.rollNumber || '',
@@ -1819,8 +1832,9 @@ export default function AdminPanelView({
                   >
                     <div className="flex flex-col sm:flex-row justify-between items-start gap-3">
                       <div className="flex gap-3 min-w-0 flex-1">
-                        <img
-                          src={assoc.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${assoc.rollNumber || assoc.uid}`}
+                        <UserAvatar
+                          src={assoc.profile_pic}
+                          name={assoc.name}
                           alt={assoc.name}
                           className="w-11 h-11 rounded object-cover bg-[var(--nb-surface-accent)] shrink-0"
                         />
@@ -2220,8 +2234,8 @@ export default function AdminPanelView({
                     className="bg-[var(--nb-surface)] text-xs text-[var(--nb-content)] rounded py-2 px-3 outline-none font-bold"
                     style={{ border: '1.5px solid var(--nb-ink)' }}
                   >
-                    {events.length === 0 && <option value="">No events available</option>}
-                    {events.map(ev => (
+                    {manageableEvents.length === 0 && <option value="">No assigned events available</option>}
+                    {manageableEvents.map(ev => (
                       <option key={ev.eventId} value={ev.eventId}>{ev.title} ({ev.date})</option>
                     ))}
                   </select>
@@ -2334,7 +2348,7 @@ export default function AdminPanelView({
 
                           <QRCameraScanner
                             onScan={(text) => {
-                              handleQRCheckIn(text);
+                              handleQRCheckIn(text, { fromCamera: true });
                             }}
                             onError={(err) => {
                               if (err && err.message) {
@@ -3630,8 +3644,9 @@ export default function AdminPanelView({
                                                     className="w-7 h-7 rounded bg-[var(--nb-surface-accent)] overflow-hidden shrink-0"
                                                     style={{ border: '1px solid var(--nb-ink)' }}
                                                   >
-                                                    <img
-                                                      src={`https://api.dicebear.com/9.x/bottts/svg?seed=${encodeURIComponent(reg.studentName || reg.rollNumber || 'User')}`}
+                                                    <UserAvatar
+                                                      src={student?.profile_pic}
+                                                      name={reg.studentName || student?.name}
                                                       alt=""
                                                       className="w-full h-full object-cover"
                                                     />
@@ -3917,6 +3932,9 @@ export default function AdminPanelView({
                           {filtered.map(cert => {
                             const matchedEvent = events.find(e => e.eventId === cert.eventId);
                             const peerCount = dbCertificates.filter(c => c.eventId === cert.eventId).length;
+                            const certStudent = allUsers.find(
+                              u => u.uid === cert.studentId || (cert.rollNumber && u.rollNumber?.toUpperCase() === cert.rollNumber.toUpperCase())
+                            );
 
                             return (
                               <div
@@ -3929,8 +3947,9 @@ export default function AdminPanelView({
                                     className="w-9 h-9 rounded bg-[var(--nb-surface-accent)] p-0.5 shrink-0 overflow-hidden mt-0.5"
                                     style={{ border: '1.5px solid var(--nb-ink)' }}
                                   >
-                                    <img
-                                      src={`https://api.dicebear.com/9.x/bottts/svg?seed=${encodeURIComponent(cert.studentName || cert.rollNumber)}`}
+                                    <UserAvatar
+                                      src={certStudent?.profile_pic}
+                                      name={cert.studentName}
                                       alt={cert.studentName}
                                       className="w-full h-full object-cover"
                                     />
@@ -4163,6 +4182,19 @@ export default function AdminPanelView({
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {!canManageRoles && !canViewAttendanceTab && (
+            <div
+              className="bg-[var(--nb-surface)] p-6 rounded-lg text-center space-y-2"
+              style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+            >
+              <ShieldAlert className="w-7 h-7 mx-auto text-amber-500" />
+              <h4 className="nb-headline text-sm text-[var(--nb-content)]">Scoped Delegated Permissions Active</h4>
+              <p className="text-xs text-[var(--nb-secondary)] max-w-md mx-auto">
+                Your associate role manages delegated modules directly from Events, Bulletin Board, or Gallery. Attendance &amp; Registry access requires &ldquo;View Registrations&rdquo; permission.
+              </p>
             </div>
           )}
 
@@ -4847,6 +4879,19 @@ export default function AdminPanelView({
 
                 </div>
               )}
+            </div>
+          )}
+
+          {!canManageRoles && !canViewAttendanceTab && (
+            <div
+              className="bg-[var(--nb-surface)] p-6 rounded-lg text-center space-y-2"
+              style={{ border: '2px solid var(--nb-ink)', boxShadow: 'var(--shadow-hard-sm)' }}
+            >
+              <ShieldAlert className="w-7 h-7 mx-auto text-amber-500" />
+              <h4 className="nb-headline text-sm text-[var(--nb-content)]">Scoped Delegated Permissions Active</h4>
+              <p className="text-xs text-[var(--nb-secondary)] max-w-md mx-auto">
+                Your associate role manages delegated modules directly from Events, Bulletin Board, or Gallery. Attendance &amp; Registry access requires &ldquo;View Registrations&rdquo; permission.
+              </p>
             </div>
           )}
 

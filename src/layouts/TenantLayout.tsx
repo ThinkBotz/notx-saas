@@ -2,7 +2,9 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { RefreshCw, Loader2, Bell } from 'lucide-react';
 import { useTenantContext } from '../context/TenantContext';
+import { setThemeColorMeta } from '../utils/themePresets';
 import BrandLogo from '../components/BrandLogo';
+import UserAvatar from '../components/UserAvatar';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import FloatingDockNav from '../components/FloatingDockNav';
 import { NotificationInboxDrawer } from '../components/NotificationInboxDrawer';
@@ -48,6 +50,10 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
 
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setThemeColorMeta('#FFFFFF');
+  }, []);
 
   // Determine active tab from URL path
   const currentTab = useMemo(() => {
@@ -122,7 +128,8 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
       {/* Super Admin Floating Oversight Bar */}
       {isSuperAdmin && isOverseeingTenant && (
         <div 
-          className="bg-[var(--nb-yellow)] text-neutral-900 border-b-2 border-[var(--nb-ink)] px-4 py-2 flex items-center justify-between text-xs font-bold z-50 sticky top-0 shadow-[0_2px_0_var(--nb-ink)] flex-shrink-0"
+          className="bg-[var(--nb-yellow)] text-neutral-900 border-b-2 border-[var(--nb-ink)] px-4 pb-2 flex items-center justify-between text-xs font-bold z-50 sticky top-0 shadow-[0_2px_0_var(--nb-ink)] flex-shrink-0"
+          style={{ paddingTop: 'max(8px, env(safe-area-inset-top, 0px))' }}
         >
           <div className="flex items-center gap-2 min-w-0">
             <span className="nb-pill-coral text-[9px] font-mono font-bold uppercase px-2 py-0.5 shadow-[var(--shadow-hard-sm)] flex-shrink-0">
@@ -144,10 +151,13 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
         </div>
       )}
 
-      {/* Top Header (Hyperactive × CultVibe Clean Modern Bar) */}
+      {/* Top Header (Hyperactive × CultVibe Clean Modern Bar — solid surface prevents iOS top blur) */}
       <header
-        className="bg-[var(--nb-surface)]/95 backdrop-blur-md border-b border-[var(--nb-divider)] px-3 sm:px-6 flex justify-center items-center flex-shrink-0 z-40 select-none"
-        style={{ paddingTop: 'max(10px, env(safe-area-inset-top, 0px))', paddingBottom: '10px' }}
+        className="bg-[var(--nb-surface)] border-b border-[var(--nb-divider)] px-3 sm:px-6 flex justify-center items-center flex-shrink-0 z-40 select-none"
+        style={{
+          paddingTop: isSuperAdmin && isOverseeingTenant ? '10px' : 'max(10px, env(safe-area-inset-top, 0px))',
+          paddingBottom: '10px',
+        }}
       >
         <div className="w-full max-w-6xl flex justify-between items-center gap-2 sm:gap-3 min-w-0">
           {/* Brand wordmark */}
@@ -216,10 +226,13 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({
               aria-label="Profile"
             >
               <div className="w-8 h-8 rounded-full overflow-hidden bg-white shadow-sm flex-shrink-0">
-                <img
-                  src={currentUser.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${currentUser.rollNumber || currentUser.uid}`}
+                <UserAvatar
+                  src={currentUser.profile_pic}
+                  name={currentUser.name}
+                  rollNumber={currentUser.rollNumber}
                   alt={currentUser.name}
                   className="w-full h-full object-cover"
+                  fallbackTextClassName="text-xs"
                 />
               </div>
               <div className="text-left hidden sm:block">

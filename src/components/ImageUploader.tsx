@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react';
-import { uploadToCloudinary } from '../cloudinary';
+import { uploadToCloudinary, isSupportedImageFile } from '../cloudinary';
 
 interface ImageUploaderProps {
   onUploadSuccess: (urls: string[]) => void;
@@ -10,6 +10,8 @@ interface ImageUploaderProps {
   initialImages?: string[];
 }
 
+const MAX_UPLOAD_CONCURRENCY = 3;
+
 export default function ImageUploader({ 
   onUploadSuccess, 
   maxFiles = 5, 
@@ -18,13 +20,19 @@ export default function ImageUploader({
   initialImages
 }: ImageUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [uploadedUrls, setUploadedUrls] = useState<string[]>(initialImages || []);
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (initialImages && initialImages.length > 0) {
-      setUploadedUrls(initialImages);
+    if (initialImages !== undefined) {
+      setUploadedUrls((prev) => {
+        if (prev.length === initialImages.length && prev.every((v, i) => v === initialImages[i])) {
+          return prev;
+        }
+        return initialImages;
+      });
     }
   }, [initialImages]);
 
@@ -37,10 +45,10 @@ export default function ImageUploader({
       return;
     }
 
-    // Validate file type and size (max 10MB per image)
+    // Validate file type and size (max 10MB per image before compression)
     for (const file of files) {
-      if (!file.type.startsWith('image/')) {
-        setError(`"${file.name}" is not a valid image file.`);
+      if (!isSupportedImageFile(file)) {
+        setError(`"${file.name}" is not a supported image file.`);
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
@@ -50,20 +58,55 @@ export default function ImageUploader({
     }
 
     setIsUploading(true);
+    setUploadProgress({ done: 0, total: files.length });
     setError('');
 
     try {
-      const uploadPromises = files.map(file => uploadToCloudinary(file, uploadPreset));
-      const urls = await Promise.all(uploadPromises);
-      
-      const newUrls = [...uploadedUrls, ...urls];
-      setUploadedUrls(newUrls);
-      onUploadSuccess(newUrls);
+      const results: Array<{ url?: string; err?: string }> = new Array(files.length);
+      let nextIdx = 0;
+      let doneCount = 0;
+
+      const worker = async () => {
+        while (nextIdx < files.length) {
+          const curIdx = nextIdx++;
+          try {
+            const url = await uploadToCloudinary(files[curIdx], uploadPreset);
+            results[curIdx] = { url };
+          } catch (uploadErr: any) {
+            console.error(uploadErr);
+            results[curIdx] = { err: uploadErr?.message || `Failed to upload "${files[curIdx].name}"` };
+          } finally {
+            doneCount += 1;
+            setUploadProgress({ done: doneCount, total: files.length });
+          }
+        }
+      };
+
+      const workerCount = Math.min(MAX_UPLOAD_CONCURRENCY, files.length);
+      await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+      const succeededUrls = results.map(r => r?.url).filter((u): u is string => Boolean(u));
+      const failedErrors = results.map(r => r?.err).filter((m): m is string => Boolean(m));
+
+      if (succeededUrls.length > 0) {
+        const newUrls = [...uploadedUrls, ...succeededUrls];
+        setUploadedUrls(newUrls);
+        onUploadSuccess(newUrls);
+      }
+
+      if (failedErrors.length > 0) {
+        setError(
+          failedErrors.length === files.length
+            ? failedErrors[0]
+            : `${succeededUrls.length}/${files.length} uploaded. Error: ${failedErrors[0]}`
+        );
+      }
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'Failed to upload images. Check credentials.');
     } finally {
       setIsUploading(false);
+      setUploadProgress(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -128,7 +171,13 @@ export default function ImageUploader({
             style={{ border: '1.5px solid var(--nb-ink)' }}
           >
             {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
-            <span>{isUploading ? 'UPLOADING...' : buttonLabel.toUpperCase()}</span>
+            <span>
+              {isUploading
+                ? uploadProgress && uploadProgress.total > 1
+                  ? `OPTIMIZING & UPLOADING ${uploadProgress.done}/${uploadProgress.total}...`
+                  : 'OPTIMIZING & UPLOADING...'
+                : buttonLabel.toUpperCase()}
+            </span>
           </button>
         </div>
       )}

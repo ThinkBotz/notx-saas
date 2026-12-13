@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Trophy, Medal, Search, Sparkles, User, Calendar, Edit3, Plus, CheckCircle2 } from 'lucide-react';
 import { UserProfile, DepartmentEvent, EventWinner, Tenant } from '../types';
 import { addEventWinner, updateEventWinner } from '../firebase';
+import UserAvatar, { isUploadedProfileImage } from './UserAvatar';
 
 interface AddEventWinnerModalProps {
   isOpen: boolean;
@@ -162,7 +163,7 @@ export default function AddEventWinnerModal({
         department: selectedStudent.department || activeTenant?.shortCode || activeTenant?.name || 'Department',
         year: selectedStudent.year || 'III Year',
         section: selectedStudent.section || 'A',
-        studentPhoto: selectedStudent.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${selectedStudent.rollNumber || selectedStudent.uid}`,
+        studentPhoto: isUploadedProfileImage(selectedStudent.profile_pic) ? selectedStudent.profile_pic!.trim() : '',
         position,
         prizeTitle: prizeTitle.trim(),
         awardDetails: awardDetails.trim(),
@@ -299,8 +300,9 @@ export default function AddEventWinnerModal({
                   <div 
                     className="w-8 h-8 rounded bg-[var(--nb-surface)] overflow-hidden shrink-0"
                   >
-                    <img
-                      src={selectedStudent.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${selectedStudent.rollNumber || selectedStudent.uid}`}
+                    <UserAvatar
+                      src={selectedStudent.profile_pic}
+                      name={selectedStudent.name}
                       alt=""
                       className="w-full h-full object-cover"
                     />
@@ -369,8 +371,9 @@ export default function AddEventWinnerModal({
                             <div 
                               className="w-7 h-7 rounded bg-[var(--nb-surface-accent)] overflow-hidden shrink-0"
                             >
-                              <img
-                                src={st.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${st.rollNumber || st.uid}`}
+                              <UserAvatar
+                                src={st.profile_pic}
+                                name={st.name}
                                 alt=""
                                 className="w-full h-full object-cover"
                               />

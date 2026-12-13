@@ -159,3 +159,16 @@ export function applyTenantTheme(theme: TenantThemeConfig, target: HTMLElement =
   target.style.setProperty('--nb-accent', theme.accent);
   target.style.setProperty('--nb-accent-fg', theme.accentFg);
 }
+
+/**
+ * Syncs <meta name="theme-color"> to match the active top surface cleanly
+ * on iOS Home Screen / Safari and Android PWAs.
+ */
+export function setThemeColorMeta(color: string) {
+  if (typeof document === 'undefined' || !color) return;
+  const clean = color.trim();
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', clean);
+  }
+}

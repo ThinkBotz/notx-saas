@@ -146,6 +146,7 @@ export interface Album {
   images: string[];
   category: 'Workshops' | 'Hackathons' | 'Seminars' | 'Cultural Events' | 'Club Meetings' | 'Other';
   uploadedBy: string;
+  uploadedByUid?: string;
   createdAt: string;
 }
 

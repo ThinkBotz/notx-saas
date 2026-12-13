@@ -22,12 +22,13 @@ export default function AdminPage() {
     SUPER_ADMIN_EMAILS.includes(currentUser.email.toLowerCase())
   );
 
-  const canAccess = isSuper || [
-    'admin', 
-    'president', 
-    'associate', 
-    'coordinator'
-  ].includes(currentUser.role);
+  const canAccess = Boolean(
+    isSuper ||
+    currentUser.role === 'admin' ||
+    currentUser.role === 'president' ||
+    currentUser.role === 'coordinator' ||
+    (currentUser.role === 'associate' && currentUser.powers?.canViewRegistrations)
+  );
 
   if (!canAccess) {
     const prefix = activeTenantId ? `/${activeTenantId}` : '/';

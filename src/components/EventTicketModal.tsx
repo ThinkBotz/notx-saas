@@ -8,6 +8,7 @@ import { db } from '../firebase';
 import { fireConfetti } from '../utils/confetti';
 import { downloadElementAsPng, downloadElementAsPdf } from '../utils/exportElement';
 import { notifyUser } from '../utils/notify';
+import { generateTicketSignature } from '../utils/auth';
 import { DepartmentEvent, EventRegistration, UserProfile, AppBranding, DEFAULT_BRANDING } from '../types';
 
 interface EventTicketModalProps {
@@ -59,14 +60,42 @@ export default function EventTicketModal({
   };
 
   // Generate standardized ticket number
-  const roll = user?.rollNumber || registration?.rollNumber || 'STU';
+  const roll = (user?.rollNumber || registration?.rollNumber || 'STU').trim().toUpperCase();
   const eventCode = (event.title || 'EVT').replace(/[^a-zA-Z0-9]/g, '').substring(0, 3).toUpperCase();
   const regCode = (registration.registrationId || '0000').replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase();
   const ticketNumber = `NOTX-${roll}-${eventCode}-${regCode}`;
 
-  // Clean registration ID payload for fast, reliable, low-density camera QR scanning
-  const qrPayload = registration.registrationId || (roll ? roll.toUpperCase() : 'PASS');
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=000000&bgcolor=ffffff&margin=1&data=${encodeURIComponent(qrPayload)}`;
+  const [signedQrPayload, setSignedQrPayload] = useState<string>(
+    () => registration.registrationId || roll || 'PASS'
+  );
+
+  useEffect(() => {
+    let active = true;
+    const regId = registration.registrationId || roll || 'PASS';
+    const evtId = event.eventId || registration.eventId || '';
+    const tid = (registration.tenantId || event.tenantId || user?.tenantId || '').trim().toLowerCase();
+
+    if (!regId || !evtId || !tid) {
+      setSignedQrPayload(regId);
+      return;
+    }
+
+    generateTicketSignature(regId, evtId, roll, tid)
+      .then((sig) => {
+        if (active) {
+          setSignedQrPayload(JSON.stringify({ regId, eventId: evtId, roll, tenantId: tid, sig }));
+        }
+      })
+      .catch(() => {
+        if (active) setSignedQrPayload(regId);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [registration.registrationId, registration.eventId, registration.tenantId, event.eventId, event.tenantId, user?.tenantId, roll]);
+
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=000000&bgcolor=ffffff&margin=1&data=${encodeURIComponent(signedQrPayload)}`;
 
   const handleCopyTicket = () => {
     navigator.clipboard.writeText(ticketNumber);

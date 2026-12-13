@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Building2,
   Lock,
@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS, DepartmentEvent, EventWinner, SupportInfo } from '../types';
 import BrandLogo from './BrandLogo';
+import UserAvatar from './UserAvatar';
 import { CrowdCanvas } from './ui/skiper-ui/skiper39';
 import {
   auth,
@@ -47,8 +48,9 @@ import {
 } from '../firebase';
 import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updatePassword } from 'firebase/auth';
 import { hashPassword, verifyPassword, recordUserActivity } from '../utils/auth';
+import { getLocalDayDiff } from '../utils/dateUtils';
 import { notifyUser } from '../utils/notify';
-import { resolveTenantTheme, applyTenantTheme } from '../utils/themePresets';
+import { resolveTenantTheme, applyTenantTheme, setThemeColorMeta } from '../utils/themePresets';
 
 interface LoginViewProps {
   onLoginSuccess: (user: UserProfile) => void;
@@ -157,7 +159,12 @@ export default function LoginView({
     };
   }, [selectedTenantId]);
 
-  // Subscribe to real-time tenants
+  const selectedTenantIdRef = useRef(selectedTenantId);
+  selectedTenantIdRef.current = selectedTenantId;
+  const onSelectTenantRef = useRef(onSelectTenant);
+  onSelectTenantRef.current = onSelectTenant;
+
+  // Subscribe to real-time tenants once; notify parent only when resolved tenant actually changes
   useEffect(() => {
     const unsub = subscribeToTenants((list) => {
       setTenants(list);
@@ -174,19 +181,22 @@ export default function LoginView({
           );
         }
 
-        if (!targetTenant && selectedTenantId) {
-          targetTenant = activeTenants.find(t => t.tenantId === selectedTenantId);
+        const currentSelected = selectedTenantIdRef.current;
+        if (!targetTenant && currentSelected) {
+          targetTenant = activeTenants.find(t => t.tenantId === currentSelected);
         }
 
         const chosen = targetTenant || activeTenants[0];
-        setSelectedTenantId(chosen.tenantId);
-        if (onSelectTenant) onSelectTenant(chosen.tenantId);
-      } else {
+        if (chosen.tenantId !== currentSelected) {
+          setSelectedTenantId(chosen.tenantId);
+        }
+        onSelectTenantRef.current?.(chosen.tenantId);
+      } else if (selectedTenantIdRef.current !== '') {
         setSelectedTenantId('');
       }
     });
     return () => unsub();
-  }, [selectedTenantId, onSelectTenant]);
+  }, []);
 
   const handleTenantChange = (tenantId: string) => {
     setSelectedTenantId(tenantId);
@@ -205,12 +215,73 @@ export default function LoginView({
     : { ...platformBranding, appName: displayAppName };
   const currentTheme = resolveTenantTheme(activeTenantBranding);
 
-  // Apply tenant theme to root CSS variables for dynamic live adaptation
+  // Apply tenant theme to root CSS variables and keep iOS status bar theme-color crisp
   useEffect(() => {
     if (currentTheme) {
       applyTenantTheme(currentTheme);
     }
+    const syncTopColor = () => {
+      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+      const heroHex = currentTheme?.heroBg?.startsWith('#') ? currentTheme.heroBg : '#0B0B0D';
+      setThemeColorMeta(isDesktop ? '#FFFFFF' : heroHex);
+    };
+    syncTopColor();
+    window.addEventListener('resize', syncTopColor);
+    return () => {
+      window.removeEventListener('resize', syncTopColor);
+      setThemeColorMeta('#FFFFFF');
+    };
   }, [currentTheme]);
+
+  const verifyPersonalUserPassword = async (targetUser: UserProfile, rawPass: string): Promise<boolean> => {
+    const cleanPass = rawPass.trim();
+    const userRoll = (targetUser.rollNumber || '').trim();
+    const validCodes = [
+      userRoll.toUpperCase(),
+      userRoll.toLowerCase(),
+      'notx@123',
+      'Welcome@123',
+      'NOTX@123',
+      'welcome@123',
+      'Admin@123',
+      'admin@123'
+    ].filter(Boolean);
+
+    if (targetUser.password) {
+      const check = await verifyPassword(cleanPass, targetUser.password);
+      if (check.isValid) return true;
+
+      if (cleanPass.toUpperCase() !== cleanPass) {
+        const checkUp = await verifyPassword(cleanPass.toUpperCase(), targetUser.password);
+        if (checkUp.isValid) return true;
+      }
+      if (cleanPass.toLowerCase() !== cleanPass) {
+        const checkLow = await verifyPassword(cleanPass.toLowerCase(), targetUser.password);
+        if (checkLow.isValid) return true;
+      }
+    }
+
+    if (targetUser.isFirstLogin || !targetUser.password) {
+      if (
+        validCodes.includes(cleanPass) ||
+        validCodes.includes(cleanPass.toUpperCase()) ||
+        (userRoll && cleanPass.toUpperCase() === userRoll.toUpperCase())
+      ) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  const completeUserLogin = (targetUser: UserProfile) => {
+    const safeUser = { ...targetUser };
+    if (safeUser.password) {
+      delete safeUser.password;
+    }
+    recordUserActivity();
+    onLoginSuccess(safeUser);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -262,30 +333,26 @@ export default function LoginView({
       // Direct Username / Roll Number / Email + Password Authentication
       let isValidPassword = false;
       const cleanPass = password.trim();
-      const userRoll = (foundUser.rollNumber || '').trim();
-      const validCodes = [
-        userRoll.toUpperCase(),
-        userRoll.toLowerCase(),
-        'notx@123',
-        'Welcome@123',
-        'NOTX@123',
-        'welcome@123',
-        'Admin@123',
-        'admin@123'
-      ].filter(Boolean);
+      const cleanEmail = (foundUser.email || '').toLowerCase();
+      const matchedTenant = (foundUser.tenantId ? tenants.find(t => t.tenantId === foundUser.tenantId) : null) || selectedTenant;
+      const isTrueAdminAccount = Boolean(
+        foundUser.role === 'admin' ||
+        foundUser.isSuperAdmin ||
+        (matchedTenant?.adminEmail && cleanEmail && matchedTenant.adminEmail.toLowerCase() === cleanEmail)
+      );
 
-      // A. If account is an Administrator or Executive Associate
-      if (foundUser.role === 'admin' || foundUser.isSuperAdmin || foundUser.role === 'president' || foundUser.role === 'associate') {
-        const cleanEmail = (foundUser.email || '').toLowerCase();
+      // A. Primary Administrators & Super Admins
+      if (isTrueAdminAccount) {
         const authRecord = await fetchAdminAuthRecord(cleanEmail);
-        const tenant = (authRecord?.tenantId ? tenants.find(t => t.tenantId === authRecord.tenantId) : null)
-          || (foundUser.tenantId ? tenants.find(t => t.tenantId === foundUser.tenantId) : null)
-          || selectedTenant;
+        const tenant = (authRecord?.tenantId ? tenants.find(t => t.tenantId === authRecord.tenantId) : null) || matchedTenant;
 
         const targetHash = authRecord?.passwordHash || (tenant as any)?.adminPasswordHash || foundUser.password;
         if (targetHash) {
           const verifyRes = await verifyPassword(cleanPass, targetHash);
           if (verifyRes.isValid) isValidPassword = true;
+        }
+        if (!isValidPassword && foundUser.password && foundUser.password !== targetHash) {
+          isValidPassword = await verifyPersonalUserPassword(foundUser, cleanPass);
         }
 
         const deptCode = ((tenant?.shortCode || foundUser.tenantId || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
@@ -305,7 +372,7 @@ export default function LoginView({
           if (foundUser.tenantId && cleanEmail) {
             await createOrUpdateAdminAuthRecord({
               email: cleanEmail,
-              role: 'admin',
+              role: foundUser.isSuperAdmin ? 'superadmin' : 'admin',
               tenantId: foundUser.tenantId,
               passwordHash: hashed,
               updated_at: new Date().toISOString()
@@ -314,37 +381,21 @@ export default function LoginView({
         }
       }
 
-      // B. If account is a Student
-      if (!isValidPassword && foundUser.role === 'student') {
-        if (foundUser.password) {
-          const check = await verifyPassword(cleanPass, foundUser.password);
-          isValidPassword = check.isValid;
+      // B. Students & Student-Promoted Roles (Coordinator, Associate, President)
+      if (!isValidPassword && !isTrueAdminAccount) {
+        isValidPassword = await verifyPersonalUserPassword(foundUser, cleanPass);
 
-          if (!isValidPassword && (cleanPass.toUpperCase() !== cleanPass || cleanPass.toLowerCase() !== cleanPass)) {
-            const checkUp = await verifyPassword(cleanPass.toUpperCase(), foundUser.password);
-            isValidPassword = checkUp.isValid;
-            if (!isValidPassword) {
-              const checkLow = await verifyPassword(cleanPass.toLowerCase(), foundUser.password);
-              isValidPassword = checkLow.isValid;
-            }
-          }
-        }
-
-        // Default initial credentials (roll number, Welcome@123, notx@123)
-        // Only allow default temporary passwords if user has NOT completed first-time setup yet
-        if (!isValidPassword && (foundUser.isFirstLogin || !foundUser.password)) {
-          if (
-            validCodes.includes(cleanPass) ||
-            validCodes.includes(cleanPass.toUpperCase()) ||
-            cleanPass.toUpperCase() === userRoll.toUpperCase()
-          ) {
-            isValidPassword = true;
+        if (!isValidPassword && (foundUser.role === 'associate' || foundUser.role === 'president') && cleanEmail) {
+          const authRecord = await fetchAdminAuthRecord(cleanEmail);
+          if (authRecord?.passwordHash) {
+            const verifyRes = await verifyPassword(cleanPass, authRecord.passwordHash);
+            isValidPassword = verifyRes.isValid;
           }
         }
       }
 
       if (!isValidPassword) {
-        if (foundUser.role === 'student' && !foundUser.isFirstLogin && foundUser.password) {
+        if (!foundUser.isFirstLogin && foundUser.password) {
           setError('Invalid password. Please enter the password you set during initial setup.');
         } else {
           setError('Invalid password. Default password is your Roll Number or Welcome@123.');
@@ -353,12 +404,7 @@ export default function LoginView({
         return;
       }
 
-      // Success: clean password from memory before setting user state
-      if (foundUser.password) {
-        delete foundUser.password;
-      }
-      recordUserActivity();
-      onLoginSuccess(foundUser);
+      completeUserLogin(foundUser);
     } catch (err: any) {
       console.error('Login error:', err);
       setError('Login error occurred. Please try again.');
@@ -395,56 +441,45 @@ export default function LoginView({
       if (!matchedUser) {
         matchedUser = await findUserForLogin(rawInput, selectedTenantId);
       }
+      if (!matchedUser) {
+        matchedUser = await findUserForLogin(rawInput);
+      }
 
-      // If this is a student account entering credentials in the Admin form, seamlessly log them in!
-      if (matchedUser && matchedUser.role === 'student') {
-        let isStudentPassValid = false;
-        const userRoll = (matchedUser.rollNumber || '').trim();
-        const validCodes = [
-          userRoll.toUpperCase(),
-          userRoll.toLowerCase(),
-          'notx@123',
-          'Welcome@123',
-          'welcome@123'
-        ].filter(Boolean);
+      const isPersonalMemberAccount = Boolean(
+        matchedUser &&
+        !isSuper &&
+        !authRecord &&
+        (!tenant || tenant.adminEmail?.toLowerCase() !== cleanEmail) &&
+        ['student', 'coordinator', 'associate', 'president'].includes(matchedUser.role)
+      );
 
-        if (matchedUser.password) {
-          const chk = await verifyPassword(cleanPass, matchedUser.password);
-          isStudentPassValid = chk.isValid;
-          if (!isStudentPassValid) {
-            const chkUp = await verifyPassword(cleanPass.toUpperCase(), matchedUser.password);
-            isStudentPassValid = chkUp.isValid;
+      // Personal accounts (Students, Coordinators, Associates, Presidents) entering credentials in Admin Portal
+      if (matchedUser && isPersonalMemberAccount) {
+        if (matchedUser.tenantId) {
+          const memberTenant = tenants.find(t => t.tenantId.toLowerCase() === matchedUser!.tenantId.toLowerCase());
+          if (memberTenant?.status === 'inactive') {
+            setError(`The association "${memberTenant.name}" has been deactivated by Super Admin.`);
+            setLoading(false);
+            return;
           }
         }
 
-        // Only allow default codes if on first login or no password stored
-        if (!isStudentPassValid && (matchedUser.isFirstLogin || !matchedUser.password)) {
-          if (
-            validCodes.includes(cleanPass) ||
-            validCodes.includes(cleanPass.toUpperCase()) ||
-            cleanPass.toUpperCase() === userRoll.toUpperCase()
-          ) {
-            isStudentPassValid = true;
-          }
-        }
-
-        if (isStudentPassValid) {
-          if (matchedUser.password) delete matchedUser.password;
-          recordUserActivity();
-          onLoginSuccess(matchedUser);
+        const isMemberPassValid = await verifyPersonalUserPassword(matchedUser, cleanPass);
+        if (isMemberPassValid) {
+          completeUserLogin(matchedUser);
           return;
         } else {
           if (matchedUser.isFirstLogin || !matchedUser.password) {
-            setError('Invalid password for student account. Default password is your Roll Number or Welcome@123.');
+            setError(`Invalid password. Default password is your Roll Number (${matchedUser.rollNumber || 'assigned roll'}) or Welcome@123.`);
           } else {
-            setError('Invalid password for student account. Please enter the password you set during initial setup.');
+            setError('Invalid password. Please enter the password you set during initial setup.');
           }
           setLoading(false);
           return;
         }
       }
 
-      if (!isSuper && !tenant && !authRecord && (!matchedUser || (matchedUser.role !== 'admin' && matchedUser.role !== 'president' && matchedUser.role !== 'associate' && !matchedUser.isSuperAdmin))) {
+      if (!isSuper && !tenant && !authRecord && (!matchedUser || (!['admin', 'president', 'associate', 'coordinator'].includes(matchedUser.role) && !matchedUser.isSuperAdmin))) {
         setError(`No administrative account found for "${rawInput}". If you are a student, please switch to the Student Portal.`);
         setLoading(false);
         return;
@@ -469,14 +504,10 @@ export default function LoginView({
         // Check admin or associate user profile in Firestore
         const adminUser = matchedUser || allUsers.find(u =>
           (u.email?.toLowerCase() === cleanEmail || u.rollNumber?.toUpperCase() === rawInput.toUpperCase()) &&
-          (u.role === 'admin' || u.role === 'president' || u.role === 'associate' || u.isSuperAdmin)
+          (u.role === 'admin' || u.role === 'president' || u.role === 'associate' || u.role === 'coordinator' || u.isSuperAdmin)
         );
-        if (adminUser?.password) {
-          const verifyRes = await verifyPassword(cleanPass, adminUser.password);
-          isPasswordValid = verifyRes.isValid;
-          if (!isPasswordValid && adminUser.password === cleanPass) {
-            isPasswordValid = true;
-          }
+        if (adminUser) {
+          isPasswordValid = await verifyPersonalUserPassword(adminUser, cleanPass);
         }
       }
 
@@ -506,7 +537,7 @@ export default function LoginView({
           const hashed = await hashPassword(cleanPass);
           const adminUser = matchedUser || allUsers.find(u =>
             (u.email?.toLowerCase() === cleanEmail || u.rollNumber?.toUpperCase() === rawInput.toUpperCase()) &&
-            (u.role === 'admin' || u.role === 'president' || u.role === 'associate' || u.isSuperAdmin)
+            (u.role === 'admin' || u.role === 'president' || u.role === 'associate' || u.role === 'coordinator' || u.isSuperAdmin)
           );
           if (adminUser) {
             await updateUserProfile(adminUser.uid, { password: hashed }).catch(() => {});
@@ -549,12 +580,11 @@ export default function LoginView({
           superAdmin.tenantId = '';
           updateUserProfile(superAdmin.uid, { tenantId: '' }).catch(console.warn);
         }
-        recordUserActivity();
-        onLoginSuccess(superAdmin);
+        completeUserLogin(superAdmin);
         return;
       }
 
-      // 4. Log in as Tenant Admin immediately
+      // 4. Log in as Tenant Admin or fallback matched elevated user
       if (tenant) {
         const cleanTid = tenant.tenantId.trim().toLowerCase();
         let tenantAdmin = allUsers.find(u =>
@@ -581,8 +611,12 @@ export default function LoginView({
           tenantAdmin.role = 'admin';
           refreshUsers();
         }
-        recordUserActivity();
-        onLoginSuccess(tenantAdmin);
+        completeUserLogin(tenantAdmin);
+        return;
+      }
+
+      if (matchedUser) {
+        completeUserLogin(matchedUser);
         return;
       }
     } catch (err: any) {
@@ -763,6 +797,10 @@ export default function LoginView({
         // Fallback: compare against plaintext if configured
         isValid = inputPwd === (pendingGoogleAdmin.tenant as any)?.adminPassword || inputPwd === pendingGoogleAdmin.userProfile.password;
       }
+      if (!isValid && pendingGoogleAdmin.userProfile.password && pendingGoogleAdmin.userProfile.password !== targetHash) {
+        const checkProfile = await verifyPassword(inputPwd, pendingGoogleAdmin.userProfile.password);
+        isValid = checkProfile.isValid || (inputPwd === pendingGoogleAdmin.userProfile.password);
+      }
 
       if (!isValid && pendingGoogleAdmin.tenant) {
         const deptCode = ((pendingGoogleAdmin.tenant.shortCode || pendingGoogleAdmin.tenant.tenantId || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
@@ -827,18 +865,33 @@ export default function LoginView({
         return;
       }
 
-      // Verification check: if user provided phone or email, check if it matches profile
+      // Verification check: require at least 4 phone digits or matching registered/personal email
       const verifyCheck = forgotIdentifier.trim().toLowerCase();
-      if (found.phone || found.email) {
+      if (found.phone || found.personalEmail || found.email) {
         if (!verifyCheck) {
-          setForgotErr('Please enter your registered phone number or email to verify your identity.');
+          setForgotErr('Please enter your registered phone number (last 4+ digits) or email to verify your identity.');
           setForgotLoading(false);
           return;
         }
         const cleanPhone = (found.phone || '').replace(/[^0-9]/g, '');
         const inputCleanPhone = verifyCheck.replace(/[^0-9]/g, '');
-        const emailMatches = found.email && found.email.toLowerCase() === verifyCheck;
-        const phoneMatches = cleanPhone && inputCleanPhone && cleanPhone.endsWith(inputCleanPhone);
+        const isEmailInput = verifyCheck.includes('@');
+        const emailMatches = Boolean(
+          (found.email && found.email.toLowerCase() === verifyCheck) ||
+          (found.personalEmail && found.personalEmail.toLowerCase() === verifyCheck) ||
+          (found.googleEmail && found.googleEmail.toLowerCase() === verifyCheck)
+        );
+        if (!isEmailInput && cleanPhone && inputCleanPhone.length < 4) {
+          setForgotErr('Please enter at least the last 4 digits of your registered phone number.');
+          setForgotLoading(false);
+          return;
+        }
+        const phoneMatches = Boolean(
+          !isEmailInput &&
+          cleanPhone &&
+          inputCleanPhone.length >= 4 &&
+          cleanPhone.endsWith(inputCleanPhone)
+        );
 
         if (!emailMatches && !phoneMatches) {
           setForgotErr('Verification details do not match the registered phone or email for this Roll Number.');
@@ -885,21 +938,27 @@ export default function LoginView({
     e => cleanSelectedTid ? (e.tenantId && e.tenantId.trim().toLowerCase() === cleanSelectedTid) : true
   );
 
+  const upcomingLiveEventsCount = tenantEvents.filter(e => {
+    if (e.isRegistrationClosed) return false;
+    const diff = getLocalDayDiff(e.date);
+    return diff === null || diff >= 0;
+  }).length;
+
   const tenantWinners = winners.filter(
     w => cleanSelectedTid ? (w.tenantId && w.tenantId.trim().toLowerCase() === cleanSelectedTid) : true
   );
 
-  // Reusable Neo-Brutalist Login Form renderer (used inline on mobile, and in modal on desktop)
+  // Reusable Login Form renderer (flat inside modal to prevent double padding/clipping)
   const renderLoginForm = (inModal: boolean = false) => (
-    <div className={`w-full ${inModal ? '' : 'max-w-md'} mx-panel-layered p-5 sm:p-7 relative transition-all`}>
+    <div className={`w-full ${inModal ? 'p-0' : 'max-w-md mx-panel-layered p-5 sm:p-7'} relative transition-all`}>
       {/* Form Header */}
-      <div className="pb-4 border-b border-[var(--nb-divider)]">
+      <div className={`pb-3 border-b border-[var(--nb-divider)] ${inModal ? 'pr-10' : ''}`}>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="mx-display text-2xl sm:text-3xl tracking-tight text-[var(--nb-content)]">
+          <h2 className="mx-display text-xl sm:text-2xl tracking-tight text-[var(--nb-content)]">
             {loginMode === 'admin' ? 'Admin Portal' : 'Welcome Back'}
           </h2>
           <span
-            className="font-mono font-bold text-[10px] uppercase px-3 py-1 rounded-full flex items-center gap-1.5 flex-shrink-0"
+            className="font-mono font-bold text-[10px] uppercase px-2.5 py-0.5 rounded-full flex items-center gap-1.5 flex-shrink-0"
             style={{
               background: loginMode === 'admin' ? '#DAFB71' : currentTheme.accent,
               color: loginMode === 'admin' ? '#0B0B0D' : currentTheme.accentFg
@@ -909,7 +968,7 @@ export default function LoginView({
             {loginMode === 'admin' ? 'Admin' : (selectedTenant?.shortCode || 'NOTX')}
           </span>
         </div>
-        <p className="text-xs font-medium text-[var(--nb-secondary)] mt-1.5">
+        <p className="text-xs font-medium text-[var(--nb-secondary)] mt-1">
           {loginMode === 'admin'
             ? 'Dual-auth gateway for department & super administrators'
             : 'Select your department and sign in to your workspace'}
@@ -917,11 +976,11 @@ export default function LoginView({
       </div>
 
       {/* Portal Mode Toggle: Student vs Admin */}
-      <div className="grid grid-cols-2 gap-1.5 p-1.5 mt-4 bg-[var(--nb-surface-accent)] rounded-full">
+      <div className="grid grid-cols-2 gap-1.5 p-1 mt-3 bg-[var(--nb-surface-accent)] rounded-full">
         <button
           type="button"
           onClick={() => { setLoginMode('student'); setError(''); }}
-          className={`min-h-[44px] py-2 px-3 rounded-full font-sans text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`min-h-[40px] py-1.5 px-3 rounded-full font-sans text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             loginMode === 'student'
               ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-sm'
               : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
@@ -933,7 +992,7 @@ export default function LoginView({
         <button
           type="button"
           onClick={() => { setLoginMode('admin'); setError(''); }}
-          className={`min-h-[44px] py-2 px-3 rounded-full font-sans text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+          className={`min-h-[40px] py-1.5 px-3 rounded-full font-sans text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             loginMode === 'admin'
               ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-sm'
               : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)]'
@@ -946,7 +1005,7 @@ export default function LoginView({
 
       {/* Error banner */}
       {error && (
-        <div className="mt-4 flex items-start gap-2.5 p-3.5 border border-black/10 rounded-lg bg-[var(--nb-coral)] text-white font-bold shadow-[var(--shadow-hard-sm)] w-full">
+        <div className="mt-3 flex items-start gap-2.5 p-3 border border-black/10 rounded-lg bg-[var(--nb-coral)] text-white font-bold shadow-[var(--shadow-hard-sm)] w-full">
           <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
           <span className="text-xs sm:text-sm leading-snug">{error}</span>
         </div>
@@ -954,26 +1013,28 @@ export default function LoginView({
 
       {loginMode === 'admin' ? (
         /* Dedicated Admin Portal Dual-Auth Form */
-        <form onSubmit={handleAdminLogin} className="space-y-4 mt-4">
+        <form onSubmit={handleAdminLogin} className="space-y-3 mt-3">
           {/* 1. Admin Email / Roll Number / Username */}
           <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
+            <label htmlFor="notx-admin-identifier" className="mb-1.5 flex items-center justify-between gap-2 flex-wrap text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
               <span className="flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5" />
-                EMAIL / ROLL NUMBER / USERNAME
+                <User className="w-3.5 h-3.5 shrink-0" />
+                EMAIL / ROLL / USERNAME
               </span>
-              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider">
-                ADMIN OR STUDENT ID
+              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider shrink-0">
+                ADMIN OR MEMBER ID
               </span>
             </label>
             <div className="relative">
               <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
               <input
+                id="notx-admin-identifier"
+                name="adminIdentifier"
                 type="text"
                 value={adminEmailInput}
                 onChange={(e) => setAdminEmailInput(e.target.value)}
-                placeholder="admin@college.edu or Roll Number"
-                className="w-full min-h-[46px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:font-sans placeholder:text-neutral-400"
+                placeholder="admin@college.edu or Roll No."
+                className="w-full min-h-[44px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:font-sans placeholder:text-neutral-400"
                 autoComplete="username"
                 required
               />
@@ -982,23 +1043,25 @@ export default function LoginView({
 
           {/* 2. Admin Password */}
           <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
+            <label htmlFor="notx-admin-password" className="mb-1.5 flex items-center justify-between gap-2 flex-wrap text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
               <span className="flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5" />
-                ADMIN PORTAL PASSWORD
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                PORTAL PASSWORD
               </span>
-              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider">
+              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider shrink-0">
                 ASSIGNED PASSWORD
               </span>
             </label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
               <input
+                id="notx-admin-password"
+                name="adminPassword"
                 type={showAdminPassword ? 'text' : 'password'}
                 value={adminPasswordInput}
                 onChange={(e) => setAdminPasswordInput(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[46px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
+                className="w-full min-h-[44px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
                 autoComplete="current-password"
                 required
               />
@@ -1017,33 +1080,33 @@ export default function LoginView({
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-3 py-3.5 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 bg-amber-400 text-neutral-950"
+            className="w-full mt-2 py-3 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 bg-amber-400 text-neutral-950"
           >
             {loading ? (
               <span className="w-5 h-5 rounded-full border-2 border-current border-t-transparent animate-spin" />
             ) : (
               <>
-                <ShieldCheck className="w-4 h-4" />
-                SIGN IN AS ADMINISTRATOR
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>SIGN IN AS ADMINISTRATOR</span>
               </>
             )}
           </button>
 
           {/* Admin Info Card */}
           <div
-            className="p-3 sm:p-3.5 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] text-xs font-semibold leading-relaxed flex items-center gap-2.5 bg-amber-500/10 text-[var(--nb-content)]"
+            className="p-2.5 sm:p-3 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] text-xs font-semibold leading-relaxed flex items-center gap-2.5 bg-amber-500/10 text-[var(--nb-content)]"
           >
             <ShieldCheck className="w-4 h-4 text-amber-500 flex-shrink-0" />
             <p className="flex-1 text-[11px] leading-snug">
-              Protected credential verification. Superadmins manage administrative access in the Super Admin Console.
+              Protected credential verification. Superadmins manage access in the Super Admin Console.
             </p>
           </div>
 
           {/* Neo-Brutalist Divider */}
-          <div className="flex items-center gap-3 my-4">
+          <div className="flex items-center gap-3 my-2.5">
             <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
-            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-1 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
-              OR DUAL-AUTH WITH GOOGLE SSO
+            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-0.5 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
+              OR GOOGLE ADMIN SSO
             </span>
             <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
           </div>
@@ -1053,7 +1116,7 @@ export default function LoginView({
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-mono font-bold text-[11px] sm:text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer whitespace-nowrap"
           >
             <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -1061,26 +1124,28 @@ export default function LoginView({
               <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
               <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
             </svg>
-            <span>CONTINUE WITH GOOGLE (ADMIN SSO)</span>
+            <span>CONTINUE WITH GOOGLE</span>
           </button>
         </form>
       ) : (
         /* Student Login form */
-        <form onSubmit={handleLogin} className="space-y-4 mt-4">
+        <form onSubmit={handleLogin} className="space-y-3 mt-3">
           {/* 1. Tenant Selector */}
           <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
+            <label htmlFor="notx-student-tenant" className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
               <span className="flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5" />
+                <Building2 className="w-3.5 h-3.5 shrink-0" />
                 SELECT ASSOCIATION / TENANT
               </span>
             </label>
             <div className="relative">
               <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
               <select
+                id="notx-student-tenant"
+                name="tenantId"
                 value={selectedTenantId}
                 onChange={(e) => handleTenantChange(e.target.value)}
-                className="w-full min-h-[46px] pl-10 pr-10 font-bold font-sans text-xs sm:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all cursor-pointer appearance-none"
+                className="w-full min-h-[44px] pl-10 pr-10 font-bold font-sans text-xs sm:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all cursor-pointer appearance-none"
               >
                 {tenants.filter(t => t.status === 'active').length === 0 ? (
                   <option value="">NOTX</option>
@@ -1098,20 +1163,22 @@ export default function LoginView({
 
           {/* 2. Roll Number / Email / Username */}
           <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
-              <span>ROLL NUMBER / USERNAME / EMAIL</span>
-              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider">
+            <label htmlFor="notx-student-roll" className="mb-1.5 flex items-center justify-between gap-2 flex-wrap text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
+              <span>ROLL NUMBER / EMAIL</span>
+              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider shrink-0">
                 E.G. 23HM1A3354
               </span>
             </label>
             <div className="relative">
               <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
               <input
+                id="notx-student-roll"
+                name="rollNumber"
                 type="text"
                 value={rollNumberInput}
                 onChange={(e) => setRollNumberInput(e.target.value)}
-                placeholder="e.g. 23HM1A3354 or Student Email"
-                className="w-full min-h-[46px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:normal-case placeholder:font-sans placeholder:text-neutral-400"
+                placeholder="23HM1A3354 or email"
+                className="w-full min-h-[44px] pl-10 pr-4 font-mono font-bold text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:normal-case placeholder:font-sans placeholder:text-neutral-400"
                 autoComplete="username"
               />
             </div>
@@ -1119,20 +1186,22 @@ export default function LoginView({
 
           {/* 3. Password */}
           <div>
-            <label className="block mb-1.5 flex items-center justify-between text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
+            <label htmlFor="notx-student-password" className="mb-1.5 flex items-center justify-between gap-2 flex-wrap text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--nb-content)]">
               <span>PASSWORD</span>
-              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider">
-                DEFAULT = ROLL OR TEMP PASS
+              <span className="text-[9px] font-mono font-bold text-[var(--nb-secondary)] tracking-wider shrink-0">
+                ROLL NO. OR CUSTOM
               </span>
             </label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--nb-content)] pointer-events-none" />
               <input
+                id="notx-student-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full min-h-[46px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
+                className="w-full min-h-[44px] pl-10 pr-12 text-base sm:text-xs md:text-sm rounded-lg border-[2px] border-[var(--nb-ink)] bg-[var(--nb-surface)] text-[var(--nb-content)] shadow-[var(--shadow-hard-sm)] focus:shadow-[var(--shadow-hard-sm)] focus:translate-x-[-1px] focus:translate-y-[-1px] focus:outline-none transition-all placeholder:text-neutral-400"
                 autoComplete="current-password"
               />
               <button
@@ -1144,7 +1213,7 @@ export default function LoginView({
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <div className="flex justify-end mt-1.5">
+            <div className="flex justify-end mt-1">
               <button
                 type="button"
                 onClick={() => {
@@ -1164,7 +1233,7 @@ export default function LoginView({
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-3 py-3.5 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full mt-2 py-3 px-4 rounded-lg font-mono font-extrabold text-xs sm:text-sm uppercase tracking-wider border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             style={{
               background: currentTheme.accent,
               color: currentTheme.accentFg
@@ -1182,7 +1251,7 @@ export default function LoginView({
 
           {/* Info Sticker Note */}
           <div
-            className="p-3 sm:p-3.5 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] text-xs font-semibold leading-relaxed flex items-center gap-2.5"
+            className="p-2.5 sm:p-3 rounded-lg border-[2px] border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] text-[11px] font-semibold leading-snug flex items-center gap-2.5"
             style={{
               background: currentTheme.subtleBg,
               color: 'var(--nb-content)'
@@ -1195,9 +1264,9 @@ export default function LoginView({
           </div>
 
           {/* Neo-Brutalist Divider */}
-          <div className="flex items-center gap-3 my-4">
+          <div className="flex items-center gap-3 my-2.5">
             <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
-            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-1 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
+            <span className="font-mono font-bold text-[10px] uppercase px-2.5 py-0.5 bg-[var(--nb-surface-accent)] text-[var(--nb-content)] rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
               LINKED GOOGLE SIGN-IN
             </span>
             <div className="flex-1 h-[2px] bg-[var(--nb-ink)] opacity-25" />
@@ -1208,7 +1277,7 @@ export default function LoginView({
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider bg-[var(--nb-surface)] text-[var(--nb-content)] border border-black/10 shadow-[var(--shadow-hard-sm)] hover:shadow-[var(--shadow-hard-sm)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none transition-all cursor-pointer whitespace-nowrap"
           >
             <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
@@ -1219,7 +1288,7 @@ export default function LoginView({
             <span>CONTINUE WITH GOOGLE</span>
           </button>
 
-          <p className="text-[10px] text-center font-mono font-medium text-[var(--nb-secondary)] leading-relaxed pt-1">
+          <p className="text-[10px] text-center font-mono font-medium text-[var(--nb-secondary)] leading-relaxed pt-0.5">
             Students must link Google in Profile settings before using Google SSO.
           </p>
         </form>
@@ -1239,12 +1308,14 @@ export default function LoginView({
                 setForgotMsg('');
                 setForgotErr('');
               }}
+              aria-label="Close password reset dialog"
+              title="Close"
               className="absolute top-4 right-4 p-1.5 rounded-lg border border-[var(--nb-ink)] bg-[var(--nb-surface-accent)] hover:bg-[var(--nb-ink)] hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-2.5 mb-3">
+            <div className="flex items-center gap-2.5 mb-3 pr-8">
               <div className="p-2 rounded-lg bg-amber-400 text-neutral-900 border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)]">
                 <KeyRound className="w-5 h-5" />
               </div>
@@ -1278,10 +1349,12 @@ export default function LoginView({
                 )}
 
                 <div>
-                  <label className="block text-[11px] font-mono font-bold uppercase mb-1">
+                  <label htmlFor="notx-forgot-roll" className="block text-[11px] font-mono font-bold uppercase mb-1">
                     Student Roll Number *
                   </label>
                   <input
+                    id="notx-forgot-roll"
+                    name="forgotRoll"
                     type="text"
                     value={forgotRoll}
                     onChange={(e) => setForgotRoll(e.target.value.toUpperCase())}
@@ -1292,10 +1365,12 @@ export default function LoginView({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono font-bold uppercase mb-1">
+                  <label htmlFor="notx-forgot-verify" className="block text-[11px] font-mono font-bold uppercase mb-1">
                     Registered Phone (Last 4+ digits) or Email *
                   </label>
                   <input
+                    id="notx-forgot-verify"
+                    name="forgotVerify"
                     type="text"
                     value={forgotIdentifier}
                     onChange={(e) => setForgotIdentifier(e.target.value)}
@@ -1445,10 +1520,11 @@ export default function LoginView({
 
         {/* ── MOBILE FULL-VIEW EDITORIAL HERO (CultVibe × Hyperactive) ── */}
         <div
-          className="flex-shrink-0 flex flex-col justify-between min-h-[100dvh] px-5 pt-6 pb-0 transition-colors duration-300 relative rounded-b-[38px] shadow-[0_20px_44px_-10px_rgba(11,11,13,0.25)] overflow-hidden"
+          className="flex-shrink-0 flex flex-col justify-between min-h-[100dvh] px-5 pb-0 transition-colors duration-300 relative rounded-b-[38px] shadow-[0_20px_44px_-10px_rgba(11,11,13,0.25)] overflow-hidden"
           style={{
             background: currentTheme.heroBg,
-            color: currentTheme.heroFg
+            color: currentTheme.heroFg,
+            paddingTop: 'max(24px, calc(env(safe-area-inset-top, 0px) + 12px))'
           }}
         >
           {/* Subtle Dot Matrix Texture */}
@@ -1474,7 +1550,7 @@ export default function LoginView({
                       {selectedTenant?.shortCode || 'NOTX'}
                     </span>
                     {selectedTenant?.status === 'active' && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-400/20 text-[#DAFB71] font-mono text-[8.5px] font-bold uppercase inline-flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full bg-[#0B0B0D]/80 text-[#DAFB71] font-mono text-[8.5px] font-bold uppercase inline-flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#DAFB71] animate-pulse" />
                         LIVE
                       </span>
@@ -1629,7 +1705,7 @@ export default function LoginView({
                 </p>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black">
-                {tenantEvents.length} LIVE
+                {upcomingLiveEventsCount > 0 ? `${upcomingLiveEventsCount} LIVE` : `${tenantEvents.length} EVENTS`}
               </span>
             </div>
 
@@ -1722,13 +1798,7 @@ export default function LoginView({
                       {w.position || 'Honoree'}
                     </span>
                     <div className="w-12 h-12 rounded-full overflow-hidden bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] shrink-0">
-                      {w.studentPhoto ? (
-                        <img src={w.studentPhoto} alt={w.studentName} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center font-display text-base font-bold bg-[#0047FF] text-white">
-                          {w.studentName?.charAt(0) || 'U'}
-                        </div>
-                      )}
+                      <UserAvatar src={w.studentPhoto} name={w.studentName} alt={w.studentName} className="w-full h-full object-cover" />
                     </div>
                     <div className="w-full min-w-0">
                       <h4 className="font-sans font-extrabold text-xs text-[var(--nb-content)] truncate">{w.studentName}</h4>
@@ -1753,7 +1823,7 @@ export default function LoginView({
       <div className="hidden lg:flex flex-col h-full min-h-0 flex-1 w-full bg-[var(--nb-bg)] text-[var(--nb-content)] select-none overflow-y-auto overflow-x-hidden">
 
         {/* ── DESKTOP STICKY TOP NAVBAR ── */}
-        <header className="sticky top-0 z-40 bg-[var(--nb-surface)]/90 backdrop-blur-md border-b border-[var(--nb-divider)] px-8 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
+        <header className="sticky top-0 z-40 bg-[var(--nb-surface)] border-b border-[var(--nb-divider)] px-8 py-3.5 flex items-center justify-between gap-4 flex-shrink-0">
 
           {/* Left: Selected Department Brand + Identity */}
           <div className="flex items-center gap-3.5 min-w-0">
@@ -1912,7 +1982,7 @@ export default function LoginView({
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black uppercase shrink-0">
-                {tenantEvents.length} LIVE
+                {upcomingLiveEventsCount > 0 ? `${upcomingLiveEventsCount} LIVE` : `${tenantEvents.length} EVENTS`}
               </span>
             </div>
 
@@ -2029,13 +2099,7 @@ export default function LoginView({
 
                     {/* Student Photo */}
                     <div className="w-16 h-16 rounded-full border border-[var(--nb-divider)] overflow-hidden bg-[var(--nb-surface-accent)] flex-shrink-0">
-                      {w.studentPhoto ? (
-                        <img src={w.studentPhoto} alt={w.studentName} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center font-display text-xl font-bold bg-[#0047FF] text-white">
-                          {w.studentName?.charAt(0) || 'U'}
-                        </div>
-                      )}
+                      <UserAvatar src={w.studentPhoto} name={w.studentName} alt={w.studentName} className="w-full h-full object-cover" />
                     </div>
 
                     {/* Details */}
@@ -2077,7 +2141,7 @@ export default function LoginView({
           onClick={() => setIsLoginModalOpen(false)}
         >
           <div
-            className="relative w-full sm:max-w-md bg-[var(--nb-surface)] border border-black/10 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-7 max-h-[92dvh] overflow-y-auto"
+            className="relative w-full sm:max-w-[460px] bg-[var(--nb-surface)] border border-black/10 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.45)] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 max-h-[92dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile drag handle */}

@@ -14,6 +14,25 @@ const DEDUPE_WINDOW_MS = 30000; // 30 seconds
 const recentErrorsMap = new Map<string, { timestamp: number; hitCount: number }>();
 
 /**
+ * Recursively removes `undefined` fields so Firestore `setDoc` / `writeBatch` never fails.
+ */
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const cleaned: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      if (val !== undefined) {
+        cleaned[key] = stripUndefinedDeep(val);
+      }
+    }
+    return cleaned as T;
+  }
+  return value;
+}
+
+/**
  * Resolves current application runtime context safely across mobile & web environments.
  */
 function resolveCurrentContext(extra?: Partial<SystemLogContext>): SystemLogContext {
@@ -30,7 +49,7 @@ function resolveCurrentContext(extra?: Partial<SystemLogContext>): SystemLogCont
 
   const curUser = auth.currentUser;
 
-  return {
+  return stripUndefinedDeep({
     tenantId: extra?.tenantId || activeTenantId || 'global',
     userId: extra?.userId || curUser?.uid,
     userEmail: extra?.userEmail || curUser?.email || undefined,
@@ -41,7 +60,7 @@ function resolveCurrentContext(extra?: Partial<SystemLogContext>): SystemLogCont
     platform: typeof navigator !== 'undefined' ? (navigator as any).platform || 'Unknown' : 'Unknown',
     appVersion: '1.3.0',
     ...extra
-  };
+  });
 }
 
 /**
@@ -72,7 +91,7 @@ export async function flushOfflineLogs(): Promise<void> {
     let count = 0;
 
     for (const entry of queuedLogs) {
-      batch.set(doc(db, 'system_logs', entry.logId), entry, { merge: true });
+      batch.set(doc(db, 'system_logs', entry.logId), stripUndefinedDeep(entry), { merge: true });
       count++;
       if (count === 400) {
         await batch.commit();
@@ -123,7 +142,7 @@ class SystemLogger {
     const logId = `err_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const context = resolveCurrentContext(options?.context);
 
-    const logEntry: SystemLogEntry = {
+    const logEntry: SystemLogEntry = stripUndefinedDeep({
       logId,
       timestamp: new Date().toISOString(),
       level,
@@ -135,7 +154,7 @@ class SystemLogger {
       context,
       hitCount: 1,
       resolved: false
-    };
+    });
 
     console.error(`[SystemLogger] [${level.toUpperCase()}] [${category}] ${message}`, {
       logId,
@@ -166,7 +185,7 @@ class SystemLogger {
     const logId = `log_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const context = resolveCurrentContext(options?.context);
 
-    const logEntry: SystemLogEntry = {
+    const logEntry: SystemLogEntry = stripUndefinedDeep({
       logId,
       timestamp: new Date().toISOString(),
       level,
@@ -175,7 +194,7 @@ class SystemLogger {
       context,
       hitCount: 1,
       resolved: false
-    };
+    });
 
     try {
       if (typeof navigator !== 'undefined' && !navigator.onLine) {

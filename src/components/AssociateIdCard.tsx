@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Linkedin, Copy, Check, Edit3, Trash2 } from 'lucide-react';
 import { UserProfile, AssociateMember } from '../types';
+import UserAvatar from './UserAvatar';
 
 interface AssociateIdCardProps {
   member: AssociateMember | UserProfile;
@@ -59,10 +60,6 @@ export default function AssociateIdCard({
   const cleanName = member.name
     ? member.name.replace(/\s*\([A-Za-z0-9]+\)\s*$/, '').trim()
     : (member.rollNumber || 'ASSOCIATE');
-
-  const memberKey = member.rollNumber || (member as any).id || (member as any).uid || 'assoc';
-  const avatarUrl = member.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${memberKey}`;
-  const fallbackAvatar = `https://api.dicebear.com/9.x/notionists/svg?seed=${memberKey}`;
 
   const badgeStyle = getBadgeStyle(member.position, member.role);
 
@@ -151,13 +148,11 @@ export default function AssociateIdCard({
       <div className="flex items-start gap-3.5 sm:gap-4 mb-3">
         {/* Photo Avatar */}
         <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-md bg-neutral-200 border-[2.5px] border-neutral-950 shrink-0 overflow-hidden shadow-[var(--shadow-hard-sm)] relative group-hover:border-amber-500 transition-colors">
-          <img
-            src={avatarUrl}
+          <UserAvatar
+            src={member.profile_pic}
+            name={cleanName}
             alt={cleanName}
             className="w-full h-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = fallbackAvatar;
-            }}
           />
           <div className="absolute bottom-0 inset-x-0 bg-neutral-950/85 text-[8px] font-mono text-white text-center py-0.5 uppercase tracking-wider font-bold">
             VERIFIED

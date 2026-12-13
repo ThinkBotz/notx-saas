@@ -1172,27 +1172,23 @@ export async function cascadeDeleteEvent(eventId: string, actor?: Partial<AuditA
       console.error('Failed to store event cascade backup in deleted_backups:', bErr);
     }
 
-    // 2. Cascade delete from active collections (batch operations)
-    const batch = writeBatch(db);
-    batch.delete(eventRef);
+    // 2. Cascade delete from active collections (chunked below Firestore's 500-write batch limit)
+    const refsToDelete = [
+      eventRef,
+      ...registrations.filter(r => r.registrationId).map(r => doc(db, 'registrations', r.registrationId)),
+      ...certificates.filter(c => c.certificateId).map(c => doc(db, 'certificates', c.certificateId)),
+      ...winners.filter(w => w.winnerId).map(w => doc(db, 'event_winners', w.winnerId)),
+    ];
 
-    for (const reg of registrations) {
-      if (reg.registrationId) {
-        batch.delete(doc(db, 'registrations', reg.registrationId));
+    const chunkSize = 400;
+    for (let i = 0; i < refsToDelete.length; i += chunkSize) {
+      const chunk = refsToDelete.slice(i, i + chunkSize);
+      const batch = writeBatch(db);
+      for (const ref of chunk) {
+        batch.delete(ref);
       }
+      await batch.commit();
     }
-    for (const cert of certificates) {
-      if (cert.certificateId) {
-        batch.delete(doc(db, 'certificates', cert.certificateId));
-      }
-    }
-    for (const win of winners) {
-      if (win.winnerId) {
-        batch.delete(doc(db, 'event_winners', win.winnerId));
-      }
-    }
-
-    await batch.commit();
 
     // 3. Write comprehensive audit log
     await writeAuditLog({
@@ -1892,7 +1888,7 @@ export async function createRegistration(reg: EventRegistration): Promise<void> 
       title: '🎟️ Registration Pass Confirmed!',
       message: `Your entry pass for event has been confirmed. Open your passes to view your QR code.`,
       type: 'registration',
-      link: `/events/${finalReg.eventId}`
+      link: `/${finalReg.tenantId}/events/${finalReg.eventId}`
     }).catch(e => console.warn('Registration notification note:', e));
   } catch (error: any) {
     if (!error?.message?.includes('Cross-Tenant Registration Denied') && !error?.message?.includes('full')) {
@@ -2688,7 +2684,7 @@ export async function resetEntireDatabaseForNewAssociation(
 
   // Step 1: Delete only docs that belong to this tenant
   const collectionsToWipe = [
-
+    'associates',
     'events',
     'registrations',
     'certificates',
@@ -2941,13 +2937,17 @@ export async function verifyCertificateById(certificateId: string): Promise<Issu
     const docRef = doc(db, 'certificates', cleanId);
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
-      return docSnap.data() as IssuedCertificate;
+      const cert = docSnap.data() as IssuedCertificate;
+      if (cert.status === 'Revoked') return null;
+      return cert;
     }
     // Also try case-insensitive / search match if users enter without dashes or lowercase
     const allCerts = await fetchCertificates();
     const match = allCerts.find(c => 
-      c.certificateId.toLowerCase() === cleanId.toLowerCase() ||
-      c.certificateId.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === cleanId.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+      c.status !== 'Revoked' && (
+        c.certificateId.toLowerCase() === cleanId.toLowerCase() ||
+        c.certificateId.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === cleanId.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+      )
     );
     return match || null;
   } catch (error) {
@@ -3065,52 +3065,87 @@ export async function generateBatchCertificatesForEvent(
   let alreadyIssued = 0;
 
   for (const reg of eventAttendedRegs) {
-    // Check if certificate already exists
-    const exists = existingCerts.some(c => 
-      c.eventId === eventId && 
-      (c.studentId === reg.studentId || (reg.rollNumber && c.rollNumber.toUpperCase() === reg.rollNumber.toUpperCase()))
-    );
+    // Expand attended registration to include leader + accepted teammates for team events
+    const participants: Array<{
+      studentId: string;
+      studentName: string;
+      rollNumber: string;
+      year?: string;
+    }> = [
+      {
+        studentId: reg.studentId,
+        studentName: reg.studentName,
+        rollNumber: reg.rollNumber,
+        year: reg.year
+      }
+    ];
 
-    if (exists) {
-      alreadyIssued++;
-      continue;
+    if (reg.isTeam && reg.teamMembers && reg.teamMembers.length > 0) {
+      for (const member of reg.teamMembers) {
+        if (member.status === 'Declined') continue;
+        const memberRoll = (member.rollNumber || '').trim().toUpperCase();
+        if (!memberRoll || memberRoll === (reg.rollNumber || '').trim().toUpperCase()) continue;
+        const matchedProfile = usersList.find(u => u.rollNumber?.trim().toUpperCase() === memberRoll);
+        participants.push({
+          studentId: matchedProfile?.uid || `student_${memberRoll}`,
+          studentName: matchedProfile?.name || member.name || memberRoll,
+          rollNumber: memberRoll,
+          year: matchedProfile?.year || member.year || reg.year
+        });
+      }
     }
 
-    const studentUser = usersList.find(u => u.uid === reg.studentId || (reg.rollNumber && u.rollNumber?.toUpperCase() === reg.rollNumber.toUpperCase()));
-    const derivedCode = tid ? tid.replace(/^dept-/, '').split('-').pop()?.toUpperCase() : undefined;
-    const certId = generateCertificateId(reg.rollNumber || studentUser?.rollNumber, matchedEvent.eventId, derivedCode);
+    for (const participant of participants) {
+      const upperRoll = (participant.rollNumber || '').trim().toUpperCase();
+      const exists = existingCerts.some(c => 
+        c.eventId === eventId && (
+          c.studentId === participant.studentId ||
+          (upperRoll && c.rollNumber.toUpperCase() === upperRoll)
+        )
+      );
 
-    const newCert: Omit<IssuedCertificate, 'issuedAt'> = {
-      certificateId: certId,
-      eventId: matchedEvent.eventId,
-      eventTitle: matchedEvent.title,
-      eventDate: matchedEvent.date,
-      eventVenue: matchedEvent.venue || 'Campus Auditorium',
-      tenantId: tid,
-      studentId: reg.studentId || studentUser?.uid || 'student_' + (reg.rollNumber || 'unknown'),
-      studentName: reg.studentName || studentUser?.name || 'Student Participant',
-      rollNumber: reg.rollNumber || studentUser?.rollNumber || 'N/A',
-      department: studentUser?.department || '',
-      year: studentUser?.year || reg.year || '',
-      section: studentUser?.section || '',
-      issueDate: matchedEvent.date || new Date().toISOString().split('T')[0],
-      status: 'Issued',
-      issuedBy: options?.issuedBy || 'Department Administration',
-      qrVerificationData: `https://notx-connect.edu/verify?id=${certId}`
-    };
+      if (exists) {
+        alreadyIssued++;
+        continue;
+      }
 
-    await issueCertificate(newCert);
-    newlyIssued++;
+      const studentUser = usersList.find(u => u.uid === participant.studentId || (upperRoll && u.rollNumber?.toUpperCase() === upperRoll));
+      const derivedCode = tid ? tid.replace(/^dept-/, '').split('-').pop()?.toUpperCase() : undefined;
+      const certId = generateCertificateId(upperRoll || studentUser?.rollNumber, matchedEvent.eventId, derivedCode);
 
-    if (newCert.studentId) {
-      void sendAppNotification({
+      const newCert: Omit<IssuedCertificate, 'issuedAt'> = {
+        certificateId: certId,
+        eventId: matchedEvent.eventId,
+        eventTitle: matchedEvent.title,
+        eventDate: matchedEvent.date,
+        eventVenue: matchedEvent.venue || 'Campus Auditorium',
         tenantId: tid,
-        userId: newCert.studentId,
-        title: `🏆 Certificate Issued: ${matchedEvent.title}`,
-        message: `Your verified digital certificate (${certId}) is now unlocked in your Profile.`,
-        type: 'promotion',
-        link: `/${tid}/profile`,
-      }).catch(() => {});
+        studentId: participant.studentId || studentUser?.uid || 'student_' + (upperRoll || 'unknown'),
+        studentName: participant.studentName || studentUser?.name || 'Student Participant',
+        rollNumber: upperRoll || studentUser?.rollNumber || 'N/A',
+        department: studentUser?.department || '',
+        year: studentUser?.year || participant.year || '',
+        section: studentUser?.section || '',
+        issueDate: matchedEvent.date || new Date().toISOString().split('T')[0],
+        status: 'Issued',
+        issuedBy: options?.issuedBy || 'Department Administration',
+        qrVerificationData: `https://notx-connect.edu/verify?id=${certId}`
+      };
+
+      await issueCertificate(newCert);
+      existingCerts.push({ ...newCert, issuedAt: new Date().toISOString() } as IssuedCertificate);
+      newlyIssued++;
+
+      if (newCert.studentId) {
+        void sendAppNotification({
+          tenantId: tid,
+          userId: newCert.studentId,
+          title: `🏆 Certificate Issued: ${matchedEvent.title}`,
+          message: `Your verified digital certificate (${certId}) is now unlocked in your Profile.`,
+          type: 'promotion',
+          link: `/${tid}/profile`,
+        }).catch(() => {});
+      }
     }
   }
 

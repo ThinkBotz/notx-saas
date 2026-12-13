@@ -33,6 +33,7 @@ import { subscribeToEventWinners, deleteEventWinner } from '../firebase';
 import AddEventWinnerModal from './AddEventWinnerModal';
 import WinnerDetailsModal from './WinnerDetailsModal';
 import HoldButton from './HoldButton';
+import UserAvatar from './UserAvatar';
 
 interface DashboardViewProps {
   user: UserProfile;
@@ -177,10 +178,13 @@ export default function DashboardView({
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="relative flex-shrink-0">
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-white shadow-md">
-                  <img
-                    src={user.profile_pic || `https://api.dicebear.com/9.x/notionists/svg?seed=${user.rollNumber || user.uid}`}
+                  <UserAvatar
+                    src={user.profile_pic}
+                    name={user.name}
+                    rollNumber={user.rollNumber}
                     alt={user.name}
                     className="w-full h-full object-cover"
+                    fallbackTextClassName="text-xl"
                   />
                 </div>
                 <span
@@ -604,8 +608,9 @@ export default function DashboardView({
                         className="w-10 h-10 rounded overflow-hidden flex-shrink-0"
                         style={{ border: '2px solid var(--nb-ink)' }}
                       >
-                        <img
-                          src={winner.studentPhoto || `https://api.dicebear.com/9.x/notionists/svg?seed=${winner.rollNumber || winner.studentId}`}
+                        <UserAvatar
+                          src={winner.studentPhoto}
+                          name={winner.studentName}
                           alt={winner.studentName}
                           className="w-full h-full object-cover"
                         />
@@ -853,8 +858,9 @@ export default function DashboardView({
               className="flex items-center gap-2.5 p-3 rounded-md"
               style={{ background: 'var(--nb-surface-accent)', border: '1px solid var(--nb-divider)' }}
             >
-              <img
-                src={winnerToDelete.studentPhoto || `https://api.dicebear.com/9.x/notionists/svg?seed=${winnerToDelete.rollNumber || winnerToDelete.studentId}`}
+              <UserAvatar
+                src={winnerToDelete.studentPhoto}
+                name={winnerToDelete.studentName}
                 alt=""
                 className="w-8 h-8 rounded object-cover"
               />
