@@ -128,6 +128,8 @@ export default function LoginView({
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [selectedShowcaseEvent, setSelectedShowcaseEvent] = useState<DepartmentEvent | null>(null);
   const [selectedShowcaseWinner, setSelectedShowcaseWinner] = useState<EventWinner | null>(null);
+  const [showMobileAssociates, setShowMobileAssociates] = useState(false);
+  const [showMobileCoordinators, setShowMobileCoordinators] = useState(false);
   const [isDeptPickerOpen, setIsDeptPickerOpen] = useState(false);
   const [tenantSupportInfo, setTenantSupportInfo] = useState<SupportInfo | null>(null);
 
@@ -1142,202 +1144,296 @@ export default function LoginView({
     };
   });
 
-  // Shared showcase renderer for Associate Member Badges & Coordinators (mobile + desktop)
-  const renderLeadershipAndCoordinatorsSection = (isMobile: boolean) => (
-    <section className={isMobile ? 'space-y-4' : 'space-y-5'}>
-      <div className={isMobile ? 'flex items-center justify-between px-0.5' : 'flex items-end justify-between gap-4'}>
-        <div>
-          <h2 className={`${isMobile ? 'text-lg' : 'text-2xl lg:text-3xl'} mx-display text-[var(--nb-content)] leading-none`}>
-            Associates &amp; Coordinators
-          </h2>
-          <p className={`font-mono ${isMobile ? 'text-[10px]' : 'text-xs font-semibold'} text-[var(--nb-secondary)] mt-1`}>
-            {selectedTenant?.shortCode || 'Department'} leadership badges &amp; active event coordinators
-          </p>
-        </div>
-        <span className="px-2.5 py-1 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[10px] font-black shrink-0">
-          {showcaseAssociates.length} BADGES · {showcaseCoordinators.length} COORDS
-        </span>
+  // Shared showcase renderer for Associate Member Badges & Coordinators (mobile collapsible dropdowns + desktop grid)
+  const renderAssociateBadgeCards = (isMobile: boolean) => (
+    showcaseAssociates.length === 0 ? (
+      <div className="p-4 rounded-[18px] bg-[var(--nb-surface-accent)]/60 text-xs text-[var(--nb-secondary)] text-center">
+        No associate members assigned in Admin Console for {selectedTenant?.shortCode || 'this department'} yet.
       </div>
-
-      {/* Associate Member Badges */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between px-0.5">
-          <span className="font-mono text-[10px] font-black uppercase tracking-wider text-[var(--nb-secondary)] flex items-center gap-1.5">
-            <Award className="w-3.5 h-3.5 text-[#0047FF]" />
-            Associate Member Badges
-          </span>
-          <span className="font-mono text-[10px] font-bold text-[var(--nb-secondary)]">
-            {showcaseAssociates.length} Total
-          </span>
-        </div>
-
-        {showcaseAssociates.length === 0 ? (
-          <div className="p-5 rounded-[22px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] text-xs text-[var(--nb-secondary)]">
-            No associate ID badges configured for {selectedTenant?.shortCode || 'this department'} yet.
-          </div>
-        ) : (
-          <div
-            className={
-              isMobile
-                ? 'flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-                : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
-            }
-          >
-            {showcaseAssociates.map((assoc) => {
-              const cleanName = (assoc.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || assoc.rollNumber || 'Associate';
-              return (
-                <div
-                  key={assoc.uid}
-                  className={`${isMobile ? 'snap-start shrink-0 w-[268px]' : ''} bg-[var(--nb-surface)] border border-[var(--nb-divider)] rounded-[22px] p-4 shadow-[var(--shadow-hard-sm)] flex flex-col justify-between gap-3`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--nb-divider)]">
-                      <span className="font-mono text-[9.5px] font-black uppercase text-[var(--nb-secondary)] truncate">
-                        {selectedTenant?.shortCode || 'NOTX'} • ID BADGE
-                      </span>
-                      {assoc.rollNumber && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[9px] font-black shrink-0">
-                          {assoc.rollNumber}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl overflow-hidden bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] shrink-0">
-                        <UserAvatar
-                          src={assoc.profile_pic}
-                          name={cleanName}
-                          alt={cleanName}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="font-sans font-extrabold text-sm text-[var(--nb-content)] truncate">
-                          {cleanName}
-                        </h4>
-                        <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[9px] font-black uppercase truncate max-w-full">
-                          {assoc.position || 'Associate Member'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <p className="text-[11px] text-[var(--nb-secondary)] leading-relaxed line-clamp-2">
-                      {assoc.responsibilities?.trim() || (assoc.skills ? `Focus: ${assoc.skills}` : 'Active student association representative.')}
-                    </p>
-                  </div>
-
-                  <div className="pt-2 border-t border-[var(--nb-divider)] flex items-center justify-between gap-2 text-[10px] font-mono text-[var(--nb-secondary)]">
-                    <span className="truncate">
-                      {assoc.year || assoc.department || assoc.branch || selectedTenant?.shortCode}
-                      {assoc.section ? ` · Sec ${assoc.section}` : ''}
+    ) : (
+      <div className={isMobile ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'}>
+        {showcaseAssociates.map((assoc) => {
+          const cleanName = (assoc.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || assoc.rollNumber || 'Associate';
+          return (
+            <div
+              key={assoc.uid}
+              className="bg-[var(--nb-surface)] border border-[var(--nb-divider)] rounded-[20px] p-3.5 sm:p-4 shadow-[var(--shadow-hard-sm)] flex flex-col justify-between gap-2.5"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--nb-divider)]">
+                  <span className="font-mono text-[9px] font-black uppercase text-[var(--nb-secondary)] truncate">
+                    {selectedTenant?.shortCode || 'NOTX'} • ID BADGE
+                  </span>
+                  {assoc.rollNumber && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[9px] font-black shrink-0">
+                      {assoc.rollNumber}
                     </span>
-                    {assoc.linkedin && (
-                      <a
-                        href={assoc.linkedin.startsWith('http') ? assoc.linkedin : `https://${assoc.linkedin}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0047FF] text-white font-bold text-[9px] shrink-0"
-                      >
-                        <Linkedin className="w-2.5 h-2.5" />
-                        Profile
-                      </a>
-                    )}
-                  </div>
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
 
-      {/* Coordinators Directory */}
-      <div className="space-y-2.5 pt-1">
-        <div className="flex items-center justify-between px-0.5">
-          <span className="font-mono text-[10px] font-black uppercase tracking-wider text-[var(--nb-secondary)] flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-[#0047FF]" />
-            Department &amp; Event Coordinators
-          </span>
-          <span className="font-mono text-[10px] font-bold text-[var(--nb-secondary)]">
-            {showcaseCoordinators.length} Active
-          </span>
-        </div>
-
-        {showcaseCoordinators.length === 0 ? (
-          <div className="p-5 rounded-[22px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] text-xs text-[var(--nb-secondary)]">
-            No event coordinators assigned for {selectedTenant?.shortCode || 'this department'} yet.
-          </div>
-        ) : (
-          <div
-            className={
-              isMobile
-                ? 'flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-                : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
-            }
-          >
-            {showcaseCoordinators.map((coord) => (
-              <div
-                key={coord.uid}
-                className={`${isMobile ? 'snap-start shrink-0 w-[250px]' : ''} bg-[var(--nb-surface)] border border-[var(--nb-divider)] rounded-[22px] p-4 shadow-[var(--shadow-hard-sm)] flex flex-col justify-between gap-2.5`}
-              >
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full overflow-hidden bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] shrink-0">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl overflow-hidden bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] shrink-0">
                     <UserAvatar
-                      src={coord.profile_pic}
-                      name={coord.name}
-                      alt={coord.name}
+                      src={assoc.profile_pic}
+                      name={cleanName}
+                      alt={cleanName}
                       className="w-full h-full object-cover"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
                     <h4 className="font-sans font-extrabold text-sm text-[var(--nb-content)] truncate">
-                      {coord.name}
+                      {cleanName}
                     </h4>
-                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                      <span className="px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#0047FF] font-mono text-[9px] font-black uppercase">
-                        {coord.roleLabel}
-                      </span>
-                      {coord.rollNumber && (
-                        <span className="font-mono text-[9px] font-bold text-[var(--nb-secondary)]">
-                          {coord.rollNumber}
-                        </span>
-                      )}
-                    </div>
+                    <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[9px] font-black uppercase truncate max-w-full">
+                      {assoc.position || 'Associate Member'}
+                    </span>
                   </div>
                 </div>
 
-                {coord.events.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--nb-divider)]">
-                    {coord.events.slice(0, 3).map((ev) => (
-                      <button
-                        key={ev.eventId}
-                        type="button"
-                        onClick={() => setSelectedShowcaseEvent(ev)}
-                        className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] hover:bg-[#DAFB71] text-[var(--nb-content)] font-mono text-[9px] font-bold truncate max-w-full cursor-pointer transition-colors"
-                        title={`View ${ev.title}`}
-                      >
-                        {ev.title}
-                      </button>
-                    ))}
-                    {coord.events.length > 3 && (
-                      <span className="font-mono text-[9px] text-[var(--nb-secondary)] px-1">
-                        +{coord.events.length - 3} more
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <p className="font-mono text-[10px] text-[var(--nb-secondary)] pt-1 border-t border-[var(--nb-divider)] truncate">
-                    {coord.department || selectedTenant?.shortCode}
-                    {coord.year ? ` · ${coord.year}` : ''}
-                    {coord.section ? ` · Sec ${coord.section}` : ''}
-                  </p>
+                <p className="text-[11px] text-[var(--nb-secondary)] leading-relaxed line-clamp-2">
+                  {assoc.responsibilities?.trim() || (assoc.skills ? `Focus: ${assoc.skills}` : 'Active student association representative.')}
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-[var(--nb-divider)] flex items-center justify-between gap-2 text-[10px] font-mono text-[var(--nb-secondary)]">
+                <span className="truncate">
+                  {assoc.year || assoc.department || assoc.branch || selectedTenant?.shortCode}
+                  {assoc.section ? ` · Sec ${assoc.section}` : ''}
+                </span>
+                {assoc.linkedin && (
+                  <a
+                    href={assoc.linkedin.startsWith('http') ? assoc.linkedin : `https://${assoc.linkedin}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0047FF] text-white font-bold text-[9px] shrink-0"
+                  >
+                    <Linkedin className="w-2.5 h-2.5" />
+                    Profile
+                  </a>
                 )}
               </div>
-            ))}
-          </div>
-        )}
+            </div>
+          );
+        })}
       </div>
-    </section>
+    )
   );
+
+  const renderCoordinatorGridCards = (isMobile: boolean) => (
+    showcaseCoordinators.length === 0 ? (
+      <div className="p-4 rounded-[18px] bg-[var(--nb-surface-accent)]/60 text-xs text-[var(--nb-secondary)] text-center">
+        No event coordinators assigned in Admin Console for {selectedTenant?.shortCode || 'this department'} yet.
+      </div>
+    ) : (
+      <div className={isMobile ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'}>
+        {showcaseCoordinators.map((coord) => (
+          <div
+            key={coord.uid}
+            className="bg-[var(--nb-surface)] border border-[var(--nb-divider)] rounded-[20px] p-3.5 sm:p-4 shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center justify-between gap-2.5 min-w-0"
+          >
+            <div className="w-full flex flex-col items-center gap-2 min-w-0">
+              <span className="px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#0047FF] font-mono text-[8.5px] font-black uppercase truncate max-w-full">
+                {coord.roleLabel}
+              </span>
+
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] shrink-0">
+                <UserAvatar
+                  src={coord.profile_pic}
+                  name={coord.name}
+                  alt={coord.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              <div className="w-full min-w-0">
+                <h4 className="font-sans font-extrabold text-xs sm:text-sm text-[var(--nb-content)] truncate">
+                  {coord.name}
+                </h4>
+                <p className="font-mono text-[9.5px] font-bold text-[var(--nb-secondary)] truncate mt-0.5">
+                  {coord.rollNumber || coord.department || selectedTenant?.shortCode}
+                </p>
+              </div>
+            </div>
+
+            {coord.events.length > 0 ? (
+              <div className="w-full flex flex-wrap items-center justify-center gap-1 pt-2 border-t border-[var(--nb-divider)]">
+                {coord.events.slice(0, 2).map((ev) => (
+                  <button
+                    key={ev.eventId}
+                    type="button"
+                    onClick={() => setSelectedShowcaseEvent(ev)}
+                    className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] hover:bg-[#DAFB71] text-[var(--nb-content)] font-mono text-[8.5px] font-bold truncate max-w-full cursor-pointer transition-colors"
+                    title={`View ${ev.title}`}
+                  >
+                    {ev.title}
+                  </button>
+                ))}
+                {coord.events.length > 2 && (
+                  <span className="font-mono text-[8.5px] font-bold text-[var(--nb-secondary)]">
+                    +{coord.events.length - 2}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p className="w-full font-mono text-[9px] text-[var(--nb-secondary)] pt-2 border-t border-[var(--nb-divider)] truncate">
+                {coord.department || selectedTenant?.shortCode}
+                {coord.year ? ` · ${coord.year}` : ''}
+                {coord.section ? ` · Sec ${coord.section}` : ''}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    )
+  );
+
+  const renderLeadershipAndCoordinatorsSection = (isMobile: boolean) => {
+    if (isMobile) {
+      return (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between px-0.5">
+            <div>
+              <h2 className="mx-display text-lg text-[var(--nb-content)] leading-none">
+                Associates &amp; Coordinators
+              </h2>
+              <p className="font-mono text-[10px] text-[var(--nb-secondary)] mt-0.5">
+                Tap to view {selectedTenant?.shortCode || 'department'} team
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[9.5px] font-black shrink-0">
+              {showcaseAssociates.length + showcaseCoordinators.length} ACTIVE
+            </span>
+          </div>
+
+          {/* Dropdown 1: Associate Member Badges */}
+          <div className="bg-[var(--nb-surface)] rounded-[22px] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowMobileAssociates((prev) => !prev)}
+              aria-expanded={showMobileAssociates}
+              className="w-full p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-2xl bg-[#DAFB71] text-[#0B0B0D] flex items-center justify-center shrink-0">
+                  <Award className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-sans font-extrabold text-sm text-[var(--nb-content)] truncate">
+                    Associate Member Badges
+                  </h3>
+                  <p className="font-mono text-[10px] text-[var(--nb-secondary)] truncate">
+                    {showcaseAssociates.length > 0
+                      ? `${showcaseAssociates.length} active badge${showcaseAssociates.length === 1 ? '' : 's'} assigned`
+                      : 'No associates assigned yet'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] font-mono text-[10px] font-black text-[var(--nb-content)]">
+                  {showcaseAssociates.length}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[var(--nb-secondary)] transition-transform duration-200 ${
+                    showMobileAssociates ? 'rotate-180' : ''
+                  }`}
+                />
+              </div>
+            </button>
+            {showMobileAssociates && (
+              <div className="px-3 pb-3 pt-1 border-t border-[var(--nb-divider)]">
+                {renderAssociateBadgeCards(true)}
+              </div>
+            )}
+          </div>
+
+          {/* Dropdown 2: Department & Event Coordinators (2-column Grid) */}
+          <div className="bg-[var(--nb-surface)] rounded-[22px] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowMobileCoordinators((prev) => !prev)}
+              aria-expanded={showMobileCoordinators}
+              className="w-full p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-2xl bg-[#EEF2FF] text-[#0047FF] flex items-center justify-center shrink-0">
+                  <Users className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-sans font-extrabold text-sm text-[var(--nb-content)] truncate">
+                    Department &amp; Event Coordinators
+                  </h3>
+                  <p className="font-mono text-[10px] text-[var(--nb-secondary)] truncate">
+                    {showcaseCoordinators.length > 0
+                      ? `${showcaseCoordinators.length} active coordinator${showcaseCoordinators.length === 1 ? '' : 's'}`
+                      : 'No coordinators assigned yet'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] font-mono text-[10px] font-black text-[var(--nb-content)]">
+                  {showcaseCoordinators.length}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[var(--nb-secondary)] transition-transform duration-200 ${
+                    showMobileCoordinators ? 'rotate-180' : ''
+                  }`}
+                />
+              </div>
+            </button>
+            {showMobileCoordinators && (
+              <div className="px-3 pb-3 pt-2 border-t border-[var(--nb-divider)]">
+                {renderCoordinatorGridCards(true)}
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    return (
+      <section className="space-y-6">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2 className="mx-display text-2xl lg:text-3xl text-[var(--nb-content)] leading-none">
+              Associates &amp; Coordinators
+            </h2>
+            <p className="font-mono text-xs font-semibold text-[var(--nb-secondary)] mt-1">
+              {selectedTenant?.shortCode || 'Department'} leadership badges &amp; active event coordinators
+            </p>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[10px] font-black shrink-0">
+            {showcaseAssociates.length} BADGES · {showcaseCoordinators.length} COORDS
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="font-mono text-[10px] font-black uppercase tracking-wider text-[var(--nb-secondary)] flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 text-[#0047FF]" />
+              Associate Member Badges
+            </span>
+            <span className="font-mono text-[10px] font-bold text-[var(--nb-secondary)]">
+              {showcaseAssociates.length} Total
+            </span>
+          </div>
+          {renderAssociateBadgeCards(false)}
+        </div>
+
+        <div className="space-y-3 pt-1">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="font-mono text-[10px] font-black uppercase tracking-wider text-[var(--nb-secondary)] flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[#0047FF]" />
+              Department &amp; Event Coordinators
+            </span>
+            <span className="font-mono text-[10px] font-bold text-[var(--nb-secondary)]">
+              {showcaseCoordinators.length} Active
+            </span>
+          </div>
+          {renderCoordinatorGridCards(false)}
+        </div>
+      </section>
+    );
+  };
 
   // Reusable Login Form renderer (flat inside modal to prevent double padding/clipping)
   const renderLoginForm = (inModal: boolean = false) => (
