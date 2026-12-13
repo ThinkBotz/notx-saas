@@ -49,7 +49,8 @@ import {
   TicketStatus,
   AppNotification,
   AdminAuthRecord,
-  PublicStats
+  PublicStats,
+  PublicLeadershipEntry
 } from './types';
 import { hashPassword } from './utils/auth';
 
@@ -1675,6 +1676,84 @@ export function countUniqueTenantMembers(
   return filteredUsers.length + extraAssociatesCount;
 }
 
+/**
+ * Extracts ONLY the current Associates (associate/president) and Coordinators
+ * explicitly assigned in the tenant's Admin Console, optionally enriching
+ * display details from matching `associates` ID badges for those active associates.
+ */
+export function extractTenantAdminAssignedLeadership(
+  users: UserProfile[],
+  associates: AssociateMember[],
+  tenantId?: string
+): {
+  assignedAssociates: PublicLeadershipEntry[];
+  assignedCoordinators: PublicLeadershipEntry[];
+} {
+  const cleanTid = tenantId ? tenantId.trim().toLowerCase() : '';
+  const strictUsers = (users || []).filter((u) => {
+    if (u.isSuperAdmin || u.uid === 'admin_master') return false;
+    if (u.email && SUPER_ADMIN_EMAILS.some((e) => e.toLowerCase() === u.email.trim().toLowerCase())) return false;
+    if (cleanTid && (!u.tenantId || u.tenantId.trim().toLowerCase() !== cleanTid)) return false;
+    return true;
+  });
+
+  const tenantBadges = (associates || []).filter((a) =>
+    cleanTid ? (a.tenantId && a.tenantId.trim().toLowerCase() === cleanTid) : true
+  );
+
+  const findMatchingBadge = (u: UserProfile): AssociateMember | undefined => {
+    const roll = (u.rollNumber || '').trim().toUpperCase();
+    const email = (u.email || '').trim().toLowerCase();
+    const cleanName = (u.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
+    return tenantBadges.find((b) => {
+      if (roll && b.rollNumber && b.rollNumber.trim().toUpperCase() === roll) return true;
+      if (email && b.email && b.email.trim().toLowerCase() === email) return true;
+      const bName = (b.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
+      return Boolean(cleanName && bName && bName === cleanName);
+    });
+  };
+
+  const assignedAssociates: PublicLeadershipEntry[] = strictUsers
+    .filter((u) => u.role === 'associate' || u.role === 'president')
+    .map((u) => {
+      const badge = findMatchingBadge(u);
+      return {
+        uid: u.uid,
+        name: u.name,
+        role: u.role === 'president' ? 'president' : 'associate',
+        rollNumber: u.rollNumber || badge?.rollNumber || '',
+        position: u.position || badge?.position || (u.role === 'president' ? 'President' : 'Associate Member'),
+        department: u.department || badge?.department,
+        branch: u.branch || badge?.branch,
+        year: u.year || badge?.year,
+        section: u.section || badge?.section,
+        profile_pic: u.profile_pic || badge?.profile_pic,
+        linkedin: u.linkedin || badge?.linkedin,
+        responsibilities: u.responsibilities || badge?.responsibilities,
+        skills: u.skills || badge?.skills,
+      };
+    });
+
+  const assignedCoordinators: PublicLeadershipEntry[] = strictUsers
+    .filter((u) => u.role === 'coordinator')
+    .map((u) => ({
+      uid: u.uid,
+      name: u.name,
+      role: 'coordinator',
+      rollNumber: u.rollNumber,
+      position: u.position || 'Student Event Coordinator',
+      department: u.department,
+      branch: u.branch,
+      year: u.year,
+      section: u.section,
+      profile_pic: u.profile_pic,
+      responsibilities: u.responsibilities,
+      assignedEvents: Array.isArray(u.assignedEvents) ? u.assignedEvents : [],
+    }));
+
+  return { assignedAssociates, assignedCoordinators };
+}
+
 // Users
 export async function fetchUsers(tenantId?: string): Promise<UserProfile[]> {
   try {
@@ -2614,10 +2693,18 @@ export async function syncTenantPublicStats(
       overrides?.winners ? Promise.resolve(overrides.winners) : fetchEventWinners(cleanTid).catch(() => [])
     ]);
 
+    const { assignedAssociates, assignedCoordinators } = extractTenantAdminAssignedLeadership(
+      users,
+      associates,
+      cleanTid
+    );
+
     const stats: PublicStats = {
       memberCount: countUniqueTenantMembers(users, associates, cleanTid),
       eventCount: evList.length,
       honoreeCount: winList.length,
+      publicAssociates: assignedAssociates,
+      publicCoordinators: assignedCoordinators,
       updatedAt: new Date().toISOString()
     };
 

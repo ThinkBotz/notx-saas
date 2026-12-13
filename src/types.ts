@@ -341,10 +341,29 @@ export const DEFAULT_BRANDING: AppBranding = {
   accentColor: "indigo"
 };
 
+export interface PublicLeadershipEntry {
+  uid: string;
+  name: string;
+  role: 'associate' | 'president' | 'coordinator';
+  rollNumber?: string;
+  position?: string;
+  department?: string;
+  branch?: string;
+  year?: string;
+  section?: string;
+  profile_pic?: string;
+  linkedin?: string;
+  responsibilities?: string;
+  skills?: string;
+  assignedEvents?: string[];
+}
+
 export interface PublicStats {
   memberCount: number;
   eventCount: number;
   honoreeCount: number;
+  publicAssociates?: PublicLeadershipEntry[];
+  publicCoordinators?: PublicLeadershipEntry[];
   updatedAt: string;
 }
 

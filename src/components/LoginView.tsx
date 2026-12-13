@@ -27,7 +27,7 @@ import {
   Check,
   Linkedin
 } from 'lucide-react';
-import { UserProfile, AssociateMember, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS, DepartmentEvent, EventWinner, SupportInfo, PublicStats, AdminAuthRecord } from '../types';
+import { UserProfile, AssociateMember, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS, DepartmentEvent, EventWinner, SupportInfo, PublicStats, AdminAuthRecord, PublicLeadershipEntry } from '../types';
 import BrandLogo from './BrandLogo';
 import UserAvatar from './UserAvatar';
 import WinnerDetailsModal from './WinnerDetailsModal';
@@ -45,6 +45,7 @@ import {
   fetchUsersPublicSafe,
   fetchStaffUsers,
   countUniqueTenantMembers,
+  extractTenantAdminAssignedLeadership,
   subscribeToEventWinners,
   subscribeToPlatformBranding,
   DEFAULT_PLATFORM_BRANDING,
@@ -1084,12 +1085,12 @@ export default function LoginView({
 
   const cleanSelectedTid = selectedTenantId ? selectedTenantId.trim().toLowerCase() : '';
 
-  // Deduplicate public directory users + App.tsx users for real tenant showcase metrics
+  // Deduplicate public directory users + App.tsx users strictly within selected tenant
   const effectiveTenantUsers = (() => {
     const merged = new Map<string, UserProfile>();
     for (const u of [...(allUsers || []), ...(publicUsers || [])]) {
       if (u.isSuperAdmin || u.uid === 'admin_master') continue;
-      if (cleanSelectedTid && u.tenantId && u.tenantId.trim().toLowerCase() !== cleanSelectedTid) continue;
+      if (cleanSelectedTid && (!u.tenantId || u.tenantId.trim().toLowerCase() !== cleanSelectedTid)) continue;
       const key = u.uid || (u.email || '').toLowerCase();
       if (key) merged.set(key, u);
     }
@@ -1117,143 +1118,29 @@ export default function LoginView({
     w => cleanSelectedTid ? (w.tenantId && w.tenantId.trim().toLowerCase() === cleanSelectedTid) : true
   );
 
-  // Build unified Associate Member Badges (from `associates` + user `associate`/`president` profiles)
-  const showcaseAssociates = (() => {
-    const list: AssociateMember[] = [...tenantAssociates];
-    const seenKeys = new Set<string>();
-    for (const a of list) {
-      if (a.rollNumber) seenKeys.add(`roll:${a.rollNumber.trim().toUpperCase()}`);
-      if (a.email) seenKeys.add(`email:${a.email.trim().toLowerCase()}`);
-      if (a.name) seenKeys.add(`name:${a.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase()}`);
-    }
+  // Only show active Associates & Coordinators assigned in the Admin Console of the selected tenant
+  const { assignedAssociates, assignedCoordinators } = effectiveTenantUsers.length > 0
+    ? extractTenantAdminAssignedLeadership(effectiveTenantUsers, tenantAssociates, cleanSelectedTid)
+    : {
+        assignedAssociates: publicStats?.publicAssociates || ([] as PublicLeadershipEntry[]),
+        assignedCoordinators: publicStats?.publicCoordinators || ([] as PublicLeadershipEntry[]),
+      };
 
-    for (const u of effectiveTenantUsers) {
-      if (u.role === 'associate' || u.role === 'president') {
-        const rollKey = u.rollNumber ? `roll:${u.rollNumber.trim().toUpperCase()}` : '';
-        const emailKey = u.email ? `email:${u.email.trim().toLowerCase()}` : '';
-        const nameKey = u.name ? `name:${u.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase()}` : '';
-        if ((rollKey && seenKeys.has(rollKey)) || (emailKey && seenKeys.has(emailKey)) || (nameKey && seenKeys.has(nameKey))) {
-          continue;
-        }
-        if (rollKey) seenKeys.add(rollKey);
-        if (emailKey) seenKeys.add(emailKey);
-        if (nameKey) seenKeys.add(nameKey);
+  const showcaseAssociates = assignedAssociates;
 
-        list.push({
-          id: u.uid,
-          tenantId: u.tenantId || cleanSelectedTid,
-          name: u.name,
-          rollNumber: u.rollNumber || '',
-          position: u.position || (u.role === 'president' ? 'Association President' : 'Associate Member'),
-          role: u.role,
-          department: u.department,
-          branch: u.branch,
-          year: u.year,
-          section: u.section,
-          profile_pic: u.profile_pic,
-          linkedin: u.linkedin,
-          responsibilities: u.responsibilities,
-          skills: u.skills,
-          email: u.email,
-        });
-      }
-    }
-    return list;
-  })();
-
-  // Build dynamic Coordinator directory from `users` (`coordinator`) enriched by public `events` coordinator assignments
-  const showcaseCoordinators = (() => {
-    const map = new Map<string, {
-      id: string;
-      name: string;
-      roleLabel: string;
-      rollNumber?: string;
-      department?: string;
-      year?: string;
-      section?: string;
-      profile_pic?: string;
-      events: DepartmentEvent[];
-    }>();
-
-    for (const u of effectiveTenantUsers) {
-      if (u.role !== 'coordinator') continue;
-      const cleanName = (u.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
-      const matchedEvents = tenantEvents.filter((ev) => {
-        const assignedMatch = Array.isArray(u.assignedEvents) && u.assignedEvents.includes(ev.eventId);
-        const textMatch = Boolean(
-          cleanName && (ev.studentCoordinators || '').toLowerCase().includes(cleanName.toLowerCase())
-        ) || Boolean(
-          u.rollNumber && (ev.studentCoordinators || '').toUpperCase().includes(u.rollNumber.toUpperCase())
-        );
-        return assignedMatch || textMatch;
-      });
-      map.set(cleanName.toLowerCase() || u.uid, {
-        id: u.uid,
-        name: cleanName || u.name,
-        roleLabel: u.position || 'Event Coordinator',
-        rollNumber: u.rollNumber,
-        department: u.department || u.branch || selectedTenant?.shortCode,
-        year: u.year,
-        section: u.section,
-        profile_pic: u.profile_pic,
-        events: matchedEvents,
-      });
-    }
-
-    // Fallback/enrichment from public event metadata so coordinators appear dynamically even pre-login
-    for (const ev of tenantEvents) {
-      const studentCoordNames = (ev.studentCoordinators || '')
-        .split(/[,;&|]+/)
-        .map((s) => s.replace(/\s*\([^)]*\)\s*/g, '').trim())
-        .filter((s) => s && !/^none$/i.test(s) && !/^n\/a$/i.test(s));
-
-      for (const rawName of studentCoordNames) {
-        const key = rawName.toLowerCase();
-        const existing = map.get(key);
-        if (existing) {
-          if (!existing.events.some((e) => e.eventId === ev.eventId)) {
-            existing.events.push(ev);
-          }
-        } else {
-          const matchingUser = effectiveTenantUsers.find(
-            (u) => u.name && u.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase() === key
-          );
-          map.set(key, {
-            id: matchingUser?.uid || `coord_${key}`,
-            name: rawName,
-            roleLabel: matchingUser?.position || 'Event Coordinator',
-            rollNumber: matchingUser?.rollNumber,
-            department: matchingUser?.department || selectedTenant?.shortCode,
-            year: matchingUser?.year,
-            section: matchingUser?.section,
-            profile_pic: matchingUser?.profile_pic,
-            events: [ev],
-          });
-        }
-      }
-
-      const facName = (ev.facultyCoordinator || '').trim();
-      if (facName && !/^none$/i.test(facName) && !/^n\/a$/i.test(facName)) {
-        const facKey = `faculty:${facName.toLowerCase()}`;
-        const existingFac = map.get(facKey);
-        if (existingFac) {
-          if (!existingFac.events.some((e) => e.eventId === ev.eventId)) {
-            existingFac.events.push(ev);
-          }
-        } else {
-          map.set(facKey, {
-            id: facKey,
-            name: facName,
-            roleLabel: 'Faculty Coordinator',
-            department: selectedTenant?.name || selectedTenant?.shortCode,
-            events: [ev],
-          });
-        }
-      }
-    }
-
-    return Array.from(map.values());
-  })();
+  const showcaseCoordinators = assignedCoordinators.map((coord) => {
+    const cleanName = (coord.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || coord.name;
+    const matchedEvents = tenantEvents.filter(
+      (ev) => Array.isArray(coord.assignedEvents) && coord.assignedEvents.includes(ev.eventId)
+    );
+    return {
+      ...coord,
+      name: cleanName,
+      roleLabel: coord.position || 'Student Event Coordinator',
+      department: coord.department || coord.branch || selectedTenant?.shortCode,
+      events: matchedEvents,
+    };
+  });
 
   // Shared showcase renderer for Associate Member Badges & Coordinators (mobile + desktop)
   const renderLeadershipAndCoordinatorsSection = (isMobile: boolean) => (
@@ -1300,7 +1187,7 @@ export default function LoginView({
               const cleanName = (assoc.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || assoc.rollNumber || 'Associate';
               return (
                 <div
-                  key={assoc.id}
+                  key={assoc.uid}
                   className={`${isMobile ? 'snap-start shrink-0 w-[268px]' : ''} bg-[var(--nb-surface)] border border-[var(--nb-divider)] rounded-[22px] p-4 shadow-[var(--shadow-hard-sm)] flex flex-col justify-between gap-3`}
                 >
                   <div className="space-y-2.5">
@@ -1389,7 +1276,7 @@ export default function LoginView({
           >
             {showcaseCoordinators.map((coord) => (
               <div
-                key={coord.id}
+                key={coord.uid}
                 className={`${isMobile ? 'snap-start shrink-0 w-[250px]' : ''} bg-[var(--nb-surface)] border border-[var(--nb-divider)] rounded-[22px] p-4 shadow-[var(--shadow-hard-sm)] flex flex-col justify-between gap-2.5`}
               >
                 <div className="flex items-center gap-3">
