@@ -210,7 +210,7 @@ export default function AdminPanelView({
 
   // Password options
   const [passwordOption, setPasswordOption] = useState<'roll' | 'preset' | 'random'>('roll');
-  const [presetPassword, setPresetPassword] = useState('Welcome@123');
+  const [presetPassword, setPresetPassword] = useState('');
 
   // Success/error feedback
   const [feedbackMsg, setFeedbackMsg] = useState('');
@@ -1049,6 +1049,13 @@ export default function AdminPanelView({
       return;
     }
 
+    if (passwordOption === 'preset' && !presetPassword.trim()) {
+      setFeedbackErr('Please enter a custom preset temporary password.');
+      isGeneratingStudentsRef.current = false;
+      setIsGeneratingStudents(false);
+      return;
+    }
+
     try {
       let skippedCount = 0;
       const profilesToCreate: UserProfile[] = [];
@@ -1065,7 +1072,7 @@ export default function AdminPanelView({
         if (passwordOption === 'roll') {
           pwd = roll;
         } else if (passwordOption === 'preset') {
-          pwd = presetPassword || 'notx@123';
+          pwd = presetPassword.trim();
         } else {
           const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
           for (let c = 0; c < 6; c++) {
@@ -2692,7 +2699,7 @@ export default function AdminPanelView({
                           }`}
                       >
                         <span className="font-bold">Preset Code</span>
-                        <span className="text-[9px] font-mono text-[var(--nb-secondary)]">Welcome@123</span>
+                        <span className="text-[9px] font-mono text-[var(--nb-secondary)]">{presetPassword.trim() || 'Custom Code'}</span>
                       </button>
                       <button
                         type="button"
@@ -2714,6 +2721,7 @@ export default function AdminPanelView({
                           type="text"
                           value={presetPassword}
                           onChange={(e) => setPresetPassword(e.target.value)}
+                          placeholder="Enter temporary password"
                           className="w-full bg-[var(--nb-surface-accent)] text-xs text-[var(--nb-content)] rounded py-2 px-2.5 outline-none font-mono"
                           style={{ border: '1.5px solid var(--nb-ink)' }}
                         />

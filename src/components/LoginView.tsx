@@ -285,40 +285,60 @@ export default function LoginView({
 
   const verifyPersonalUserPassword = async (targetUser: UserProfile, rawPass: string): Promise<boolean> => {
     const cleanPass = rawPass.trim();
-    const userRoll = (targetUser.rollNumber || '').trim();
-    const validCodes = [
-      userRoll.toUpperCase(),
-      userRoll.toLowerCase(),
-      'notx@123',
-      'Welcome@123',
-      'NOTX@123',
-      'welcome@123',
-      'Admin@123',
-      'admin@123'
-    ].filter(Boolean);
+    if (!cleanPass) return false;
 
     if (targetUser.password) {
       const check = await verifyPassword(cleanPass, targetUser.password);
       if (check.isValid) return true;
 
-      if (cleanPass.toUpperCase() !== cleanPass) {
-        const checkUp = await verifyPassword(cleanPass.toUpperCase(), targetUser.password);
-        if (checkUp.isValid) return true;
+      // Only allow case variants during first login (e.g. Roll Number assigned as uppercase temp password)
+      if (targetUser.isFirstLogin) {
+        const upperPass = cleanPass.toUpperCase();
+        if (upperPass !== cleanPass) {
+          const checkUp = await verifyPassword(upperPass, targetUser.password);
+          if (checkUp.isValid) return true;
+        }
+        const lowerPass = cleanPass.toLowerCase();
+        if (lowerPass !== cleanPass) {
+          const checkLow = await verifyPassword(lowerPass, targetUser.password);
+          if (checkLow.isValid) return true;
+        }
       }
-      if (cleanPass.toLowerCase() !== cleanPass) {
-        const checkLow = await verifyPassword(cleanPass.toLowerCase(), targetUser.password);
-        if (checkLow.isValid) return true;
-      }
+      return false;
     }
 
-    if (targetUser.isFirstLogin || !targetUser.password) {
-      if (
-        validCodes.includes(cleanPass) ||
-        validCodes.includes(cleanPass.toUpperCase()) ||
-        (userRoll && cleanPass.toUpperCase() === userRoll.toUpperCase())
-      ) {
-        return true;
-      }
+    // Legacy accounts created without a stored password: allow only their assigned Roll Number on first login
+    const userRoll = (targetUser.rollNumber || '').trim();
+    return Boolean(targetUser.isFirstLogin && userRoll && cleanPass.toUpperCase() === userRoll.toUpperCase());
+  };
+
+  const verifyDepartmentAdminPassword = async ({
+    rawPass,
+    authHash,
+    tenant,
+    adminUser
+  }: {
+    rawPass: string;
+    authHash?: string;
+    tenant?: Tenant | null;
+    adminUser?: UserProfile | null;
+  }): Promise<boolean> => {
+    const cleanPass = rawPass.trim();
+    if (!cleanPass) return false;
+
+    const configuredHashes = [
+      authHash,
+      (tenant as any)?.adminPasswordHash,
+      (tenant as any)?.adminPassword
+    ].filter((val): val is string => typeof val === 'string' && val.trim().length > 0);
+
+    for (const stored of Array.from(new Set(configuredHashes))) {
+      const verifyRes = await verifyPassword(cleanPass, stored);
+      if (verifyRes.isValid) return true;
+    }
+
+    if (adminUser && (adminUser.password || adminUser.role !== 'admin')) {
+      return verifyPersonalUserPassword(adminUser, cleanPass);
     }
 
     return false;
@@ -415,39 +435,12 @@ export default function LoginView({
         const authRecord = foundAuthRecord || await fetchAdminAuthRecord(cleanEmail);
         const tenant = (authRecord?.tenantId ? tenants.find(t => t.tenantId === authRecord.tenantId) : null) || matchedTenant;
 
-        const targetHash = authRecord?.passwordHash || (tenant as any)?.adminPasswordHash || foundUser.password;
-        if (targetHash) {
-          const verifyRes = await verifyPassword(cleanPass, targetHash);
-          if (verifyRes.isValid) isValidPassword = true;
-        }
-        if (!isValidPassword && foundUser.password && foundUser.password !== targetHash) {
-          isValidPassword = await verifyPersonalUserPassword(foundUser, cleanPass);
-        }
-
-        const deptCode = ((tenant?.shortCode || foundUser.tenantId || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
-        const adminDefaults = [
-          `Admin@${deptCode}2026`,
-          `Admin@${deptCode}`,
-          'Admin@123',
-          'admin@123',
-          'notx@123',
-          'Welcome@123'
-        ];
-
-        if (!isValidPassword && (adminDefaults.includes(cleanPass) || cleanPass === foundUser.password)) {
-          isValidPassword = true;
-          const hashed = await hashPassword(cleanPass);
-          await updateUserProfile(foundUser.uid, { password: hashed }).catch(() => {});
-          if (foundUser.tenantId && cleanEmail) {
-            await createOrUpdateAdminAuthRecord({
-              email: cleanEmail,
-              role: 'admin',
-              tenantId: foundUser.tenantId,
-              passwordHash: hashed,
-              updated_at: new Date().toISOString()
-            }).catch(() => {});
-          }
-        }
+        isValidPassword = await verifyDepartmentAdminPassword({
+          rawPass: cleanPass,
+          authHash: authRecord?.passwordHash,
+          tenant,
+          adminUser: foundUser
+        });
       }
 
       // B. Students & Student-Promoted Roles (Coordinator, Associate, President)
@@ -467,7 +460,7 @@ export default function LoginView({
         if (!foundUser.isFirstLogin && foundUser.password) {
           setError('Invalid password. Please enter the password you set during initial setup.');
         } else {
-          setError('Invalid password. Default password is your Roll Number or Welcome@123.');
+          setError('Invalid password. Enter the temporary password assigned by your Admin or SuperAdmin.');
         }
         setLoading(false);
         return;
@@ -616,7 +609,7 @@ export default function LoginView({
           return;
         } else {
           if (matchedUser.isFirstLogin || !matchedUser.password) {
-            setError(`Invalid password. Default password is your Roll Number (${matchedUser.rollNumber || 'assigned roll'}) or Welcome@123.`);
+            setError('Invalid password. Enter the temporary password assigned by your Admin.');
           } else {
             setError('Invalid password. Please enter the password you set during initial setup.');
           }
@@ -639,24 +632,16 @@ export default function LoginView({
       }
 
       // 2. Direct Password verification against admin_auth, tenant, or profile
-      let isPasswordValid = false;
-      const targetHash = authRecord?.passwordHash || (tenant as any)?.adminPasswordHash;
-
-      if (targetHash) {
-        const verifyRes = await verifyPassword(cleanPass, targetHash);
-        isPasswordValid = verifyRes.isValid;
-      }
-
-      if (!isPasswordValid) {
-        // Check admin or associate user profile in Firestore
-        const adminUser = matchedUser || allUsers.find(u =>
-          (u.email?.toLowerCase() === cleanEmail || u.rollNumber?.toUpperCase() === rawInput.toUpperCase()) &&
-          (u.role === 'admin' || u.role === 'president' || u.role === 'associate' || u.role === 'coordinator' || u.isSuperAdmin)
-        );
-        if (adminUser) {
-          isPasswordValid = await verifyPersonalUserPassword(adminUser, cleanPass);
-        }
-      }
+      const adminUser = matchedUser || allUsers.find(u =>
+        (u.email?.toLowerCase() === cleanEmail || u.rollNumber?.toUpperCase() === rawInput.toUpperCase()) &&
+        (u.role === 'admin' || u.role === 'president' || u.role === 'associate' || u.role === 'coordinator' || u.isSuperAdmin)
+      );
+      let isPasswordValid = await verifyDepartmentAdminPassword({
+        rawPass: cleanPass,
+        authHash: authRecord?.passwordHash,
+        tenant,
+        adminUser
+      });
 
       // Fallback check against Firebase Auth if present
       if (!isPasswordValid) {
@@ -665,37 +650,6 @@ export default function LoginView({
           isPasswordValid = true;
         } catch {
           // ignore
-        }
-      }
-
-      // Check default department admin passwords for this tenant
-      if (!isPasswordValid && tenant) {
-        const deptCode = ((tenant.shortCode || tenant.tenantId || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
-        const adminDefaults = [
-          `Admin@${deptCode}2026`,
-          `Admin@${deptCode}`,
-          'Admin@123',
-          'admin@123',
-          'notx@123',
-          'Welcome@123'
-        ];
-        if (adminDefaults.includes(cleanPass)) {
-          isPasswordValid = true;
-          const hashed = await hashPassword(cleanPass);
-          const adminUser = matchedUser || allUsers.find(u =>
-            (u.email?.toLowerCase() === cleanEmail || u.rollNumber?.toUpperCase() === rawInput.toUpperCase()) &&
-            (u.role === 'admin' || u.role === 'president' || u.role === 'associate' || u.role === 'coordinator' || u.isSuperAdmin)
-          );
-          if (adminUser) {
-            await updateUserProfile(adminUser.uid, { password: hashed }).catch(() => {});
-          }
-          await createOrUpdateAdminAuthRecord({
-            email: cleanEmail,
-            role: 'admin',
-            tenantId: tenant.tenantId,
-            passwordHash: hashed,
-            updated_at: new Date().toISOString()
-          }).catch(() => {});
         }
       }
 
@@ -882,8 +836,14 @@ export default function LoginView({
           }
         }
 
-        // TENANT ADMIN GOOGLE SSO: Prompt for Admin Password verification!
-        const pwdHash = authRecord?.passwordHash || (tenant as any)?.adminPasswordHash || tenantAdmin.password || '';
+        // TENANT ADMIN GOOGLE SSO: Prompt for Admin Password only when a password is configured
+        const pwdHash = authRecord?.passwordHash || (tenant as any)?.adminPasswordHash || (tenant as any)?.adminPassword || tenantAdmin.password || '';
+        if (!pwdHash) {
+          recordUserActivity();
+          onLoginSuccess(tenantAdmin);
+          setLoading(false);
+          return;
+        }
         setPendingGoogleAdmin({
           userProfile: tenantAdmin,
           tenant,
@@ -939,36 +899,15 @@ export default function LoginView({
       let targetHash = pendingGoogleAdmin.passwordHash;
       if (!targetHash) {
         const authRecord = await fetchAdminAuthRecord(pendingGoogleAdmin.googleEmail);
-        targetHash = authRecord?.passwordHash || (pendingGoogleAdmin.tenant as any)?.adminPasswordHash || pendingGoogleAdmin.userProfile.password;
+        targetHash = authRecord?.passwordHash;
       }
 
-      let isValid = false;
-      if (targetHash) {
-        const check = await verifyPassword(inputPwd, targetHash);
-        isValid = check.isValid || (inputPwd === targetHash);
-      } else {
-        // Fallback: compare against plaintext if configured
-        isValid = inputPwd === (pendingGoogleAdmin.tenant as any)?.adminPassword || inputPwd === pendingGoogleAdmin.userProfile.password;
-      }
-      if (!isValid && pendingGoogleAdmin.userProfile.password && pendingGoogleAdmin.userProfile.password !== targetHash) {
-        const checkProfile = await verifyPassword(inputPwd, pendingGoogleAdmin.userProfile.password);
-        isValid = checkProfile.isValid || (inputPwd === pendingGoogleAdmin.userProfile.password);
-      }
-
-      if (!isValid && pendingGoogleAdmin.tenant) {
-        const deptCode = ((pendingGoogleAdmin.tenant.shortCode || pendingGoogleAdmin.tenant.tenantId || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
-        const adminDefaults = [
-          `Admin@${deptCode}2026`,
-          `Admin@${deptCode}`,
-          'Admin@123',
-          'admin@123',
-          'notx@123',
-          'Welcome@123'
-        ];
-        if (adminDefaults.includes(inputPwd)) {
-          isValid = true;
-        }
-      }
+      const isValid = await verifyDepartmentAdminPassword({
+        rawPass: inputPwd,
+        authHash: targetHash,
+        tenant: pendingGoogleAdmin.tenant,
+        adminUser: pendingGoogleAdmin.userProfile
+      });
 
       if (!isValid) {
         setGoogleAdminPasswordError('Incorrect administrator password. Please check your credentials or contact Super Admin.');
@@ -1746,7 +1685,7 @@ export default function LoginView({
           >
             <div className="w-2.5 h-2.5 rounded-full border border-[var(--nb-ink)] bg-amber-400 flex-shrink-0" />
             <p className="flex-1">
-              Default password is your <strong>Roll Number</strong> or temporary password <strong>notx@123</strong>.
+              Sign in with your personal password or the temporary password assigned by your <strong>Admin</strong>.
             </p>
           </div>
 
