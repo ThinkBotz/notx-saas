@@ -226,7 +226,10 @@ service cloud.firestore {
     // Write: Super Admin or Tenant Admin for that tenant's document
     match /appSettings/{configId} {
       allow read: if true;
-      allow write: if isSuperAdmin() || isTenantAdmin(configId);
+      allow write: if isSuperAdmin() ||
+        isTenantAdmin(configId) ||
+        (request.resource.data.tenantId != null && isTenantAdmin(request.resource.data.tenantId)) ||
+        (resource != null && resource.data.tenantId != null && isTenantAdmin(resource.data.tenantId));
     }
 
     // --- 10. Universal Platform Settings (Developer Profiles & System Config) ---

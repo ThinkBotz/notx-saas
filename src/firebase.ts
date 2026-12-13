@@ -1,5 +1,5 @@
 import { initializeApp, getApps as getSecondaryApps } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword, signOut as signOutSecondary } from 'firebase/auth';
+import { getAuth, createUserWithEmailAndPassword, signOut as signOutSecondary, updatePassword } from 'firebase/auth';
 import { 
   initializeFirestore, 
   collection, 
@@ -48,7 +48,8 @@ import {
   TicketCategory,
   TicketStatus,
   AppNotification,
-  AdminAuthRecord
+  AdminAuthRecord,
+  PublicStats
 } from './types';
 import { hashPassword } from './utils/auth';
 
@@ -181,7 +182,7 @@ export async function seedAdminAuthIfEmpty(): Promise<void> {
     const colRef = collection(db, 'admin_auth');
     const snap = await getDocs(query(colRef, limit(1)));
     if (snap.empty) {
-      // Seed default Super Admin
+      // Seed default Super Admin (Google SSO only until explicitly configured)
       for (const superEmail of SUPER_ADMIN_EMAILS) {
         const clean = superEmail.trim().toLowerCase();
         await setDoc(doc(db, 'admin_auth', clean), {
@@ -190,6 +191,7 @@ export async function seedAdminAuthIfEmpty(): Promise<void> {
           role: 'superadmin',
           tenantId: '',
           name: 'Super Administrator',
+          allowPasswordLogin: false,
           status: 'active',
           created_at: new Date().toISOString()
         });
@@ -198,6 +200,164 @@ export async function seedAdminAuthIfEmpty(): Promise<void> {
   } catch (err) {
     console.warn('seedAdminAuthIfEmpty note:', err);
   }
+}
+
+export function subscribeToSuperAdmins(callback: (records: AdminAuthRecord[]) => void): () => void {
+  try {
+    const q = query(collection(db, 'admin_auth'), where('role', '==', 'superadmin'));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const list: AdminAuthRecord[] = [];
+        snap.forEach((d) => {
+          const data = d.data() as AdminAuthRecord;
+          list.push({ ...data, id: data.id || d.id, email: (data.email || d.id).toLowerCase() });
+        });
+        list.sort((a, b) => {
+          if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
+          return a.email.localeCompare(b.email);
+        });
+        callback(list);
+      },
+      (err) => {
+        console.warn('subscribeToSuperAdmins error:', err);
+        callback([]);
+      }
+    );
+  } catch (err) {
+    console.warn('subscribeToSuperAdmins setup error:', err);
+    return () => {};
+  }
+}
+
+export async function upsertSuperAdminAuth(
+  options: {
+    email: string;
+    name?: string;
+    allowPasswordLogin: boolean;
+    newPassword?: string;
+  },
+  actor?: Partial<AuditActor>
+): Promise<void> {
+  const cleanEmail = options.email.trim().toLowerCase();
+  if (!cleanEmail) throw new Error('Super Admin email is required.');
+
+  const docRef = doc(db, 'admin_auth', cleanEmail);
+  const existingSnap = await getDoc(docRef);
+  const existing = existingSnap.exists() ? (existingSnap.data() as AdminAuthRecord) : null;
+
+  const cleanPass = (options.newPassword || '').trim();
+  let nextHash = options.allowPasswordLogin ? (existing?.passwordHash || '') : '';
+  if (cleanPass) {
+    if (cleanPass.length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+    nextHash = await hashPassword(cleanPass);
+    if (auth.currentUser?.email?.toLowerCase() === cleanEmail) {
+      try {
+        await updatePassword(auth.currentUser, cleanPass);
+      } catch (passErr: any) {
+        if (passErr?.code === 'auth/requires-recent-login') {
+          throw new Error('For Firebase security, please sign out and sign back in with Google once before linking a new password.');
+        }
+      }
+    } else {
+      await createAdminAuthAccount(cleanEmail, cleanPass).catch(() => {});
+    }
+  }
+
+  if (options.allowPasswordLogin && !nextHash) {
+    throw new Error('Please set a password to enable Email/Password login.');
+  }
+
+  const resolvedName = (options.name || existing?.name || 'Super Administrator').trim();
+  const payload: AdminAuthRecord = {
+    id: cleanEmail,
+    email: cleanEmail,
+    role: 'superadmin',
+    tenantId: '',
+    name: resolvedName,
+    passwordHash: nextHash,
+    allowPasswordLogin: Boolean(options.allowPasswordLogin && nextHash),
+    status: 'active',
+    created_at: existing?.created_at || new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  await setDoc(docRef, cleanUndefined(payload), { merge: true });
+
+  // Sync matching superadmin profile doc in users collection if present
+  try {
+    const matchedUser = await findUserForLogin(cleanEmail);
+    if (matchedUser && matchedUser.isSuperAdmin) {
+      await updateDoc(doc(db, 'users', matchedUser.uid), cleanUndefined({
+        name: resolvedName,
+        isSuperAdmin: true,
+        password: payload.allowPasswordLogin ? nextHash : ''
+      }));
+    }
+  } catch {
+    // Non-fatal sync
+  }
+
+  await writeAuditLog({
+    action: 'superadmin.manage',
+    actor: actor as AuditActor,
+    tenantId: 'global',
+    entityType: 'superadmin',
+    entityId: cleanEmail,
+    entityName: resolvedName,
+    details: cleanPass
+      ? `Updated Super Admin credentials for ${cleanEmail} (Password login ${payload.allowPasswordLogin ? 'enabled' : 'disabled'}).`
+      : `Updated Super Admin access policy for ${cleanEmail} (${payload.allowPasswordLogin ? 'Google + Password' : 'Google SSO Only'}).`,
+    severity: 'critical'
+  });
+}
+
+export async function setSuperAdminAuthStatus(
+  email: string,
+  status: 'active' | 'inactive',
+  actor?: Partial<AuditActor>
+): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return;
+  await setDoc(
+    doc(db, 'admin_auth', cleanEmail),
+    {
+      id: cleanEmail,
+      email: cleanEmail,
+      role: 'superadmin',
+      status,
+      updated_at: new Date().toISOString()
+    },
+    { merge: true }
+  );
+  await writeAuditLog({
+    action: 'superadmin.manage',
+    actor: actor as AuditActor,
+    tenantId: 'global',
+    entityType: 'superadmin',
+    entityId: cleanEmail,
+    entityName: cleanEmail,
+    details: `${status === 'active' ? 'Activated' : 'Suspended'} Super Admin access for ${cleanEmail}.`,
+    severity: 'critical'
+  });
+}
+
+export async function deleteSuperAdminAuth(email: string, actor?: Partial<AuditActor>): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return;
+  await deleteAdminAuthRecord(cleanEmail);
+  await writeAuditLog({
+    action: 'superadmin.manage',
+    actor: actor as AuditActor,
+    tenantId: 'global',
+    entityType: 'superadmin',
+    entityId: cleanEmail,
+    entityName: cleanEmail,
+    details: `Removed dynamic Super Admin authorization for ${cleanEmail}.`,
+    severity: 'critical'
+  });
 }
 
 export async function resetTenantAdminPassword(
@@ -1335,25 +1495,27 @@ export async function restoreDeletedBackup(backupId: string, actor?: Partial<Aud
   });
 }
 
-export async function purgeDeletedBackup(backupId: string, actor?: Partial<AuditActor>): Promise<void> {
-  const backupRef = doc(db, 'deleted_backups', backupId);
-  const snap = await getDoc(backupRef);
-  const backup = snap.exists() ? (snap.data() as DeletedBackup) : null;
-
+function resolveBackupAuditActor(actor?: Partial<AuditActor>): AuditActor {
   const curAuth = auth.currentUser;
-  const resolvedActor: AuditActor = {
+  return {
     uid: actor?.uid || curAuth?.uid || 'superadmin',
     email: actor?.email || curAuth?.email || 'admin@notx.app',
     name: actor?.name || curAuth?.displayName || 'Super Admin',
     role: actor?.role || 'superadmin',
     isSuperAdmin: true
   };
+}
+
+export async function purgeDeletedBackup(backupId: string, actor?: Partial<AuditActor>): Promise<void> {
+  const backupRef = doc(db, 'deleted_backups', backupId);
+  const snap = await getDoc(backupRef);
+  const backup = snap.exists() ? (snap.data() as DeletedBackup) : null;
 
   await deleteDoc(backupRef);
 
   await writeAuditLog({
     action: 'backup.purge',
-    actor: resolvedActor,
+    actor: resolveBackupAuditActor(actor),
     tenantId: backup?.tenantId || 'global',
     entityType: backup?.entityType || 'backup',
     entityId: backupId,
@@ -1361,6 +1523,37 @@ export async function purgeDeletedBackup(backupId: string, actor?: Partial<Audit
     details: `Permanently purged backup record "${backup?.entityName || backupId}" from Deleted Vault.`,
     severity: 'critical'
   });
+}
+
+/**
+ * Permanently deletes multiple backup documents from `deleted_backups` in batches.
+ */
+export async function purgeDeletedBackups(backupIds: string[], actor?: Partial<AuditActor>): Promise<number> {
+  const uniqueIds = Array.from(new Set(backupIds.map((id) => (id || '').trim()).filter(Boolean)));
+  if (uniqueIds.length === 0) return 0;
+
+  const CHUNK_SIZE = 400;
+  for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    chunk.forEach((id) => {
+      batch.delete(doc(db, 'deleted_backups', id));
+    });
+    await batch.commit();
+  }
+
+  await writeAuditLog({
+    action: 'backup.purge_bulk',
+    actor: resolveBackupAuditActor(actor),
+    tenantId: 'global',
+    entityType: 'deleted_vault',
+    entityId: `bulk_${uniqueIds.length}`,
+    entityName: `${uniqueIds.length} Vault Backup(s)`,
+    details: `Permanently purged ${uniqueIds.length} backup record(s) from Deleted Vault in a bulk clear operation.`,
+    severity: 'critical'
+  });
+
+  return uniqueIds.length;
 }
 
 export function subscribeToAuditLogs(callback: (logs: AuditLogEntry[]) => void, maxCount = 200): () => void {
@@ -1385,7 +1578,10 @@ export function subscribeToDeletedBackups(callback: (backups: DeletedBackup[]) =
     const q = query(collection(db, 'deleted_backups'));
     return onSnapshot(q, (snap) => {
       const list: DeletedBackup[] = [];
-      snap.forEach(d => list.push(d.data() as DeletedBackup));
+      snap.forEach((d) => {
+        const data = d.data() as DeletedBackup;
+        list.push({ ...data, backupId: data.backupId || d.id });
+      });
       list.sort((a, b) => new Date(b.deletedAt).getTime() - new Date(a.deletedAt).getTime());
       callback(list);
     }, (err) => {
@@ -1400,6 +1596,85 @@ export function subscribeToDeletedBackups(callback: (backups: DeletedBackup[]) =
 // ---------------- DATABASE ACTIONS ----------------
 
 
+export function filterAndDeduplicateTenantUsers(rawUsers: UserProfile[], tenantId?: string): UserProfile[] {
+  const cleanTid = tenantId ? tenantId.trim().toLowerCase() : '';
+  const tenantUsers = rawUsers.filter((u) => {
+    if (cleanTid && u.tenantId && u.tenantId.trim().toLowerCase() !== cleanTid) return false;
+    if (u.isSuperAdmin || u.uid === 'admin_master') return false;
+    if (u.email && SUPER_ADMIN_EMAILS.some((e) => e.toLowerCase() === u.email.trim().toLowerCase())) return false;
+    return true;
+  });
+
+  if (!cleanTid) {
+    return tenantUsers;
+  }
+
+  const adminUsers = tenantUsers.filter((u) => u.role === 'admin');
+  const realAdmin = adminUsers.find((u) => !u.uid.startsWith('admin_'));
+  const placeholderAdmin = adminUsers.find((u) => u.uid.startsWith('admin_'));
+
+  if (realAdmin && placeholderAdmin) {
+    return tenantUsers.filter((u) => u.uid !== placeholderAdmin.uid);
+  }
+
+  return tenantUsers;
+}
+
+/**
+ * Counts unique non-superadmin members in a tenant across BOTH users (all roles)
+ * and the public associates registry without double-counting overlapping profiles.
+ */
+export function countUniqueTenantMembers(
+  users: UserProfile[],
+  associates: AssociateMember[],
+  tenantId?: string
+): number {
+  const cleanTid = tenantId ? tenantId.trim().toLowerCase() : '';
+  const filteredUsers = filterAndDeduplicateTenantUsers(users, cleanTid);
+
+  const seenRoll = new Set<string>();
+  const seenEmail = new Set<string>();
+  const seenName = new Set<string>();
+
+  for (const u of filteredUsers) {
+    const roll = (u.rollNumber || '').trim().toUpperCase();
+    const email = (u.email || '').trim().toLowerCase();
+    const personalEmail = (u.personalEmail || '').trim().toLowerCase();
+    const name = (u.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
+    if (roll) seenRoll.add(roll);
+    if (email) seenEmail.add(email);
+    if (personalEmail) seenEmail.add(personalEmail);
+    if (name && !name.startsWith('student')) seenName.add(name);
+  }
+
+  let extraAssociatesCount = 0;
+  const seenAssocIds = new Set<string>();
+  for (const a of associates || []) {
+    if (cleanTid && a.tenantId && a.tenantId.trim().toLowerCase() !== cleanTid) continue;
+    const aid = (a.id || '').trim();
+    if (aid && seenAssocIds.has(aid)) continue;
+    if (aid) seenAssocIds.add(aid);
+
+    const roll = (a.rollNumber || '').trim().toUpperCase();
+    const email = (a.email || '').trim().toLowerCase();
+    const name = (a.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase();
+
+    const matchesExistingUser =
+      (roll && seenRoll.has(roll)) ||
+      (email && seenEmail.has(email)) ||
+      (name && seenName.has(name));
+
+    if (!matchesExistingUser) {
+      extraAssociatesCount += 1;
+      if (roll) seenRoll.add(roll);
+      if (email) seenEmail.add(email);
+      if (name) seenName.add(name);
+    }
+  }
+
+  return filteredUsers.length + extraAssociatesCount;
+}
+
 // Users
 export async function fetchUsers(tenantId?: string): Promise<UserProfile[]> {
   try {
@@ -1409,35 +1684,34 @@ export async function fetchUsers(tenantId?: string): Promise<UserProfile[]> {
       : collection(db, 'users');
     const querySnapshot = await getDocs(q);
     const rawUsers: UserProfile[] = [];
-    querySnapshot.forEach((doc) => {
-      const u = doc.data() as UserProfile;
+    querySnapshot.forEach((docSnap) => {
+      const u = docSnap.data() as UserProfile;
       if (u.password) delete u.password;
       rawUsers.push(u);
     });
 
-    if (!cleanTid) {
-      return rawUsers;
-    }
-
-    // Filter to tenant, strictly excluding global super admins & system admin_master
-    const tenantUsers = rawUsers.filter(u => {
-      if (u.isSuperAdmin || u.uid === 'admin_master') return false;
-      if (u.email && SUPER_ADMIN_EMAILS.some(e => e.toLowerCase() === u.email.trim().toLowerCase())) return false;
-      return true;
-    });
-
-    // Deduplicate placeholder admin if authentic admin exists for this tenant
-    const adminUsers = tenantUsers.filter(u => u.role === 'admin');
-    const realAdmin = adminUsers.find(u => !u.uid.startsWith('admin_'));
-    const placeholderAdmin = adminUsers.find(u => u.uid.startsWith('admin_'));
-
-    if (realAdmin && placeholderAdmin) {
-      return tenantUsers.filter(u => u.uid !== placeholderAdmin.uid);
-    }
-
-    return tenantUsers;
+    return filterAndDeduplicateTenantUsers(rawUsers, cleanTid);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'users');
+    return [];
+  }
+}
+
+export async function fetchUsersPublicSafe(tenantId?: string): Promise<UserProfile[]> {
+  try {
+    const cleanTid = tenantId ? tenantId.trim().toLowerCase() : '';
+    const q = cleanTid
+      ? query(collection(db, 'users'), where('tenantId', '==', cleanTid))
+      : collection(db, 'users');
+    const querySnapshot = await getDocs(q);
+    const rawUsers: UserProfile[] = [];
+    querySnapshot.forEach((docSnap) => {
+      const u = docSnap.data() as UserProfile;
+      if (u.password) delete u.password;
+      rawUsers.push(u);
+    });
+    return filterAndDeduplicateTenantUsers(rawUsers, cleanTid);
+  } catch {
     return [];
   }
 }
@@ -2298,7 +2572,7 @@ export async function getAppConfig(tenantId?: string): Promise<AppConfig> {
         branding: tenantBranding,
         tenantId: cleanTid
       };
-      await setDoc(configDocRef, cleanUndefined(defaultConfig));
+      await setDoc(configDocRef, cleanUndefined(defaultConfig)).catch(() => {});
       return defaultConfig;
     }
     return normalizeAppConfig(configSnap.data() as AppConfig);
@@ -2319,6 +2593,50 @@ function normalizeAppConfig(data: AppConfig): AppConfig {
   if (!data.certificateTemplate) data.certificateTemplate = DEFAULT_CERTIFICATE_TEMPLATE;
   if (!data.branding) data.branding = DEFAULT_BRANDING;
   return data;
+}
+
+export async function syncTenantPublicStats(
+  tenantId: string,
+  overrides?: {
+    users?: UserProfile[];
+    associates?: AssociateMember[];
+    events?: DepartmentEvent[];
+    winners?: EventWinner[];
+  }
+): Promise<PublicStats | null> {
+  const cleanTid = (tenantId || '').trim().toLowerCase();
+  if (!cleanTid) return null;
+  try {
+    const [users, associates, evList, winList] = await Promise.all([
+      overrides?.users ? Promise.resolve(overrides.users) : fetchUsersPublicSafe(cleanTid),
+      overrides?.associates ? Promise.resolve(overrides.associates) : fetchAssociates(cleanTid),
+      overrides?.events ? Promise.resolve(overrides.events) : fetchEvents(cleanTid),
+      overrides?.winners ? Promise.resolve(overrides.winners) : fetchEventWinners(cleanTid).catch(() => [])
+    ]);
+
+    const stats: PublicStats = {
+      memberCount: countUniqueTenantMembers(users, associates, cleanTid),
+      eventCount: evList.length,
+      honoreeCount: winList.length,
+      updatedAt: new Date().toISOString()
+    };
+
+    try {
+      localStorage.setItem(`notx_public_stats_${cleanTid}`, JSON.stringify(stats));
+    } catch {
+      // ignore storage errors
+    }
+
+    const docId = getConfigDocId(cleanTid);
+    await setDoc(
+      doc(db, 'appSettings', docId),
+      { tenantId: cleanTid, publicStats: stats },
+      { merge: true }
+    ).catch(() => {});
+    return stats;
+  } catch {
+    return null;
+  }
 }
 
 export async function toggleCertificatesEnabled(isCertificatesEnabled: boolean, tenantId?: string): Promise<void> {

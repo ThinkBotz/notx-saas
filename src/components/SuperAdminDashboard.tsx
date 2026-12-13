@@ -62,7 +62,13 @@ import {
   AlertOctagon,
   Sliders,
   Save,
-  Cpu
+  Cpu,
+  CheckSquare,
+  Square,
+  Key,
+  Lock,
+  EyeOff,
+  UserPlus
 } from 'lucide-react';
 import { 
   Tenant, 
@@ -81,7 +87,9 @@ import {
   SystemLogLevel,
   SystemLogCategory,
   AppBranding,
-  DEFAULT_BRANDING
+  DEFAULT_BRANDING,
+  AdminAuthRecord,
+  SUPER_ADMIN_EMAILS
 } from '../types';
 import { 
   logger,
@@ -106,6 +114,7 @@ import {
   subscribeToDeletedBackups,
   restoreDeletedBackup,
   purgeDeletedBackup,
+  purgeDeletedBackups,
   subscribeToAllTickets,
   addTicketReply,
   updateTicketStatus,
@@ -114,7 +123,12 @@ import {
   DEFAULT_TENANT_ID,
   updatePlatformBranding,
   subscribeToPlatformBranding,
-  DEFAULT_PLATFORM_BRANDING
+  DEFAULT_PLATFORM_BRANDING,
+  subscribeToSuperAdmins,
+  upsertSuperAdminAuth,
+  setSuperAdminAuthStatus,
+  deleteSuperAdminAuth,
+  syncTenantPublicStats
 } from '../firebase';
 
 import { runSecurityAndTenantValidation, TestResult } from '../utils/testTenantSecurity';
@@ -160,7 +174,7 @@ export default function SuperAdminDashboard({
   const [statsLoading, setStatsLoading] = useState(false);
 
   // Navigation, Search & Filter controls
-  const [activeMainTab, setActiveMainTab] = useState<'tenants' | 'developers' | 'branding' | 'audit' | 'vault' | 'tickets' | 'crashes'>('tenants');
+  const [activeMainTab, setActiveMainTab] = useState<'tenants' | 'developers' | 'branding' | 'audit' | 'vault' | 'tickets' | 'crashes' | 'access'>('tenants');
 
   // Platform Master Branding (NOTX Global Identity)
   const [platformBranding, setPlatformBranding] = useState<AppBranding>(DEFAULT_PLATFORM_BRANDING);
@@ -213,6 +227,23 @@ export default function SuperAdminDashboard({
   const [inspectingBackup, setInspectingBackup] = useState<DeletedBackup | null>(null);
   const [isRestoringBackupId, setIsRestoringBackupId] = useState<string | null>(null);
   const [isPurgingBackupId, setIsPurgingBackupId] = useState<string | null>(null);
+  const [selectedBackupIds, setSelectedBackupIds] = useState<string[]>([]);
+  const [isBulkPurgingVault, setIsBulkPurgingVault] = useState(false);
+
+  // SuperAdmin Access & Credentials Manager state
+  const [superAdminRecords, setSuperAdminRecords] = useState<AdminAuthRecord[]>([]);
+  const [selfNewPassword, setSelfNewPassword] = useState('');
+  const [selfConfirmPassword, setSelfConfirmPassword] = useState('');
+  const [showSelfPassword, setShowSelfPassword] = useState(false);
+  const [newSuperEmail, setNewSuperEmail] = useState('');
+  const [newSuperName, setNewSuperName] = useState('');
+  const [newSuperAllowPassword, setNewSuperAllowPassword] = useState(false);
+  const [newSuperPassword, setNewSuperPassword] = useState('');
+  const [showNewSuperPassword, setShowNewSuperPassword] = useState(false);
+  const [resetTargetEmail, setResetTargetEmail] = useState<string | null>(null);
+  const [resetTargetPassword, setResetTargetPassword] = useState('');
+  const [isSavingSuperAuth, setIsSavingSuperAuth] = useState(false);
+  const [superAuthError, setSuperAuthError] = useState('');
 
 
   // Modal Segmentation: 'credentials' | 'theme'
@@ -350,6 +381,14 @@ export default function SuperAdminDashboard({
     return () => unsub();
   }, []);
 
+  // 6b. Subscribe to SuperAdmin Access Registry
+  useEffect(() => {
+    const unsub = subscribeToSuperAdmins((records) => {
+      setSuperAdminRecords(records);
+    });
+    return () => unsub();
+  }, []);
+
   // 7. Body Scroll Locking when any modal is open (Prevents double scroll)
   useEffect(() => {
     const hasModal = isAddModalOpen || !!editingTenant || !!deletingTenant || isValidationModalOpen || isManageDevsModalOpen || !!inspectingBackup || !!inspectingLog;
@@ -385,6 +424,8 @@ export default function SuperAdminDashboard({
             const dedupedUsers = hasRealAdmin 
               ? nonSuperUsers.filter(u => !u.uid.startsWith(`admin_${tenant.tenantId}`))
               : nonSuperUsers;
+
+            void syncTenantPublicStats(tenant.tenantId, { users: dedupedUsers, events });
 
             return [tenant.tenantId, {
               users: dedupedUsers.length,
@@ -583,6 +624,7 @@ export default function SuperAdminDashboard({
         role: currentUser.role,
         isSuperAdmin: true
       });
+      setSelectedBackupIds((prev) => prev.filter((id) => id !== backup.backupId));
       setGlobalFeedback(`Permanently purged "${backup.entityName}" from vault.`);
       setTimeout(() => setGlobalFeedback(''), 5000);
       if (inspectingBackup?.backupId === backup.backupId) {
@@ -593,6 +635,298 @@ export default function SuperAdminDashboard({
       alert(`Purge failed: ${err.message || 'Unknown error'}`);
     } finally {
       setIsPurgingBackupId(null);
+    }
+  };
+
+  const validSelectedBackupIds = useMemo(() => {
+    const activeIds = new Set(deletedBackups.map((b) => b.backupId));
+    return selectedBackupIds.filter((id) => activeIds.has(id));
+  }, [deletedBackups, selectedBackupIds]);
+
+  const allFilteredBackupsSelected =
+    filteredDeletedBackups.length > 0 &&
+    filteredDeletedBackups.every((b) => validSelectedBackupIds.includes(b.backupId));
+
+  const toggleBackupSelection = (backupId: string) => {
+    setSelectedBackupIds((prev) =>
+      prev.includes(backupId) ? prev.filter((id) => id !== backupId) : [...prev, backupId]
+    );
+  };
+
+  const handleToggleSelectAllFilteredBackups = () => {
+    const filteredIds = filteredDeletedBackups.map((b) => b.backupId);
+    if (filteredIds.length === 0) return;
+
+    if (allFilteredBackupsSelected) {
+      const filteredSet = new Set(filteredIds);
+      setSelectedBackupIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+    } else {
+      setSelectedBackupIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+    }
+  };
+
+  const executeVaultBulkPurge = async (idsToPurge: string[], mode: 'selected' | 'all') => {
+    const uniqueIds = Array.from(new Set(idsToPurge.filter(Boolean)));
+    if (uniqueIds.length === 0 || isBulkPurgingVault) return;
+
+    const warningMsg =
+      mode === 'all'
+        ? `⚠️ PERMANENT DESTRUCTION WARNING: Clear ALL ${uniqueIds.length} record(s) from the Deleted Vault? All archived backups will be permanently erased and cannot be recovered.`
+        : `⚠️ PERMANENT DESTRUCTION WARNING: Permanently purge ${uniqueIds.length} selected record(s) from the Deleted Vault? This action cannot be undone.`;
+
+    if (!window.confirm(warningMsg)) return;
+
+    setIsBulkPurgingVault(true);
+    try {
+      const count = await purgeDeletedBackups(uniqueIds, {
+        uid: currentUser.uid,
+        email: currentUser.email,
+        name: currentUser.name,
+        role: currentUser.role,
+        isSuperAdmin: true
+      });
+      const purgedSet = new Set(uniqueIds);
+      setSelectedBackupIds((prev) => prev.filter((id) => !purgedSet.has(id)));
+      if (inspectingBackup && purgedSet.has(inspectingBackup.backupId)) {
+        setInspectingBackup(null);
+      }
+      setGlobalFeedback(
+        mode === 'all'
+          ? `Cleared Deleted Vault (${count} record${count === 1 ? '' : 's'} permanently purged).`
+          : `Permanently purged ${count} selected record${count === 1 ? '' : 's'} from Deleted Vault.`
+      );
+      setTimeout(() => setGlobalFeedback(''), 5000);
+    } catch (err: any) {
+      console.error('Failed to bulk purge Deleted Vault:', err);
+      alert(`Bulk purge failed: ${err.message || 'Unknown error'}`);
+    } finally {
+      setIsBulkPurgingVault(false);
+    }
+  };
+
+  const superAdminActor = {
+    uid: currentUser.uid,
+    email: currentUser.email,
+    name: currentUser.name,
+    role: currentUser.role,
+    isSuperAdmin: true
+  };
+
+  const normalizedSelfEmail = (currentUser.email || '').trim().toLowerCase();
+  const mergedSuperAdmins = useMemo(() => {
+    const map = new Map<string, AdminAuthRecord & { isRootConfig?: boolean }>();
+    for (const rootEmail of SUPER_ADMIN_EMAILS) {
+      const clean = rootEmail.trim().toLowerCase();
+      if (!clean) continue;
+      map.set(clean, {
+        id: clean,
+        email: clean,
+        role: 'superadmin',
+        tenantId: '',
+        name: 'Primary Super Admin',
+        allowPasswordLogin: false,
+        status: 'active',
+        created_at: '',
+        isRootConfig: true
+      });
+    }
+    for (const rec of superAdminRecords) {
+      const clean = (rec.email || rec.id || '').trim().toLowerCase();
+      if (!clean) continue;
+      const isRootConfig = SUPER_ADMIN_EMAILS.some((r) => r.trim().toLowerCase() === clean);
+      map.set(clean, { ...rec, email: clean, isRootConfig });
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.email === normalizedSelfEmail) return -1;
+      if (b.email === normalizedSelfEmail) return 1;
+      if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
+      return a.email.localeCompare(b.email);
+    });
+  }, [superAdminRecords, normalizedSelfEmail]);
+
+  const selfAuthRecord = mergedSuperAdmins.find((r) => r.email === normalizedSelfEmail);
+
+  const handleSelfPasswordUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuperAuthError('');
+    const pwd = selfNewPassword.trim();
+    const confirmPwd = selfConfirmPassword.trim();
+    if (pwd.length < 6) {
+      setSuperAuthError('Password must be at least 6 characters long.');
+      return;
+    }
+    if (pwd !== confirmPwd) {
+      setSuperAuthError('Passwords do not match.');
+      return;
+    }
+    setIsSavingSuperAuth(true);
+    try {
+      await upsertSuperAdminAuth(
+        {
+          email: normalizedSelfEmail,
+          name: currentUser.name || 'Super Administrator',
+          allowPasswordLogin: true,
+          newPassword: pwd
+        },
+        superAdminActor
+      );
+      setSelfNewPassword('');
+      setSelfConfirmPassword('');
+      setGlobalFeedback(`Updated password login credentials for ${normalizedSelfEmail}.`);
+      setTimeout(() => setGlobalFeedback(''), 5000);
+    } catch (err: any) {
+      setSuperAuthError(err?.message || 'Failed to update password.');
+    } finally {
+      setIsSavingSuperAuth(false);
+    }
+  };
+
+  const handleToggleSelfGoogleOnly = async () => {
+    if (!window.confirm('Disable Email/Password login for your Super Admin account and enforce Google SSO Only?')) {
+      return;
+    }
+    setSuperAuthError('');
+    setIsSavingSuperAuth(true);
+    try {
+      await upsertSuperAdminAuth(
+        {
+          email: normalizedSelfEmail,
+          name: currentUser.name || 'Super Administrator',
+          allowPasswordLogin: false
+        },
+        superAdminActor
+      );
+      setGlobalFeedback(`Enforced Google SSO Only for ${normalizedSelfEmail}.`);
+      setTimeout(() => setGlobalFeedback(''), 5000);
+    } catch (err: any) {
+      setSuperAuthError(err?.message || 'Failed to update sign-in method.');
+    } finally {
+      setIsSavingSuperAuth(false);
+    }
+  };
+
+  const handleAddSuperAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuperAuthError('');
+    const cleanEmail = newSuperEmail.trim().toLowerCase();
+    const cleanName = newSuperName.trim() || 'Super Administrator';
+    const cleanPass = newSuperPassword.trim();
+
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setSuperAuthError('Please enter a valid email address.');
+      return;
+    }
+    if (newSuperAllowPassword && cleanPass.length < 6) {
+      setSuperAuthError('Password must be at least 6 characters when password sign-in is enabled.');
+      return;
+    }
+
+    setIsSavingSuperAuth(true);
+    try {
+      await upsertSuperAdminAuth(
+        {
+          email: cleanEmail,
+          name: cleanName,
+          allowPasswordLogin: newSuperAllowPassword,
+          newPassword: newSuperAllowPassword ? cleanPass : undefined
+        },
+        superAdminActor
+      );
+      setNewSuperEmail('');
+      setNewSuperName('');
+      setNewSuperPassword('');
+      setNewSuperAllowPassword(false);
+      setGlobalFeedback(`Added Super Admin ${cleanEmail} (${newSuperAllowPassword ? 'Google + Password' : 'Google SSO Only'}).`);
+      setTimeout(() => setGlobalFeedback(''), 5000);
+    } catch (err: any) {
+      setSuperAuthError(err?.message || 'Failed to add Super Admin.');
+    } finally {
+      setIsSavingSuperAuth(false);
+    }
+  };
+
+  const handleResetTargetSuperAdminPassword = async (record: AdminAuthRecord) => {
+    const pwd = resetTargetPassword.trim();
+    if (pwd.length < 6) {
+      setSuperAuthError('Password must be at least 6 characters.');
+      return;
+    }
+    setSuperAuthError('');
+    setIsSavingSuperAuth(true);
+    try {
+      await upsertSuperAdminAuth(
+        {
+          email: record.email,
+          name: record.name || 'Super Administrator',
+          allowPasswordLogin: true,
+          newPassword: pwd
+        },
+        superAdminActor
+      );
+      setResetTargetEmail(null);
+      setResetTargetPassword('');
+      setGlobalFeedback(`Reset password credentials for ${record.email}.`);
+      setTimeout(() => setGlobalFeedback(''), 5000);
+    } catch (err: any) {
+      setSuperAuthError(err?.message || 'Failed to reset Super Admin password.');
+    } finally {
+      setIsSavingSuperAuth(false);
+    }
+  };
+
+  const handleToggleTargetGoogleOnly = async (record: AdminAuthRecord) => {
+    setSuperAuthError('');
+    setIsSavingSuperAuth(true);
+    try {
+      await upsertSuperAdminAuth(
+        {
+          email: record.email,
+          name: record.name || 'Super Administrator',
+          allowPasswordLogin: false
+        },
+        superAdminActor
+      );
+      setGlobalFeedback(`Switched ${record.email} to Google SSO Only.`);
+      setTimeout(() => setGlobalFeedback(''), 4000);
+    } catch (err: any) {
+      setSuperAuthError(err?.message || 'Failed to update access policy.');
+    } finally {
+      setIsSavingSuperAuth(false);
+    }
+  };
+
+  const handleToggleSuperAdminStatus = async (record: AdminAuthRecord) => {
+    if (record.email.toLowerCase() === normalizedSelfEmail) return;
+    const nextStatus = record.status === 'active' ? 'inactive' : 'active';
+    setIsSavingSuperAuth(true);
+    try {
+      await setSuperAdminAuthStatus(record.email, nextStatus, superAdminActor);
+      setGlobalFeedback(`${nextStatus === 'active' ? 'Activated' : 'Suspended'} ${record.email}.`);
+      setTimeout(() => setGlobalFeedback(''), 4000);
+    } catch (err: any) {
+      setSuperAuthError(err?.message || 'Failed to update Super Admin status.');
+    } finally {
+      setIsSavingSuperAuth(false);
+    }
+  };
+
+  const handleDeleteSuperAdmin = async (record: AdminAuthRecord & { isRootConfig?: boolean }) => {
+    if (record.email.toLowerCase() === normalizedSelfEmail) return;
+    const extraNote = record.isRootConfig
+      ? ' Note: This email is also listed as an emergency fallback in root config (`SUPER_ADMIN_EMAILS`).'
+      : '';
+    if (!window.confirm(`Remove dynamic Super Admin record for "${record.email}"?${extraNote}`)) {
+      return;
+    }
+    setIsSavingSuperAuth(true);
+    try {
+      await deleteSuperAdminAuth(record.email, superAdminActor);
+      setGlobalFeedback(`Removed Super Admin record for ${record.email}.`);
+      setTimeout(() => setGlobalFeedback(''), 4000);
+    } catch (err: any) {
+      setSuperAuthError(err?.message || 'Failed to remove Super Admin.');
+    } finally {
+      setIsSavingSuperAuth(false);
     }
   };
 
@@ -1403,6 +1737,22 @@ export default function SuperAdminDashboard({
                   {unresolvedCrashesCount}
                 </span>
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveMainTab('access')}
+              className={`px-3 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+                activeMainTab === 'access'
+                  ? 'bg-[#0B0B0D] text-[#DAFB71] shadow-[var(--shadow-hard-sm)] font-black'
+                  : 'text-[var(--nb-secondary)] hover:text-[var(--nb-content)] hover:bg-[var(--nb-surface)]/60'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>SuperAdmin Access</span>
+              <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${activeMainTab === 'access' ? 'bg-white/15 text-[#DAFB71]' : 'bg-[var(--nb-surface)] text-[var(--nb-secondary)] border border-[var(--nb-ink)]/20'}`}>
+                {mergedSuperAdmins.length}
+              </span>
             </button>
           </div>
         </div>
@@ -2873,10 +3223,22 @@ export default function SuperAdminDashboard({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <span className="bg-neutral-950 text-violet-300 text-xs font-mono font-bold px-3 py-1.5 rounded border border-violet-400/40">
                   {vaultMetrics.total} BACKED UP ITEMS
                 </span>
+                {deletedBackups.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isBulkPurgingVault}
+                    onClick={() => executeVaultBulkPurge(deletedBackups.map((b) => b.backupId), 'all')}
+                    className="px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-mono font-black uppercase tracking-wider flex items-center gap-1.5 border border-black/30 shadow-[var(--shadow-hard-sm)] cursor-pointer disabled:opacity-50"
+                    title="Permanently wipe every record in the Deleted Vault"
+                  >
+                    <Trash2 className={`w-3.5 h-3.5 ${isBulkPurgingVault ? 'animate-spin' : ''}`} />
+                    <span>{isBulkPurgingVault ? 'Clearing Vault...' : `Clear Vault (${deletedBackups.length})`}</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -2980,6 +3342,69 @@ export default function SuperAdminDashboard({
               </div>
             </div>
 
+            {/* Bulk Selection & Vault Action Toolbar */}
+            {!vaultLoading && filteredDeletedBackups.length > 0 && (
+              <div className="bg-[var(--nb-surface)] px-4 py-3 rounded-xl border border-black/10 shadow-[var(--shadow-hard-sm)] flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleSelectAllFilteredBackups}
+                    disabled={isBulkPurgingVault}
+                    className={`py-1.5 px-3 rounded-lg text-xs font-mono font-bold uppercase flex items-center gap-1.5 border cursor-pointer transition-colors disabled:opacity-50 ${
+                      allFilteredBackupsSelected
+                        ? 'bg-[#0B0B0D] text-[#DAFB71] border-[#0B0B0D]'
+                        : 'bg-[var(--nb-surface-accent)] text-[var(--nb-content)] border-[var(--nb-ink)] hover:bg-[var(--nb-divider)]'
+                    }`}
+                  >
+                    {allFilteredBackupsSelected ? (
+                      <CheckSquare className="w-3.5 h-3.5" />
+                    ) : (
+                      <Square className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {allFilteredBackupsSelected
+                        ? `Deselect All (${filteredDeletedBackups.length})`
+                        : `Select All (${filteredDeletedBackups.length})`}
+                    </span>
+                  </button>
+
+                  {validSelectedBackupIds.length > 0 && (
+                    <>
+                      <span className="text-xs font-mono font-bold text-[var(--nb-secondary)] px-1">
+                        {validSelectedBackupIds.length} selected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBackupIds([])}
+                        disabled={isBulkPurgingVault}
+                        className="text-[11px] font-mono font-bold text-[var(--nb-secondary)] hover:text-[var(--nb-content)] underline cursor-pointer disabled:opacity-50"
+                      >
+                        Clear Selection
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {validSelectedBackupIds.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={isBulkPurgingVault}
+                      onClick={() => executeVaultBulkPurge(validSelectedBackupIds, 'selected')}
+                      className="py-1.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-mono font-black uppercase flex items-center gap-1.5 border border-black/20 shadow-[var(--shadow-hard-sm)] cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className={`w-3.5 h-3.5 ${isBulkPurgingVault ? 'animate-spin' : ''}`} />
+                      <span>
+                        {isBulkPurgingVault
+                          ? 'Purging...'
+                          : `Purge Selected (${validSelectedBackupIds.length})`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Backups Card Grid */}
             {vaultLoading ? (
               <div className="p-12 text-center bg-[var(--nb-surface)] rounded-xl border border-black/10">
@@ -3003,6 +3428,7 @@ export default function SuperAdminDashboard({
                   const isTenant = backup.entityType === 'tenant' || backup.entityType === 'tenant_cascade';
                   const isCascade = backup.entityType === 'event_cascade';
                   const isReset = backup.entityType === 'association_reset';
+                  const isSelected = validSelectedBackupIds.includes(backup.backupId);
                   const cascadeChildCount = backup.cascadeChildren 
                     ? Object.values(backup.cascadeChildren).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0)
                     : 0;
@@ -3010,24 +3436,44 @@ export default function SuperAdminDashboard({
                   return (
                     <div
                       key={backup.backupId}
-                      className={`bg-[var(--nb-surface)] p-4 rounded-xl flex flex-col justify-between gap-4 border border-black/10 shadow-[var(--shadow-hard)] transition-all ${
+                      className={`bg-[var(--nb-surface)] p-4 rounded-xl flex flex-col justify-between gap-4 border transition-all ${
+                        isSelected
+                          ? 'border-rose-500 ring-2 ring-rose-500/40 shadow-[var(--shadow-hard-lg)]'
+                          : 'border-black/10 shadow-[var(--shadow-hard)]'
+                      } ${
                         isRestored ? 'opacity-70 bg-[var(--nb-surface-accent)]/50' : 'hover:shadow-[var(--shadow-hard-lg)]'
                       }`}
                     >
                       <div className="space-y-2.5">
-                        {/* Header Pills */}
+                        {/* Header Pills + Selection Checkbox */}
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`text-[9.5px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] ${
-                            isTenant
-                              ? 'bg-rose-500 text-white'
-                              : isCascade 
-                              ? 'bg-violet-400 text-neutral-900' 
-                              : isReset 
-                              ? 'bg-rose-400 text-neutral-900'
-                              : 'bg-amber-300 text-neutral-900'
-                          }`}>
-                            {isTenant ? 'Tenant Organization' : backup.entityType}
-                          </span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => toggleBackupSelection(backup.backupId)}
+                              disabled={isBulkPurgingVault}
+                              aria-label={isSelected ? `Deselect ${backup.entityName}` : `Select ${backup.entityName}`}
+                              aria-pressed={isSelected}
+                              className={`w-7 h-7 rounded-md flex items-center justify-center border shrink-0 cursor-pointer transition-colors ${
+                                isSelected
+                                  ? 'bg-rose-600 text-white border-rose-700'
+                                  : 'bg-[var(--nb-surface-accent)] text-[var(--nb-secondary)] border-[var(--nb-ink)]/30 hover:text-[var(--nb-content)]'
+                              }`}
+                            >
+                              {isSelected ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                            </button>
+                            <span className={`text-[9.5px] font-mono font-black uppercase px-2 py-0.5 rounded border border-[var(--nb-ink)] shadow-[var(--shadow-hard-sm)] truncate ${
+                              isTenant
+                                ? 'bg-rose-500 text-white'
+                                : isCascade 
+                                ? 'bg-violet-400 text-neutral-900' 
+                                : isReset 
+                                ? 'bg-rose-400 text-neutral-900'
+                                : 'bg-amber-300 text-neutral-900'
+                            }`}>
+                              {isTenant ? 'Tenant Organization' : backup.entityType}
+                            </span>
+                          </div>
 
                           <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)]">
                             {backup.tenantId}
@@ -3159,7 +3605,7 @@ export default function SuperAdminDashboard({
                         <button
                           type="button"
                           onClick={() => handleRestoreBackup(backup)}
-                          disabled={isRestoringBackupId === backup.backupId}
+                          disabled={isRestoringBackupId === backup.backupId || isBulkPurgingVault}
                           className={`flex-1 nb-btn py-1.5 px-2 text-xs font-black uppercase flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 ${
                             isTenant 
                               ? 'bg-amber-400 hover:bg-amber-500 text-neutral-900 border border-black/10 shadow-[var(--shadow-hard-sm)]'
@@ -3178,7 +3624,7 @@ export default function SuperAdminDashboard({
                         <button
                           type="button"
                           onClick={() => handlePurgeBackup(backup)}
-                          disabled={isPurgingBackupId === backup.backupId}
+                          disabled={isPurgingBackupId === backup.backupId || isBulkPurgingVault}
                           className="w-8 h-8 rounded flex items-center justify-center bg-[var(--nb-surface-accent)] hover:bg-rose-500 text-[var(--nb-content)] hover:text-white transition-colors cursor-pointer border border-[var(--nb-ink)] disabled:opacity-50"
                           title="Purge record permanently from Vault"
                         >
@@ -3781,6 +4227,356 @@ export default function SuperAdminDashboard({
                 })}
               </div>
             )}
+          </div>
+        )}
+        {/* ── 7. TAB VIEW: SUPERADMIN ACCESS & SECURITY CONSOLE ── */}
+        {activeMainTab === 'access' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Banner */}
+            <div className="p-5 sm:p-6 rounded-xl bg-[#0B0B0D] text-white flex flex-col md:flex-row md:items-center justify-between gap-4 border border-black/20 shadow-[var(--shadow-hard)]">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#DAFB71] text-[#0B0B0D] font-mono text-[10px] font-black uppercase">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Zero Default-Password Policy Active
+                </div>
+                <h2 className="font-display font-black text-xl sm:text-2xl text-white">
+                  SuperAdmin Access &amp; Credentials Manager
+                </h2>
+                <p className="text-xs text-white/75 max-w-2xl leading-relaxed">
+                  Hardcoded default passwords (`Admin@123`, `notx@123`, etc.) are permanently blocked for SuperAdmins. By default only Gmail Google Sign-In works, unless you explicitly set a custom password below or add additional SuperAdmins.
+                </p>
+              </div>
+              <div className="px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-xs font-mono text-[#DAFB71] font-bold shrink-0">
+                {mergedSuperAdmins.filter((s) => s.status === 'active').length} ACTIVE SUPERADMINS
+              </div>
+            </div>
+
+            {superAuthError && (
+              <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{superAuthError}</span>
+                </div>
+                <button type="button" onClick={() => setSuperAuthError('')} className="cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Card 1: Current Logged-In SuperAdmin Credentials */}
+              <div className="bg-[var(--nb-surface)] rounded-xl p-5 border border-black/10 shadow-[var(--shadow-hard)] space-y-4">
+                <div className="flex items-start justify-between gap-3 border-b border-[var(--nb-ink)]/15 pb-3">
+                  <div>
+                    <h3 className="nb-headline text-base text-[var(--nb-content)] flex items-center gap-2">
+                      <Key className="w-4 h-4 text-[var(--nb-accent)]" />
+                      My SuperAdmin Credentials
+                    </h3>
+                    <p className="font-mono text-xs text-[var(--nb-secondary)] mt-0.5 break-all">
+                      {normalizedSelfEmail}
+                    </p>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-full font-mono text-[10px] font-black uppercase shrink-0 ${
+                      selfAuthRecord?.allowPasswordLogin && selfAuthRecord?.passwordHash
+                        ? 'bg-amber-400 text-neutral-950'
+                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {selfAuthRecord?.allowPasswordLogin && selfAuthRecord?.passwordHash
+                      ? 'Google + Custom Password'
+                      : 'Google SSO Only'}
+                  </span>
+                </div>
+
+                <form onSubmit={handleSelfPasswordUpdate} className="space-y-3">
+                  <div>
+                    <label className="block font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)] mb-1">
+                      Set / Reset Custom SuperAdmin Password (min 6 chars)
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-3.5 h-3.5 text-[var(--nb-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showSelfPassword ? 'text' : 'password'}
+                        value={selfNewPassword}
+                        onChange={(e) => setSelfNewPassword(e.target.value)}
+                        placeholder="Enter new strong password"
+                        minLength={6}
+                        required
+                        className="w-full pl-9 pr-10 py-2 text-xs font-mono rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] text-[var(--nb-content)] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowSelfPassword(!showSelfPassword)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--nb-secondary)] cursor-pointer"
+                        aria-label={showSelfPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showSelfPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)] mb-1">
+                      Confirm Password
+                    </label>
+                    <input
+                      type={showSelfPassword ? 'text' : 'password'}
+                      value={selfConfirmPassword}
+                      onChange={(e) => setSelfConfirmPassword(e.target.value)}
+                      placeholder="Re-enter password"
+                      minLength={6}
+                      required
+                      className="w-full px-3 py-2 text-xs font-mono rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] text-[var(--nb-content)] outline-none"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="submit"
+                      disabled={isSavingSuperAuth}
+                      className="nb-btn px-4 py-2 text-xs font-mono font-black uppercase flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{selfAuthRecord?.allowPasswordLogin ? 'Update Password' : 'Enable & Save Password'}</span>
+                    </button>
+
+                    {selfAuthRecord?.allowPasswordLogin && (
+                      <button
+                        type="button"
+                        disabled={isSavingSuperAuth}
+                        onClick={handleToggleSelfGoogleOnly}
+                        className="nb-btn-ghost px-3 py-2 text-xs font-mono font-bold uppercase text-rose-600 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
+                      >
+                        Lock to Google-Only
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+
+              {/* Card 2: Add / Rotate Another SuperAdmin Email & Auth Policy */}
+              <div className="bg-[var(--nb-surface)] rounded-xl p-5 border border-black/10 shadow-[var(--shadow-hard)] space-y-4">
+                <div className="border-b border-[var(--nb-ink)]/15 pb-3">
+                  <h3 className="nb-headline text-base text-[var(--nb-content)] flex items-center gap-2">
+                    <UserPlus className="w-4 h-4 text-[var(--nb-accent)]" />
+                    Add SuperAdmin Email &amp; Login Method
+                  </h3>
+                  <p className="text-xs text-[var(--nb-secondary)] mt-0.5">
+                    Grant SuperAdmin permissions to another Gmail / email address (or provision a replacement primary email).
+                  </p>
+                </div>
+
+                <form onSubmit={handleAddSuperAdmin} className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)] mb-1">
+                        Full Name
+                      </label>
+                      <input
+                        type="text"
+                        value={newSuperName}
+                        onChange={(e) => setNewSuperName(e.target.value)}
+                        placeholder="e.g. Co-Admin Name"
+                        required
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] text-[var(--nb-content)] outline-none font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)] mb-1">
+                        Google / Admin Email *
+                      </label>
+                      <input
+                        type="email"
+                        value={newSuperEmail}
+                        onChange={(e) => setNewSuperEmail(e.target.value)}
+                        placeholder="newadmin@gmail.com"
+                        required
+                        className="w-full px-3 py-2 text-xs font-mono rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] text-[var(--nb-content)] outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)]/20 cursor-pointer text-xs font-bold text-[var(--nb-content)]">
+                    <input
+                      type="checkbox"
+                      checked={newSuperAllowPassword}
+                      onChange={(e) => setNewSuperAllowPassword(e.target.checked)}
+                      className="w-4 h-4 accent-[#0047FF] cursor-pointer"
+                    />
+                    <span>Also allow Email + Password sign-in (leave unchecked for Google SSO Only)</span>
+                  </label>
+
+                  {newSuperAllowPassword && (
+                    <div>
+                      <label className="block font-mono text-[10px] font-bold uppercase text-[var(--nb-secondary)] mb-1">
+                        Assign Custom Password *
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-3.5 h-3.5 text-[var(--nb-secondary)] absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type={showNewSuperPassword ? 'text' : 'password'}
+                          value={newSuperPassword}
+                          onChange={(e) => setNewSuperPassword(e.target.value)}
+                          placeholder="Min 6 characters"
+                          minLength={6}
+                          required={newSuperAllowPassword}
+                          className="w-full pl-9 pr-10 py-2 text-xs font-mono rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)] text-[var(--nb-content)] outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewSuperPassword(!showNewSuperPassword)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--nb-secondary)] cursor-pointer"
+                        >
+                          {showNewSuperPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isSavingSuperAuth}
+                    className="w-full nb-btn py-2.5 px-4 text-xs font-mono font-black uppercase flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{isSavingSuperAuth ? 'Saving...' : 'Authorize SuperAdmin'}</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {/* Card 3: Authorized SuperAdmins Directory */}
+            <div className="bg-[var(--nb-surface)] rounded-xl border border-black/10 shadow-[var(--shadow-hard)] overflow-hidden">
+              <div className="px-5 py-3.5 bg-[var(--nb-surface-accent)] border-b border-[var(--nb-ink)]/15 flex items-center justify-between gap-2">
+                <h3 className="nb-headline text-sm text-[var(--nb-content)]">
+                  Authorized SuperAdmins Registry ({mergedSuperAdmins.length})
+                </h3>
+                <span className="text-[10px] font-mono text-[var(--nb-secondary)] uppercase font-bold">
+                  Synced with Firestore `admin_auth`
+                </span>
+              </div>
+
+              <div className="divide-y divide-[var(--nb-ink)]/10">
+                {mergedSuperAdmins.map((rec) => {
+                  const isSelf = rec.email === normalizedSelfEmail;
+                  const hasPassword = Boolean(rec.allowPasswordLogin && rec.passwordHash);
+                  const isResetOpen = resetTargetEmail === rec.email;
+
+                  return (
+                    <div key={rec.email} className="p-4 flex flex-col gap-3">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-sans font-extrabold text-sm text-[var(--nb-content)]">
+                              {rec.name || 'Super Administrator'}
+                            </span>
+                            {isSelf && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[9px] font-black uppercase">
+                                YOU
+                              </span>
+                            )}
+                            {rec.isRootConfig && (
+                              <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-mono text-[9px] font-bold uppercase">
+                                ROOT FALLBACK
+                              </span>
+                            )}
+                            <span
+                              className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase ${
+                                rec.status === 'active'
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                              }`}
+                            >
+                              {rec.status}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase ${
+                                hasPassword
+                                  ? 'bg-amber-400/25 text-amber-800 dark:text-amber-300'
+                                  : 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                              }`}
+                            >
+                              {hasPassword ? 'GOOGLE + PASSWORD' : 'GOOGLE ONLY'}
+                            </span>
+                          </div>
+                          <div className="font-mono text-xs text-[var(--nb-secondary)] truncate">
+                            {rec.email}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setResetTargetEmail(isResetOpen ? null : rec.email);
+                              setResetTargetPassword('');
+                            }}
+                            disabled={isSavingSuperAuth}
+                            className="nb-btn-ghost px-2.5 py-1.5 text-[11px] font-mono font-bold uppercase cursor-pointer"
+                          >
+                            {isResetOpen ? 'Cancel Reset' : hasPassword ? 'Reset Password' : 'Enable Password'}
+                          </button>
+
+                          {hasPassword && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleTargetGoogleOnly(rec)}
+                              disabled={isSavingSuperAuth}
+                              className="nb-btn-ghost px-2.5 py-1.5 text-[11px] font-mono font-bold uppercase text-amber-700 cursor-pointer"
+                            >
+                              Google Only
+                            </button>
+                          )}
+
+                          {!isSelf && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSuperAdminStatus(rec)}
+                                disabled={isSavingSuperAuth}
+                                className="nb-btn-ghost px-2.5 py-1.5 text-[11px] font-mono font-bold uppercase cursor-pointer"
+                              >
+                                {rec.status === 'active' ? 'Suspend' : 'Activate'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSuperAdmin(rec)}
+                                disabled={isSavingSuperAuth}
+                                className="w-8 h-8 rounded flex items-center justify-center bg-rose-500/10 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-500/30 cursor-pointer transition-colors"
+                                title="Remove SuperAdmin access"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {isResetOpen && (
+                        <div className="p-3 rounded-lg bg-[var(--nb-surface-accent)] border border-[var(--nb-ink)]/20 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <input
+                            type="password"
+                            value={resetTargetPassword}
+                            onChange={(e) => setResetTargetPassword(e.target.value)}
+                            placeholder={`New custom password for ${rec.email} (min 6 chars)`}
+                            className="flex-1 px-3 py-1.5 text-xs font-mono rounded bg-[var(--nb-surface)] border border-[var(--nb-ink)] text-[var(--nb-content)] outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={isSavingSuperAuth}
+                            onClick={() => handleResetTargetSuperAdminPassword(rec)}
+                            className="nb-btn px-3 py-1.5 text-xs font-mono font-black uppercase cursor-pointer shrink-0"
+                          >
+                            Save Password
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
       </main>

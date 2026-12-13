@@ -4,7 +4,7 @@ import {
   Trash2, UserPlus, Sparkles 
 } from 'lucide-react';
 import { AssociateMember } from '../types';
-import { createAssociate, updateAssociate, deleteAssociate } from '../firebase';
+import { createAssociate, updateAssociate, deleteAssociate, syncTenantPublicStats } from '../firebase';
 import ImageUploader from './ImageUploader';
 import UserAvatar, { DEFAULT_PROFILE_AVATAR_URL, isUploadedProfileImage } from './UserAvatar';
 
@@ -88,6 +88,7 @@ export default function EditAssociateModal({
         await createAssociate(associatePayload);
       }
 
+      void syncTenantPublicStats(cleanTenant);
       onSaved(associatePayload);
       onClose();
     } catch (err: any) {
@@ -106,6 +107,7 @@ export default function EditAssociateModal({
     setIsDeleting(true);
     try {
       await deleteAssociate(member.id);
+      void syncTenantPublicStats(member.tenantId || tenantId);
       if (onDeleted) onDeleted(member.id);
       onClose();
     } catch (err: any) {

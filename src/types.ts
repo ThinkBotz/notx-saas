@@ -77,6 +77,7 @@ export interface AdminAuthRecord {
   tenantId?: string;
   name?: string;
   passwordHash?: string;
+  allowPasswordLogin?: boolean;
   status: 'active' | 'inactive';
   created_at: string;
   updated_at?: string;
@@ -340,6 +341,13 @@ export const DEFAULT_BRANDING: AppBranding = {
   accentColor: "indigo"
 };
 
+export interface PublicStats {
+  memberCount: number;
+  eventCount: number;
+  honoreeCount: number;
+  updatedAt: string;
+}
+
 export interface AppConfig {
   configId?: string;
   tenantId?: string;
@@ -348,6 +356,7 @@ export interface AppConfig {
   supportInfo?: SupportInfo;
   branding?: AppBranding;
   platformDevConfig?: PlatformDevConfig;
+  publicStats?: PublicStats;
 }
 
 export interface PlatformBuilder {
@@ -567,6 +576,7 @@ export type AuditAction =
   | 'tenant.create' | 'tenant.update' | 'tenant.delete' | 'tenant.switch'
   | 'backup.restore' | 'backup.purge'
   | 'system.reset' | 'system.config_update'
+  | 'superadmin.manage'
   | 'auth.login' | 'auth.logout' | 'auth.unauthorized_attempt';
 
 export interface AuditActor {

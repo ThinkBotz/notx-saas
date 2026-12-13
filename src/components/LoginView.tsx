@@ -24,11 +24,13 @@ import {
   ExternalLink,
   Mail,
   ShieldCheck,
-  Check
+  Check,
+  Linkedin
 } from 'lucide-react';
-import { UserProfile, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS, DepartmentEvent, EventWinner, SupportInfo } from '../types';
+import { UserProfile, AssociateMember, AppBranding, DEFAULT_BRANDING, Tenant, SUPER_ADMIN_EMAILS, DepartmentEvent, EventWinner, SupportInfo, PublicStats, AdminAuthRecord } from '../types';
 import BrandLogo from './BrandLogo';
 import UserAvatar from './UserAvatar';
+import WinnerDetailsModal from './WinnerDetailsModal';
 import { CrowdCanvas } from './ui/skiper-ui/skiper39';
 import {
   auth,
@@ -39,6 +41,10 @@ import {
   updateUserProfile,
   deleteUserProfile,
   fetchEvents,
+  fetchAssociates,
+  fetchUsersPublicSafe,
+  fetchStaffUsers,
+  countUniqueTenantMembers,
   subscribeToEventWinners,
   subscribeToPlatformBranding,
   DEFAULT_PLATFORM_BRANDING,
@@ -46,7 +52,7 @@ import {
   createOrUpdateAdminAuthRecord,
   getAppConfig
 } from '../firebase';
-import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updatePassword } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, updatePassword } from 'firebase/auth';
 import { hashPassword, verifyPassword, recordUserActivity } from '../utils/auth';
 import { getLocalDayDiff } from '../utils/dateUtils';
 import { notifyUser } from '../utils/notify';
@@ -112,11 +118,15 @@ export default function LoginView({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Desktop showcase states
+  // Showcase states
   const [events, setEvents] = useState<DepartmentEvent[]>([]);
   const [winners, setWinners] = useState<EventWinner[]>([]);
+  const [associates, setAssociates] = useState<AssociateMember[]>([]);
+  const [publicUsers, setPublicUsers] = useState<UserProfile[]>([]);
+  const [publicStats, setPublicStats] = useState<PublicStats | null>(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [selectedShowcaseEvent, setSelectedShowcaseEvent] = useState<DepartmentEvent | null>(null);
+  const [selectedShowcaseWinner, setSelectedShowcaseWinner] = useState<EventWinner | null>(null);
   const [isDeptPickerOpen, setIsDeptPickerOpen] = useState(false);
   const [tenantSupportInfo, setTenantSupportInfo] = useState<SupportInfo | null>(null);
 
@@ -128,30 +138,67 @@ export default function LoginView({
   const [forgotErr, setForgotErr] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
 
-  // Subscribe to real-time events and winners for selected tenant showcase
+  // Subscribe to real-time events, winners, associates, members & public stats for selected tenant showcase
   useEffect(() => {
     let isMounted = true;
-    if (selectedTenantId) {
-      fetchEvents(selectedTenantId)
+    const cleanTid = (selectedTenantId || '').trim().toLowerCase();
+
+    if (cleanTid) {
+      try {
+        const cached = localStorage.getItem(`notx_public_stats_${cleanTid}`);
+        if (cached) setPublicStats(JSON.parse(cached) as PublicStats);
+        else setPublicStats(null);
+      } catch {
+        setPublicStats(null);
+      }
+
+      fetchEvents(cleanTid)
         .then((evList) => {
           if (isMounted) setEvents(evList || []);
         })
         .catch((err) => console.warn('Error fetching showcase events:', err));
 
-      getAppConfig(selectedTenantId)
+      fetchAssociates(cleanTid)
+        .then((assocList) => {
+          if (isMounted) setAssociates(assocList || []);
+        })
+        .catch((err) => console.warn('Error fetching showcase associates:', err));
+
+      fetchUsersPublicSafe(cleanTid)
+        .then(async (usersList) => {
+          if (usersList.length > 0) return usersList;
+          return await fetchStaffUsers(cleanTid);
+        })
+        .then((usersList) => {
+          if (isMounted) setPublicUsers(usersList || []);
+        })
+        .catch(() => {
+          if (isMounted) setPublicUsers([]);
+        });
+
+      getAppConfig(cleanTid)
         .then((cfg) => {
-          if (isMounted) setTenantSupportInfo(cfg?.supportInfo || null);
+          if (isMounted) {
+            setTenantSupportInfo(cfg?.supportInfo || null);
+            if (cfg?.publicStats) {
+              setPublicStats(cfg.publicStats);
+            }
+          }
         })
         .catch(() => {
           if (isMounted) setTenantSupportInfo(null);
         });
     } else {
+      setEvents([]);
+      setAssociates([]);
+      setPublicUsers([]);
+      setPublicStats(null);
       setTenantSupportInfo(null);
     }
 
     const unsubWinners = subscribeToEventWinners((winList) => {
       if (isMounted) setWinners(winList || []);
-    }, selectedTenantId);
+    }, cleanTid);
 
     return () => {
       isMounted = false;
@@ -283,6 +330,19 @@ export default function LoginView({
     onLoginSuccess(safeUser);
   };
 
+  const isSuperAdminAccount = (
+    targetUser?: Partial<UserProfile> | null,
+    emailInput?: string,
+    authRecord?: AdminAuthRecord | null
+  ): boolean => {
+    const cleanEmail = (emailInput || targetUser?.email || '').trim().toLowerCase();
+    return Boolean(
+      targetUser?.isSuperAdmin ||
+      authRecord?.role === 'superadmin' ||
+      (cleanEmail && SUPER_ADMIN_EMAILS.some((e) => e.toLowerCase() === cleanEmail))
+    );
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     const rawInput = rollNumberInput.trim();
@@ -330,6 +390,13 @@ export default function LoginView({
         return;
       }
 
+      const foundAuthRecord = foundUser.email ? await fetchAdminAuthRecord(foundUser.email.toLowerCase()) : null;
+      if (isSuperAdminAccount(foundUser, foundUser.email, foundAuthRecord)) {
+        setError('Super Admin accounts cannot sign in through the Student portal. Switch to Admin Portal and continue with Google Sign-In.');
+        setLoading(false);
+        return;
+      }
+
       // Direct Username / Roll Number / Email + Password Authentication
       let isValidPassword = false;
       const cleanPass = password.trim();
@@ -337,13 +404,12 @@ export default function LoginView({
       const matchedTenant = (foundUser.tenantId ? tenants.find(t => t.tenantId === foundUser.tenantId) : null) || selectedTenant;
       const isTrueAdminAccount = Boolean(
         foundUser.role === 'admin' ||
-        foundUser.isSuperAdmin ||
         (matchedTenant?.adminEmail && cleanEmail && matchedTenant.adminEmail.toLowerCase() === cleanEmail)
       );
 
-      // A. Primary Administrators & Super Admins
+      // A. Department Administrators
       if (isTrueAdminAccount) {
-        const authRecord = await fetchAdminAuthRecord(cleanEmail);
+        const authRecord = foundAuthRecord || await fetchAdminAuthRecord(cleanEmail);
         const tenant = (authRecord?.tenantId ? tenants.find(t => t.tenantId === authRecord.tenantId) : null) || matchedTenant;
 
         const targetHash = authRecord?.passwordHash || (tenant as any)?.adminPasswordHash || foundUser.password;
@@ -372,7 +438,7 @@ export default function LoginView({
           if (foundUser.tenantId && cleanEmail) {
             await createOrUpdateAdminAuthRecord({
               email: cleanEmail,
-              role: foundUser.isSuperAdmin ? 'superadmin' : 'admin',
+              role: 'admin',
               tenantId: foundUser.tenantId,
               passwordHash: hashed,
               updated_at: new Date().toISOString()
@@ -429,12 +495,20 @@ export default function LoginView({
 
     try {
       // 1. Check admin_auth record or tenant / superadmin authorization
-      const authRecord = await fetchAdminAuthRecord(cleanEmail);
-      const isSuper = (authRecord?.role === 'superadmin') || SUPER_ADMIN_EMAILS.some(e => e.toLowerCase() === cleanEmail);
-      let tenant = (authRecord?.tenantId ? tenants.find(t => t.tenantId === authRecord.tenantId) : null)
-        || await findTenantByAdminEmail(cleanEmail);
+      let authRecord = await fetchAdminAuthRecord(cleanEmail);
+      let signedInViaFirebasePwd = false;
 
-      // Check if user is a student or member attempting login via Admin Portal
+      // If strict Firestore rules blocked unauthenticated read on admin_auth, authenticate first to read own admin_auth policy
+      if (!authRecord && cleanEmail.includes('@')) {
+        try {
+          await signInWithEmailAndPassword(auth, cleanEmail, cleanPass);
+          signedInViaFirebasePwd = true;
+          authRecord = await fetchAdminAuthRecord(cleanEmail);
+        } catch {
+          // Proceed cleanly to standard checks
+        }
+      }
+
       let matchedUser = allUsers.find(u =>
         (u.email?.toLowerCase() === cleanEmail || u.rollNumber?.toUpperCase() === rawInput.toUpperCase())
       );
@@ -444,6 +518,75 @@ export default function LoginView({
       if (!matchedUser) {
         matchedUser = await findUserForLogin(rawInput);
       }
+
+      const resolvedSuperEmail = (matchedUser?.email || cleanEmail).trim().toLowerCase();
+      const resolvedSuperAuth = resolvedSuperEmail === cleanEmail
+        ? authRecord
+        : await fetchAdminAuthRecord(resolvedSuperEmail);
+      const isSuper = isSuperAdminAccount(matchedUser, cleanEmail, authRecord) || isSuperAdminAccount(matchedUser, resolvedSuperEmail, resolvedSuperAuth);
+
+      // Strict Super Admin Gateway: Never accept hardcoded fallback passwords.
+      // Only allow password login when explicitly enabled & hashed via Super Admin Security Console; otherwise require Google Sign-In.
+      if (isSuper) {
+        const effectiveAuth = resolvedSuperAuth || authRecord;
+        const effectiveEmail = effectiveAuth?.email?.toLowerCase() || resolvedSuperEmail || cleanEmail;
+
+        if (effectiveAuth?.status === 'inactive') {
+          if (signedInViaFirebasePwd) await signOut(auth).catch(() => {});
+          setError('This Super Admin account has been suspended.');
+          setLoading(false);
+          return;
+        }
+
+        if (!effectiveAuth?.allowPasswordLogin || !effectiveAuth?.passwordHash) {
+          if (signedInViaFirebasePwd) await signOut(auth).catch(() => {});
+          setError('Super Admin login requires Google Sign-In ("Continue with Google"). Password sign-in is disabled unless enabled inside the Super Admin Console.');
+          setLoading(false);
+          return;
+        }
+
+        const verifySuperRes = await verifyPassword(cleanPass, effectiveAuth.passwordHash);
+        if (!verifySuperRes.isValid) {
+          if (signedInViaFirebasePwd) await signOut(auth).catch(() => {});
+          setError('Invalid Super Admin password. Please check your credentials or continue with Google Sign-In.');
+          setLoading(false);
+          return;
+        }
+
+        // Ensure Firebase Auth session is active so Firestore rules authorize SuperAdmin console writes
+        if (!signedInViaFirebasePwd && auth.currentUser?.email?.toLowerCase() !== effectiveEmail) {
+          await signInWithEmailAndPassword(auth, effectiveEmail, cleanPass).catch(() => {});
+        }
+
+        let superAdmin = allUsers.find(u => u.email.toLowerCase() === effectiveEmail && u.isSuperAdmin)
+          || (matchedUser?.isSuperAdmin ? matchedUser : null);
+
+        if (!superAdmin) {
+          superAdmin = {
+            uid: `superadmin_${effectiveEmail.replace(/[^a-zA-Z0-9]/g, '_')}`,
+            name: effectiveAuth?.name || "Super Admin",
+            email: effectiveEmail,
+            googleEmail: effectiveEmail,
+            role: 'admin',
+            isSuperAdmin: true,
+            tenantId: '',
+            position: "Super Administrator",
+            department: "NotX Connect Administration",
+            responsibilities: "Platform control and tenant oversight",
+            created_at: new Date().toISOString()
+          };
+          await createUserProfile(superAdmin).catch(() => {});
+          refreshUsers();
+        } else if (superAdmin.tenantId) {
+          superAdmin.tenantId = '';
+          updateUserProfile(superAdmin.uid, { tenantId: '' }).catch(console.warn);
+        }
+        completeUserLogin({ ...superAdmin, isSuperAdmin: true });
+        return;
+      }
+
+      let tenant = (authRecord?.tenantId ? tenants.find(t => t.tenantId === authRecord.tenantId) : null)
+        || await findTenantByAdminEmail(cleanEmail);
 
       const isPersonalMemberAccount = Boolean(
         matchedUser &&
@@ -480,6 +623,7 @@ export default function LoginView({
       }
 
       if (!isSuper && !tenant && !authRecord && (!matchedUser || (!['admin', 'president', 'associate', 'coordinator'].includes(matchedUser.role) && !matchedUser.isSuperAdmin))) {
+        if (signedInViaFirebasePwd) await signOut(auth).catch(() => {});
         setError(`No administrative account found for "${rawInput}". If you are a student, please switch to the Student Portal.`);
         setLoading(false);
         return;
@@ -647,8 +791,14 @@ export default function LoginView({
       // 1. Check Super Admin
       const isSuper = (authRecord?.role === 'superadmin') || SUPER_ADMIN_EMAILS.some(e => e.toLowerCase() === googleEmail);
       if (isSuper) {
-        let superAdmin = allUsers.find(u => u.email.toLowerCase() === googleEmail && u.isSuperAdmin);
-        if (!superAdmin) {
+        if (authRecord?.status === 'inactive') {
+          setError('This Super Admin account has been suspended.');
+          setLoading(false);
+          return;
+        }
+        let superAdmin = allUsers.find(u => u.email.toLowerCase() === googleEmail && u.isSuperAdmin)
+          || await findUserForLogin(googleEmail);
+        if (!superAdmin || !superAdmin.isSuperAdmin) {
           superAdmin = {
             uid: result.user.uid,
             name: authRecord?.name || result.user.displayName || "Super Admin",
@@ -663,14 +813,14 @@ export default function LoginView({
             responsibilities: "Platform control and tenant oversight",
             created_at: new Date().toISOString()
           };
-          await createUserProfile(superAdmin);
+          await createUserProfile(superAdmin).catch(() => {});
           refreshUsers();
         } else if (superAdmin.tenantId) {
           superAdmin.tenantId = '';
           updateUserProfile(superAdmin.uid, { tenantId: '' }).catch(console.warn);
         }
         recordUserActivity();
-        onLoginSuccess(superAdmin);
+        onLoginSuccess({ ...superAdmin, isSuperAdmin: true });
         return;
       }
 
@@ -865,6 +1015,13 @@ export default function LoginView({
         return;
       }
 
+      const foundAuthRecord = found.email ? await fetchAdminAuthRecord(found.email.toLowerCase()) : null;
+      if (isSuperAdminAccount(found, found.email, foundAuthRecord)) {
+        setForgotErr('Super Admin credentials cannot be reset via public self-service. Use Google Sign-In and manage access inside the Super Admin Console.');
+        setForgotLoading(false);
+        return;
+      }
+
       // Verification check: require at least 4 phone digits or matching registered/personal email
       const verifyCheck = forgotIdentifier.trim().toLowerCase();
       if (found.phone || found.personalEmail || found.email) {
@@ -927,12 +1084,24 @@ export default function LoginView({
 
   const cleanSelectedTid = selectedTenantId ? selectedTenantId.trim().toLowerCase() : '';
 
-  const effectiveTenantUsers = allUsers || [];
+  // Deduplicate public directory users + App.tsx users for real tenant showcase metrics
+  const effectiveTenantUsers = (() => {
+    const merged = new Map<string, UserProfile>();
+    for (const u of [...(allUsers || []), ...(publicUsers || [])]) {
+      if (u.isSuperAdmin || u.uid === 'admin_master') continue;
+      if (cleanSelectedTid && u.tenantId && u.tenantId.trim().toLowerCase() !== cleanSelectedTid) continue;
+      const key = u.uid || (u.email || '').toLowerCase();
+      if (key) merged.set(key, u);
+    }
+    return Array.from(merged.values());
+  })();
 
-  const tenantMembersCount = effectiveTenantUsers.filter(
-    u => !u.isSuperAdmin && u.uid !== 'admin_master' &&
-      (!cleanSelectedTid || (u.tenantId && u.tenantId.trim().toLowerCase() === cleanSelectedTid))
-  ).length;
+  const tenantAssociates = associates.filter(
+    a => cleanSelectedTid ? (a.tenantId && a.tenantId.trim().toLowerCase() === cleanSelectedTid) : true
+  );
+
+  const liveMemberCount = countUniqueTenantMembers(effectiveTenantUsers, tenantAssociates, cleanSelectedTid);
+  const tenantMembersCount = Math.max(liveMemberCount, publicStats?.memberCount || 0);
 
   const tenantEvents = events.filter(
     e => cleanSelectedTid ? (e.tenantId && e.tenantId.trim().toLowerCase() === cleanSelectedTid) : true
@@ -946,6 +1115,341 @@ export default function LoginView({
 
   const tenantWinners = winners.filter(
     w => cleanSelectedTid ? (w.tenantId && w.tenantId.trim().toLowerCase() === cleanSelectedTid) : true
+  );
+
+  // Build unified Associate Member Badges (from `associates` + user `associate`/`president` profiles)
+  const showcaseAssociates = (() => {
+    const list: AssociateMember[] = [...tenantAssociates];
+    const seenKeys = new Set<string>();
+    for (const a of list) {
+      if (a.rollNumber) seenKeys.add(`roll:${a.rollNumber.trim().toUpperCase()}`);
+      if (a.email) seenKeys.add(`email:${a.email.trim().toLowerCase()}`);
+      if (a.name) seenKeys.add(`name:${a.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase()}`);
+    }
+
+    for (const u of effectiveTenantUsers) {
+      if (u.role === 'associate' || u.role === 'president') {
+        const rollKey = u.rollNumber ? `roll:${u.rollNumber.trim().toUpperCase()}` : '';
+        const emailKey = u.email ? `email:${u.email.trim().toLowerCase()}` : '';
+        const nameKey = u.name ? `name:${u.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase()}` : '';
+        if ((rollKey && seenKeys.has(rollKey)) || (emailKey && seenKeys.has(emailKey)) || (nameKey && seenKeys.has(nameKey))) {
+          continue;
+        }
+        if (rollKey) seenKeys.add(rollKey);
+        if (emailKey) seenKeys.add(emailKey);
+        if (nameKey) seenKeys.add(nameKey);
+
+        list.push({
+          id: u.uid,
+          tenantId: u.tenantId || cleanSelectedTid,
+          name: u.name,
+          rollNumber: u.rollNumber || '',
+          position: u.position || (u.role === 'president' ? 'Association President' : 'Associate Member'),
+          role: u.role,
+          department: u.department,
+          branch: u.branch,
+          year: u.year,
+          section: u.section,
+          profile_pic: u.profile_pic,
+          linkedin: u.linkedin,
+          responsibilities: u.responsibilities,
+          skills: u.skills,
+          email: u.email,
+        });
+      }
+    }
+    return list;
+  })();
+
+  // Build dynamic Coordinator directory from `users` (`coordinator`) enriched by public `events` coordinator assignments
+  const showcaseCoordinators = (() => {
+    const map = new Map<string, {
+      id: string;
+      name: string;
+      roleLabel: string;
+      rollNumber?: string;
+      department?: string;
+      year?: string;
+      section?: string;
+      profile_pic?: string;
+      events: DepartmentEvent[];
+    }>();
+
+    for (const u of effectiveTenantUsers) {
+      if (u.role !== 'coordinator') continue;
+      const cleanName = (u.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+      const matchedEvents = tenantEvents.filter((ev) => {
+        const assignedMatch = Array.isArray(u.assignedEvents) && u.assignedEvents.includes(ev.eventId);
+        const textMatch = Boolean(
+          cleanName && (ev.studentCoordinators || '').toLowerCase().includes(cleanName.toLowerCase())
+        ) || Boolean(
+          u.rollNumber && (ev.studentCoordinators || '').toUpperCase().includes(u.rollNumber.toUpperCase())
+        );
+        return assignedMatch || textMatch;
+      });
+      map.set(cleanName.toLowerCase() || u.uid, {
+        id: u.uid,
+        name: cleanName || u.name,
+        roleLabel: u.position || 'Event Coordinator',
+        rollNumber: u.rollNumber,
+        department: u.department || u.branch || selectedTenant?.shortCode,
+        year: u.year,
+        section: u.section,
+        profile_pic: u.profile_pic,
+        events: matchedEvents,
+      });
+    }
+
+    // Fallback/enrichment from public event metadata so coordinators appear dynamically even pre-login
+    for (const ev of tenantEvents) {
+      const studentCoordNames = (ev.studentCoordinators || '')
+        .split(/[,;&|]+/)
+        .map((s) => s.replace(/\s*\([^)]*\)\s*/g, '').trim())
+        .filter((s) => s && !/^none$/i.test(s) && !/^n\/a$/i.test(s));
+
+      for (const rawName of studentCoordNames) {
+        const key = rawName.toLowerCase();
+        const existing = map.get(key);
+        if (existing) {
+          if (!existing.events.some((e) => e.eventId === ev.eventId)) {
+            existing.events.push(ev);
+          }
+        } else {
+          const matchingUser = effectiveTenantUsers.find(
+            (u) => u.name && u.name.replace(/\s*\([^)]*\)\s*/g, '').trim().toLowerCase() === key
+          );
+          map.set(key, {
+            id: matchingUser?.uid || `coord_${key}`,
+            name: rawName,
+            roleLabel: matchingUser?.position || 'Event Coordinator',
+            rollNumber: matchingUser?.rollNumber,
+            department: matchingUser?.department || selectedTenant?.shortCode,
+            year: matchingUser?.year,
+            section: matchingUser?.section,
+            profile_pic: matchingUser?.profile_pic,
+            events: [ev],
+          });
+        }
+      }
+
+      const facName = (ev.facultyCoordinator || '').trim();
+      if (facName && !/^none$/i.test(facName) && !/^n\/a$/i.test(facName)) {
+        const facKey = `faculty:${facName.toLowerCase()}`;
+        const existingFac = map.get(facKey);
+        if (existingFac) {
+          if (!existingFac.events.some((e) => e.eventId === ev.eventId)) {
+            existingFac.events.push(ev);
+          }
+        } else {
+          map.set(facKey, {
+            id: facKey,
+            name: facName,
+            roleLabel: 'Faculty Coordinator',
+            department: selectedTenant?.name || selectedTenant?.shortCode,
+            events: [ev],
+          });
+        }
+      }
+    }
+
+    return Array.from(map.values());
+  })();
+
+  // Shared showcase renderer for Associate Member Badges & Coordinators (mobile + desktop)
+  const renderLeadershipAndCoordinatorsSection = (isMobile: boolean) => (
+    <section className={isMobile ? 'space-y-4' : 'space-y-5'}>
+      <div className={isMobile ? 'flex items-center justify-between px-0.5' : 'flex items-end justify-between gap-4'}>
+        <div>
+          <h2 className={`${isMobile ? 'text-lg' : 'text-2xl lg:text-3xl'} mx-display text-[var(--nb-content)] leading-none`}>
+            Associates &amp; Coordinators
+          </h2>
+          <p className={`font-mono ${isMobile ? 'text-[10px]' : 'text-xs font-semibold'} text-[var(--nb-secondary)] mt-1`}>
+            {selectedTenant?.shortCode || 'Department'} leadership badges &amp; active event coordinators
+          </p>
+        </div>
+        <span className="px-2.5 py-1 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[10px] font-black shrink-0">
+          {showcaseAssociates.length} BADGES · {showcaseCoordinators.length} COORDS
+        </span>
+      </div>
+
+      {/* Associate Member Badges */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between px-0.5">
+          <span className="font-mono text-[10px] font-black uppercase tracking-wider text-[var(--nb-secondary)] flex items-center gap-1.5">
+            <Award className="w-3.5 h-3.5 text-[#0047FF]" />
+            Associate Member Badges
+          </span>
+          <span className="font-mono text-[10px] font-bold text-[var(--nb-secondary)]">
+            {showcaseAssociates.length} Total
+          </span>
+        </div>
+
+        {showcaseAssociates.length === 0 ? (
+          <div className="p-5 rounded-[22px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] text-xs text-[var(--nb-secondary)]">
+            No associate ID badges configured for {selectedTenant?.shortCode || 'this department'} yet.
+          </div>
+        ) : (
+          <div
+            className={
+              isMobile
+                ? 'flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+                : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
+            }
+          >
+            {showcaseAssociates.map((assoc) => {
+              const cleanName = (assoc.name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || assoc.rollNumber || 'Associate';
+              return (
+                <div
+                  key={assoc.id}
+                  className={`${isMobile ? 'snap-start shrink-0 w-[268px]' : ''} bg-[var(--nb-surface)] border border-[var(--nb-divider)] rounded-[22px] p-4 shadow-[var(--shadow-hard-sm)] flex flex-col justify-between gap-3`}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--nb-divider)]">
+                      <span className="font-mono text-[9.5px] font-black uppercase text-[var(--nb-secondary)] truncate">
+                        {selectedTenant?.shortCode || 'NOTX'} • ID BADGE
+                      </span>
+                      {assoc.rollNumber && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#0B0B0D] text-[#DAFB71] font-mono text-[9px] font-black shrink-0">
+                          {assoc.rollNumber}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-2xl overflow-hidden bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] shrink-0">
+                        <UserAvatar
+                          src={assoc.profile_pic}
+                          name={cleanName}
+                          alt={cleanName}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="font-sans font-extrabold text-sm text-[var(--nb-content)] truncate">
+                          {cleanName}
+                        </h4>
+                        <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[9px] font-black uppercase truncate max-w-full">
+                          {assoc.position || 'Associate Member'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-[var(--nb-secondary)] leading-relaxed line-clamp-2">
+                      {assoc.responsibilities?.trim() || (assoc.skills ? `Focus: ${assoc.skills}` : 'Active student association representative.')}
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-[var(--nb-divider)] flex items-center justify-between gap-2 text-[10px] font-mono text-[var(--nb-secondary)]">
+                    <span className="truncate">
+                      {assoc.year || assoc.department || assoc.branch || selectedTenant?.shortCode}
+                      {assoc.section ? ` · Sec ${assoc.section}` : ''}
+                    </span>
+                    {assoc.linkedin && (
+                      <a
+                        href={assoc.linkedin.startsWith('http') ? assoc.linkedin : `https://${assoc.linkedin}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0047FF] text-white font-bold text-[9px] shrink-0"
+                      >
+                        <Linkedin className="w-2.5 h-2.5" />
+                        Profile
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Coordinators Directory */}
+      <div className="space-y-2.5 pt-1">
+        <div className="flex items-center justify-between px-0.5">
+          <span className="font-mono text-[10px] font-black uppercase tracking-wider text-[var(--nb-secondary)] flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-[#0047FF]" />
+            Department &amp; Event Coordinators
+          </span>
+          <span className="font-mono text-[10px] font-bold text-[var(--nb-secondary)]">
+            {showcaseCoordinators.length} Active
+          </span>
+        </div>
+
+        {showcaseCoordinators.length === 0 ? (
+          <div className="p-5 rounded-[22px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] text-xs text-[var(--nb-secondary)]">
+            No event coordinators assigned for {selectedTenant?.shortCode || 'this department'} yet.
+          </div>
+        ) : (
+          <div
+            className={
+              isMobile
+                ? 'flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+                : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4'
+            }
+          >
+            {showcaseCoordinators.map((coord) => (
+              <div
+                key={coord.id}
+                className={`${isMobile ? 'snap-start shrink-0 w-[250px]' : ''} bg-[var(--nb-surface)] border border-[var(--nb-divider)] rounded-[22px] p-4 shadow-[var(--shadow-hard-sm)] flex flex-col justify-between gap-2.5`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-full overflow-hidden bg-[var(--nb-surface-accent)] border border-[var(--nb-divider)] shrink-0">
+                    <UserAvatar
+                      src={coord.profile_pic}
+                      name={coord.name}
+                      alt={coord.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-sans font-extrabold text-sm text-[var(--nb-content)] truncate">
+                      {coord.name}
+                    </h4>
+                    <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                      <span className="px-2 py-0.5 rounded-full bg-[#EEF2FF] text-[#0047FF] font-mono text-[9px] font-black uppercase">
+                        {coord.roleLabel}
+                      </span>
+                      {coord.rollNumber && (
+                        <span className="font-mono text-[9px] font-bold text-[var(--nb-secondary)]">
+                          {coord.rollNumber}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {coord.events.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--nb-divider)]">
+                    {coord.events.slice(0, 3).map((ev) => (
+                      <button
+                        key={ev.eventId}
+                        type="button"
+                        onClick={() => setSelectedShowcaseEvent(ev)}
+                        className="px-2 py-0.5 rounded-full bg-[var(--nb-surface-accent)] hover:bg-[#DAFB71] text-[var(--nb-content)] font-mono text-[9px] font-bold truncate max-w-full cursor-pointer transition-colors"
+                        title={`View ${ev.title}`}
+                      >
+                        {ev.title}
+                      </button>
+                    ))}
+                    {coord.events.length > 3 && (
+                      <span className="font-mono text-[9px] text-[var(--nb-secondary)] px-1">
+                        +{coord.events.length - 3} more
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="font-mono text-[10px] text-[var(--nb-secondary)] pt-1 border-t border-[var(--nb-divider)] truncate">
+                    {coord.department || selectedTenant?.shortCode}
+                    {coord.year ? ` · ${coord.year}` : ''}
+                    {coord.section ? ` · Sec ${coord.section}` : ''}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 
   // Reusable Login Form renderer (flat inside modal to prevent double padding/clipping)
@@ -1790,9 +2294,11 @@ export default function LoginView({
             ) : (
               <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {tenantWinners.slice(0, 8).map((w) => (
-                  <div
+                  <button
+                    type="button"
                     key={w.winnerId}
-                    className="snap-start shrink-0 w-[185px] p-3.5 rounded-[22px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center space-y-2"
+                    onClick={() => setSelectedShowcaseWinner(w)}
+                    className="snap-start shrink-0 w-[195px] p-3.5 rounded-[22px] bg-[var(--nb-surface)] border border-[var(--nb-divider)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center space-y-2 cursor-pointer active:scale-[0.98] transition-transform"
                   >
                     <span className="px-2 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[9px] font-black uppercase">
                       {w.position || 'Honoree'}
@@ -1802,13 +2308,22 @@ export default function LoginView({
                     </div>
                     <div className="w-full min-w-0">
                       <h4 className="font-sans font-extrabold text-xs text-[var(--nb-content)] truncate">{w.studentName}</h4>
-                      <p className="font-mono text-[9px] text-[var(--nb-secondary)] truncate">{w.prizeTitle || 'Merit'}</p>
+                      {w.rollNumber && (
+                        <p className="font-mono text-[9px] font-bold text-[var(--nb-secondary)] truncate">{w.rollNumber}</p>
+                      )}
+                      <p className="font-mono text-[9px] font-bold text-[#0047FF] truncate mt-0.5">{w.prizeTitle || 'Merit'}</p>
+                      {w.eventTitle && (
+                        <p className="font-mono text-[8.5px] text-[var(--nb-secondary)] truncate">{w.eventTitle}</p>
+                      )}
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
           </section>
+
+          {/* Mobile Associate Member Badges & Coordinators */}
+          {renderLeadershipAndCoordinatorsSection(true)}
 
         </div>
 
@@ -2088,9 +2603,11 @@ export default function LoginView({
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                 {tenantWinners.slice(0, 8).map((w) => (
-                  <div
+                  <button
+                    type="button"
                     key={w.winnerId}
-                    className="p-5 rounded-[24px] border border-[var(--nb-divider)] bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center space-y-3 relative group hover:-translate-y-1 transition-transform"
+                    onClick={() => setSelectedShowcaseWinner(w)}
+                    className="p-5 rounded-[24px] border border-[var(--nb-divider)] bg-[var(--nb-surface)] shadow-[var(--shadow-hard-sm)] flex flex-col items-center text-center space-y-3 relative group hover:-translate-y-1 transition-transform cursor-pointer"
                   >
                     {/* Position Pill */}
                     <span className="px-2.5 py-0.5 rounded-full bg-[#DAFB71] text-[#0B0B0D] font-mono text-[9px] font-black uppercase">
@@ -2121,11 +2638,14 @@ export default function LoginView({
                         {w.eventTitle}
                       </p>
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
           </section>
+
+          {/* 3. ASSOCIATE MEMBER BADGES & COORDINATORS SHOWCASE */}
+          {renderLeadershipAndCoordinatorsSection(false)}
         </main>
 
         {/* ── DESKTOP FOOTER ── */}
@@ -2364,6 +2884,15 @@ export default function LoginView({
           </div>
         </div>
       )}
+
+      {/* Read-Only Honoree / Winner Details Modal */}
+      <WinnerDetailsModal
+        winner={selectedShowcaseWinner}
+        isOpen={Boolean(selectedShowcaseWinner)}
+        onClose={() => setSelectedShowcaseWinner(null)}
+        canManageWinners={false}
+        activeTenant={selectedTenant}
+      />
 
       {/* ─────────────────────────────────────────────────────────────
           4. TENANT ADMIN GOOGLE SSO: ADMIN PASSWORD VERIFICATION PROMPT

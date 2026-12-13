@@ -30,6 +30,7 @@ import BrandLogo, { ACCENT_THEMES } from './components/BrandLogo';
 import { resolveTenantTheme, applyTenantTheme } from './utils/themePresets';
 import { 
   fetchUsers, 
+  fetchUsersPublicSafe,
   fetchStaffUsers,
   fetchEvents, 
   fetchRegistrations, 
@@ -39,6 +40,7 @@ import {
   fetchAlbums, 
   fetchAnnouncements, 
   getAppConfig,
+  syncTenantPublicStats,
   seedDatabaseIfEmpty,
   getTenant
 } from './firebase';
@@ -485,8 +487,14 @@ export default function App() {
         effectiveUser?.role === 'president'
       );
 
+      const fetchDirectoryUsers = !effectiveUser
+        ? fetchUsersPublicSafe(tId).then((list) => (list.length > 0 ? list : fetchStaffUsers(tId)))
+        : canViewAllTenantUsers
+          ? fetchUsers(tId)
+          : fetchStaffUsers(tId);
+
       const [u, e, r, g, a, config, tenantData] = await Promise.all([
-        canViewAllTenantUsers ? fetchUsers(tId) : fetchStaffUsers(tId),
+        fetchDirectoryUsers,
         fetchEvents(tId),
         canViewAllTenantUsers 
           ? fetchRegistrations(tId) 
@@ -501,6 +509,10 @@ export default function App() {
       setRegistrations(r);
       setAlbums(g);
       setAnnouncements(a);
+
+      if (canViewAllTenantUsers && tId) {
+        void syncTenantPublicStats(tId, { users: u, events: e });
+      }
       
       if (tenantData) {
         setActiveTenant(tenantData);
